@@ -182,6 +182,13 @@ def ascend_mult():
     return 1 + ASCEND_BONUS * STATE['ascended']
 
 
+def fmt_rate(x):
+    r = round(x, 1)
+    if r == int(r):
+        return str(int(r))
+    return f"{r:.1f}"
+
+
 def fmt_bonus(ascended):
     return f"+{ascended * ASCEND_BONUS * 100:g}%"
 
@@ -224,7 +231,7 @@ def render():
         
         button.querySelector(".b-owned").innerText = f"Owned: {owned}"
         button.querySelector(".b-cost").innerText = f"{costs} potatoes"
-        button.querySelector(".b-rate").innerText = f"{building['cps'] * building_power(building) * ascend_mult():g} per second"
+        button.querySelector(".b-rate").innerText = f"{fmt_rate(building['cps'] * building_power(building) * ascend_mult())} per second"
         button.disabled = STATE["cookies"] < costs
     
     for group in groups_ups.values():
