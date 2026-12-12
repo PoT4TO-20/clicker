@@ -1,0 +1,155 @@
+// Starts the game: loads the save, builds the page, and handles clicks and timers.
+
+import type { Building, Upgrade } from './data';
+import {
+  BOOST_MAX,
+  BOOST_MIN,
+  COOLDOWN_MAX,
+  COOLDOWN_MIN,
+  MINUTE,
+  SHAVE_STAGES,
+  addPotatoes,
+  applyOffline,
+  ascend,
+  ascendGain,
+  boostMult,
+  checkAchievements,
+  clickPower,
+  cost,
+  cps,
+  fmtDuration,
+  offlineLimit,
+  shaveReady,
+} from './game';
+import { load, save, wipeSave } from './state';
+import { createUi, randomBetween } from './ui';
+
+const state = load();
+let lastShave = 0;
+
+const ui = createUi(() => state, { buy, buyUpgrade });
+const render = () => ui.render(Date.now(), lastShave);
+
+function buy(building: Building): void {
+  const price = cost(state, building);
+  if (state.cookies < price) return;
+  state.cookies -= price;
+  state.buildings[building.id] += 1;
+  render();
+}
+
+function buyUpgrade(upgrade: Upgrade): void {
+  if (state.upgrades.includes(upgrade.id) || state.cookies < upgrade.cost) return;
+  state.cookies -= upgrade.cost;
+  state.upgrades.push(upgrade.id);
+  render();
+}
+
+function tick(): void {
+  const now = Date.now();
+  const seconds = Math.min(now - state.last_save, offlineLimit(state)) / 1000;
+  state.last_save = now;
+  addPotatoes(state, cps(state) * seconds * boostMult(state, now));
+  for (const a of checkAchievements(state)) ui.showToast(a);
+  render();
+}
+
+// ── Potato: click for potatoes, right-click to shave ────────
+
+const potato = document.querySelector<HTMLButtonElement>('#cookie')!;
+
+potato.addEventListener('click', (event) => {
+  const gained = clickPower(state) * boostMult(state, Date.now());
+  addPotatoes(state, gained);
+  state.clicks += 1;
+  state.click_earned += gained;
+  render();
+  ui.showFloat(event.clientX, event.clientY, gained);
+});
+
+potato.addEventListener('contextmenu', (event) => {
+  event.preventDefault();
+
+  // restart the shake animation
+  potato.classList.remove('shake');
+  void potato.offsetWidth;
+  potato.classList.add('shake');
+  setTimeout(() => potato.classList.remove('shake'), 400);
+
+  const now = Date.now();
+  if (!shaveReady(state, now) || now - lastShave < 1000) return;
+  lastShave = now;
+
+  state.shave_stage += 1;
+  ui.dropPeels(event.clientX, event.clientY);
+
+  if (state.shave_stage >= SHAVE_STAGES) {
+    state.boost_until = now + randomBetween(BOOST_MIN, BOOST_MAX);
+    state.shave_stage = 0;
+    state.shave_ready_at = state.boost_until + randomBetween(COOLDOWN_MIN, COOLDOWN_MAX);
+    state.boosts += 1;
+  }
+  render();
+});
+
+// ── Menu buttons ────────────────────────────────────────────
+
+document.querySelector('#reset-yes')!.addEventListener('click', () => {
+  wipeSave();
+  location.reload();
+});
+
+document.querySelector('#ascend-yes')!.addEventListener('click', () => {
+  if (ascendGain(state) < 1) return;
+  ascend(state);
+  save(state);
+  location.reload();
+});
+
+const welcome = document.querySelector<HTMLDialogElement>('#welcome')!;
+
+document.querySelector('#welcome-ok')!.addEventListener('click', () => {
+  addPotatoes(state, state.pending);
+  state.pending = 0;
+  save(state);
+  welcome.close();
+  render();
+});
+
+// ── Saving ──────────────────────────────────────────────────
+
+setInterval(() => save(state), 5000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') save(state);
+});
+window.addEventListener('pagehide', () => save(state));
+
+// Testing helper (only in `npm run dev`, left out of the built game): give(10000000)
+if (import.meta.env.DEV) {
+  (window as any).give = (amount: number) => {
+    addPotatoes(state, amount);
+    render();
+  };
+}
+
+// ── Start ───────────────────────────────────────────────────
+
+const offline = applyOffline(state, Date.now());
+// plus offline potatoes from an earlier visit that were never collected
+const gained = offline.gained + state.pending;
+state.pending = 0;
+
+if (offline.away > MINUTE && gained > 0) {
+  state.pending = gained;
+  save(state);
+  document.querySelector('#welcome-away')!.textContent = fmtDuration(offline.away);
+  document.querySelector('#welcome-earned')!.textContent = `${Math.trunc(gained)}`;
+  document.querySelector('#welcome-note')!.textContent =
+    offline.away > offline.counted ? `Only the first ${fmtDuration(offline.counted)} counted.` : '';
+  welcome.showModal();
+} else {
+  addPotatoes(state, gained);
+}
+
+render();
+setInterval(tick, 10);

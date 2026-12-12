@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Potato Clicker</title>
   <link rel="icon" href="icons/cookie0.png">
-  <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css">
-  <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
   <style>
     :root {
@@ -366,7 +364,7 @@
       94% { rotate: -3deg; }
     }
 
-    /* Shake on every shave: Python adds the class "shake" to #cookie,
+    /* Shake on every shave: The game code adds the class "shake" to #cookie,
        and removes it again after 0.4 seconds */
     #cookie.shake img { animation: shave-shake 0.35s ease-in-out; }
     @keyframes shave-shake {
@@ -377,7 +375,7 @@
       80%      { translate: 4px 0;  rotate: 2deg; }
     }
 
-    /* Shaved pieces falling off: Python adds <img class="peel" src="..."> to the <body>
+    /* Shaved pieces falling off: The game code adds <img class="peel" src="..."> to the <body>
        at the click position, sets --dx (sideways drift) and --rot (spin), and removes it
        after 1 second. Until the drawings exist, use <span class="peel blob"></span> instead. */
     .peel {
@@ -495,7 +493,7 @@
     .u-cost { font-size: 12px; }
 
     /* Floating "+N" text when clicking the potato.
-       Python adds <span class="float-text">+2</span> to the <body>,
+       The game code adds <span class="float-text">+2</span> to the <body>,
        sets its left/top to the mouse position, and removes it after 1 second. */
     .float-text {
       position: fixed;
@@ -634,7 +632,7 @@
       <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
       <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
       <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
-      <!-- Hidden until the player can ascend: Python sets .hidden -->
+      <!-- Hidden until the player can ascend: The game code sets .hidden -->
       <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
       <button class="tool-btn" id="reset" popovertarget="reset-confirm" title="Reset game">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -676,7 +674,7 @@
     </div>
   </div>
 
-  <!-- Ascend confirmation (opens from the ✨ button). Python fills #ascend-gain -->
+  <!-- Ascend confirmation (opens from the ✨ button). The game code fills #ascend-gain -->
   <div id="ascend-confirm" class="confirm" popover>
     <div class="popup-inner">
       <div class="confirm-icon ascend-icon">✨</div>
@@ -691,9 +689,9 @@
     </div>
   </div>
 
-  <!-- Welcome back window: Python fills the three ids and opens it with .showModal().
+  <!-- Welcome back window: The game code fills the three ids and opens it with .showModal().
        It's a modal dialog: the game behind it can't be clicked, and it only closes
-       through the button, which Python handles (add the potatoes, then .close()). -->
+       through the button, which The game code handles (add the potatoes, then .close()). -->
   <dialog id="welcome" class="confirm" closedby="none" oncancel="event.preventDefault()">
     <div class="popup-inner">
       <div class="confirm-icon welcome-icon">🥔</div>
@@ -713,7 +711,7 @@
       <h2>Achievements <span id="ach-count" class="popup-count">0 / 0</span></h2>
       <div id="achievements">
         <!--
-          Your Python should create one tile like this per achievement.
+          The game code should create one tile like this per achievement.
           Locked ones have the extra class "locked" and show "?" as the icon:
 
           <div class="achievement locked">
@@ -734,7 +732,7 @@
       <h2>Bought upgrades <span id="bought-count" class="popup-count">0 / 0</span></h2>
       <div id="bought">
         <!--
-          Your Python should create one group like this for clicks
+          The game code should create one group like this for clicks
           and one per building, and put each upgrade's tile into
           its group's .bought-row. Hide a group while nothing in it is bought.
 
@@ -764,9 +762,9 @@
         <div class="stat"><dt>Earned by your own clicks</dt><dd id="stat-click-earned">0</dd></div>
         <div class="stat"><dt>Earned by buildings</dt><dd id="stat-building-earned">0</dd></div>
         <div class="stat"><dt>Times clicked</dt><dd id="stat-clicks">0</dd></div>
-        <!-- Secret until the first boost: Python unhides this row once the count is above 0 -->
+        <!-- Secret until the first boost: The game code unhides this row once the count is above 0 -->
         <div class="stat" id="stat-boosts-row" hidden><dt>Potatoes shaved</dt><dd id="stat-boosts">0</dd></div>
-        <!-- Hidden until the first ascension: Python unhides both rows once ascensions are above 0 -->
+        <!-- Hidden until the first ascension: The game code unhides both rows once ascensions are above 0 -->
         <div class="stat" id="stat-ascensions-row" hidden><dt>Ascensions</dt><dd id="stat-ascensions">0</dd></div>
         <div class="stat" id="stat-ascended-row" hidden><dt>Ascended potatoes</dt><dd id="stat-ascended">0</dd></div>
         <div class="stat" id="stat-ascend-bonus-row" hidden><dt>Ascension bonus</dt><dd id="stat-ascend-bonus">+0%</dd></div>
@@ -778,13 +776,13 @@
     <section class="bakery">
       <h1 id="count">0 potatoes</h1>
       <p id="cps">potatoes per second: 0.0</p>
-      <!-- Python sets the text, and the class "ready" or "boost" (or no class) -->
+      <!-- The game code sets the text, and the class "ready" or "boost" (or no class) -->
       <p id="shave-status"></p>
-      <!-- Python adds the class "shave-ready" here while shaving is available -->
+      <!-- The game code adds the class "shave-ready" here while shaving is available -->
       <button id="cookie" oncontextmenu="return false">
         <img src="icons/cookie0.png" alt="Potato" draggable="false">
       </button>
-      <!-- One pip per shaving stage: Python gives the first N the class "pip done" -->
+      <!-- One pip per shaving stage: The game code gives the first N the class "pip done" -->
       <div id="shave-pips">
         <span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span>
         <span class="pip"></span><span class="pip"></span><span class="pip"></span>
@@ -814,7 +812,7 @@
   </main>
 
   <!--
-    Achievement popups go here. Your Python adds one like this, and removes it after 4 seconds:
+    Achievement popups go here. The game code adds one like this, and removes it after 4 seconds:
 
     <div class="toast">
       <span class="t-icon">🏆</span>
@@ -826,6 +824,6 @@
   -->
   <div id="toasts"></div>
 
-  <script type="mpy" src="main.py" config='{"files": {"./data.py": "./data.py"}}'></script>
+  <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
