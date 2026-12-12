@@ -44,6 +44,8 @@ last_shave = 0
 OFFLINE_BASE = 60 * minute
 OFFLINE_PER_ASCENSION = 30 * minute
 
+ASCEND_BONUS = 0.01
+
 SAVE_KEY = 'potato_save'
 
 resetting = False
@@ -176,6 +178,14 @@ def shave_ready():
     return now_ms() >= STATE['shave_ready_at'] and not boost_active()
     
     
+def ascend_mult():
+    return 1 + ASCEND_BONUS * STATE['ascended']
+
+
+def fmt_bonus(ascended):
+    return f"+{ascended * ASCEND_BONUS * 100:g}%"
+
+
 def boost_mult():
     if boost_active():
         return 2
@@ -188,7 +198,7 @@ def click_power():
         if upgrade["kind"] == "click" and upgrade['id'] in STATE["upgrades"]:
             power *= upgrade_multi(upgrade)
             
-    return power
+    return power * ascend_mult()
 
 
 def building_power(building):
@@ -214,7 +224,7 @@ def render():
         
         button.querySelector(".b-owned").innerText = f"Owned: {owned}"
         button.querySelector(".b-cost").innerText = f"{costs} potatoes"
-        button.querySelector(".b-rate").innerText = f"{building['cps'] * building_power(building):g} per second"
+        button.querySelector(".b-rate").innerText = f"{building['cps'] * building_power(building) * ascend_mult():g} per second"
         button.disabled = STATE["cookies"] < costs
     
     for group in groups_ups.values():
@@ -250,6 +260,10 @@ def render():
     document.querySelector("#stat-ascended").innerText = f"{STATE['ascended']}"
     document.querySelector("#stat-ascensions-row").hidden = STATE['ascensions'] == 0
     document.querySelector("#stat-ascended-row").hidden = STATE['ascensions'] == 0
+    document.querySelector("#stat-ascend-bonus").innerText = fmt_bonus(STATE['ascended'])
+    document.querySelector("#stat-ascend-bonus-row").hidden = STATE['ascensions'] == 0
+    document.querySelector("#ascend-bonus-now").innerText = fmt_bonus(STATE['ascended'])
+    document.querySelector("#ascend-bonus-next").innerText = fmt_bonus(STATE['ascended'] + gain)
     
     for achievement in ACHIEVEMENTS:
         tile = achieved[achievement['id']]
@@ -325,7 +339,7 @@ def cps():
     for i in BUILDINGS:
         owned = STATE['buildings'][i["id"]]
         total += i["cps"] * owned * building_power(i)
-    return total
+    return total * ascend_mult()
     
 
 def build_shop():

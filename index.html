@@ -681,8 +681,9 @@
     <div class="popup-inner">
       <div class="confirm-icon ascend-icon">✨</div>
       <h2>Ascend?</h2>
-      <p>Your potatoes, buildings and upgrades start over. Achievements and stats stay.</p>
+      <p>Your potatoes, buildings and upgrades start over. Achievements and stats stay. Each ascended potato boosts all production by 1%, forever.</p>
       <p>You will gain <span class="ascend-gain"><span id="ascend-gain">1</span> ascended potato(es)</span>.</p>
+      <p>Production bonus: <span id="ascend-bonus-now">+0%</span> → <span class="ascend-gain" id="ascend-bonus-next">+1%</span></p>
       <div class="confirm-actions">
         <button class="btn-cancel" popovertarget="ascend-confirm" popovertargetaction="hide">Not yet</button>
         <button id="ascend-yes" class="btn-ascend">Ascend</button>
@@ -768,6 +769,7 @@
         <!-- Hidden until the first ascension: Python unhides both rows once ascensions are above 0 -->
         <div class="stat" id="stat-ascensions-row" hidden><dt>Ascensions</dt><dd id="stat-ascensions">0</dd></div>
         <div class="stat" id="stat-ascended-row" hidden><dt>Ascended potatoes</dt><dd id="stat-ascended">0</dd></div>
+        <div class="stat" id="stat-ascend-bonus-row" hidden><dt>Ascension bonus</dt><dd id="stat-ascend-bonus">+0%</dd></div>
       </dl>
     </div>
   </div>
