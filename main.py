@@ -536,7 +536,7 @@ def show_toast(achievement):
     """
     
     toasts.appendChild(toast)
-    window.setTimeout(create_proxy(toast.remove), 4000)
+    window.setTimeout(create_proxy(lambda: toast.remove()), 4000)
     
 
 def check_achievements():
@@ -558,7 +558,7 @@ def show_float(x, y, amount):
     potato.style.top = f"{y}px"
     
     document.body.appendChild(potato)
-    window.setTimeout(create_proxy(potato.remove), 1000)
+    window.setTimeout(create_proxy(lambda: potato.remove()), 1000)
     
     
 def drop_peels(x, y):
@@ -573,7 +573,7 @@ def drop_peels(x, y):
         piece.style.setProperty("--rot", f"{random_between(-270, 270)}deg")
 
         document.body.appendChild(piece)
-        window.setTimeout(create_proxy(piece.remove), 1000)
+        window.setTimeout(create_proxy(lambda: piece.remove()), 1000)
 
 
 @when("click", "#cookie")
