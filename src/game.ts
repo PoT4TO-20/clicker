@@ -121,6 +121,24 @@ export function cps(s: State): number {
   return total * globalMult(s) * ascendMult(s);
 }
 
+export type ShopLook = 'unlocked' | 'mystery' | 'hidden';
+
+/** How many buildings past the last unlocked one show as "???" teasers. */
+export const SHOP_TEASERS = 2;
+
+/**
+ * Which buildings the shop shows, in BUILDINGS order. A building unlocks once
+ * you own one or have earned its base price this run; the next SHOP_TEASERS
+ * after the last unlocked one show as "???", the rest stay hidden.
+ */
+export function shopLooks(s: State): ShopLook[] {
+  let last = 0; // the first building is always unlocked
+  BUILDINGS.forEach((b, i) => {
+    if (s.buildings[b.id] > 0 || s.run_earned >= b.base_cost) last = Math.max(last, i);
+  });
+  return BUILDINGS.map((_, i) => (i <= last ? 'unlocked' : i <= last + SHOP_TEASERS ? 'mystery' : 'hidden'));
+}
+
 /** Add potatoes from any source (clicks also count click_earned themselves). */
 export function addPotatoes(s: State, amount: number): void {
   s.cookies += amount;

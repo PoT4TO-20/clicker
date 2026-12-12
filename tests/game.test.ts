@@ -34,6 +34,7 @@ import {
   shaveCooldown,
   shaveReady,
   shaveStages,
+  shopLooks,
 } from '../src/game';
 import { fromSave, newState } from '../src/state';
 
@@ -86,6 +87,18 @@ describe('content', () => {
       expect(line).toHaveLength(12);
       for (let i = 1; i < line.length; i++) expect(line[i].cost).toBeGreaterThan(line[i - 1].cost);
     }
+  });
+});
+
+describe('shop', () => {
+  it('reveals buildings one by one, with two ??? teasers', () => {
+    const s = newState(0);
+    expect(shopLooks(s)).toEqual(['unlocked', 'mystery', 'mystery', 'hidden', 'hidden', 'hidden', 'hidden', 'hidden', 'hidden', 'hidden']);
+    s.run_earned = 100; // Potato Patch's price
+    expect(shopLooks(s).slice(0, 5)).toEqual(['unlocked', 'unlocked', 'mystery', 'mystery', 'hidden']);
+    s.run_earned = 0;
+    s.buildings.tetris = 1; // owning one unlocks it (and everything before)
+    expect(shopLooks(s).slice(0, 6)).toEqual(['unlocked', 'unlocked', 'unlocked', 'mystery', 'mystery', 'hidden']);
   });
 });
 

@@ -578,6 +578,10 @@
     .building:hover:not(:disabled) { border-color: var(--accent); }
     .building:active:not(:disabled) { transform: scale(0.98); }
     .building:disabled { opacity: 0.45; cursor: default; }
+    .building[hidden] { display: none; }
+    /* Not unlocked yet: a dark teaser with only the price showing */
+    .building.mystery { color: var(--muted); background: #f3e9dd; }
+    .building.mystery .b-name { letter-spacing: 0.1em; }
 
     .b-name  { grid-area: name;  font-size: 18px; font-weight: 600; }
     .b-owned { grid-area: owned; font-size: 22px; font-weight: 600; color: var(--accent-dark); }

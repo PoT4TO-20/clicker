@@ -31,6 +31,7 @@ import {
   fmtTime,
   isUnlocked,
   shaveStages,
+  shopLooks,
 } from './game';
 import type { State } from './state';
 
@@ -170,14 +171,21 @@ export function createUi(state: () => State, actions: Actions) {
     setText($('#count'), `${fmtNum(s.cookies)} potatoes`);
     setText($('#cps'), `potatoes per second: ${fmtRate(cps(s) * boostMult(s, now))}`);
 
-    for (const b of BUILDINGS) {
+    // Shop: unlocked buildings, then a couple of "???" teasers, the rest hidden
+    const looks = shopLooks(s);
+    BUILDINGS.forEach((b, i) => {
       const button = shopButtons[b.id];
+      const look = looks[i];
+      const mystery = look === 'mystery';
       const price = cost(s, b);
-      setText($('.b-owned', button), `Owned: ${s.buildings[b.id]}`);
+      setHidden(button, look === 'hidden');
+      button.classList.toggle('mystery', mystery);
+      setText($('.b-name', button), mystery ? '???' : b.name);
+      setText($('.b-owned', button), mystery ? '' : `Owned: ${s.buildings[b.id]}`);
       setText($('.b-cost', button), `${fmtNum(price)} potatoes`);
-      setText($('.b-rate', button), `${fmtRate(buildingRate(s, b))} per second`);
-      button.disabled = s.cookies < price;
-    }
+      setText($('.b-rate', button), mystery ? '??? per second' : `${fmtRate(buildingRate(s, b))} per second`);
+      button.disabled = mystery || s.cookies < price;
+    });
 
     // Upgrades: a section shows while it has something to buy
     const visible: Record<string, number> = {};
