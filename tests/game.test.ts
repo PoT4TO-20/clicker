@@ -105,11 +105,11 @@ describe('shop', () => {
 describe('costs', () => {
   it('grows 15% per owned building, rounded up', () => {
     const s = newState(0);
-    expect(cost(s, peeler)).toBe(10);
+    expect(cost(s, peeler)).toBe(15);
     s.buildings.click = 1;
-    expect(cost(s, peeler)).toBe(12); // 11.5
+    expect(cost(s, peeler)).toBe(18); // 17.25
     s.buildings.click = 5;
-    expect(cost(s, peeler)).toBe(21); // 20.11
+    expect(cost(s, peeler)).toBe(31); // 30.17
   });
 });
 
@@ -150,10 +150,10 @@ describe('production', () => {
   it('global upgrades multiply clicks and buildings', () => {
     const s = newState(0);
     s.buildings.minesweeper = 1;
-    s.upgrades.push('global1', 'global6'); // +1%, +2%
-    expect(globalMult(s)).toBeCloseTo(1.01 * 1.02);
-    expect(cps(s)).toBeCloseTo(1.01 * 1.02);
-    expect(clickPower(s)).toBeCloseTo(1.01 * 1.02);
+    s.upgrades.push('global1', 'global6'); // +2%, +5%
+    expect(globalMult(s)).toBeCloseTo(1.02 * 1.05);
+    expect(cps(s)).toBeCloseTo(1.02 * 1.05);
+    expect(clickPower(s)).toBeCloseTo(1.02 * 1.05);
   });
 });
 

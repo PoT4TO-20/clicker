@@ -74,16 +74,16 @@ export interface Section {
 // ── Buildings ───────────────────────────────────────────────
 
 export const BUILDINGS: Building[] = [
-  { id: 'click', name: 'Peeler', plural: 'Peelers', base_cost: 10, growth: 1.15, cps: 0.1 },
+  { id: 'click', name: 'Peeler', plural: 'Peelers', base_cost: 15, growth: 1.15, cps: 0.1 },
   { id: 'minesweeper', name: 'Potato Patch', plural: 'Potato Patches', base_cost: 100, growth: 1.15, cps: 1 },
-  { id: 'tetris', name: 'Spud Farm', plural: 'Spud Farms', base_cost: 1200, growth: 1.15, cps: 10 },
-  { id: 'faceit', name: 'Fry Factory', plural: 'Fry Factories', base_cost: 14500, growth: 1.15, cps: 100 },
-  { id: 'basket', name: 'Potato Planet', plural: 'Potato Planets', base_cost: 180000, growth: 1.15, cps: 1000 },
-  { id: 'lab', name: 'Potato Lab', plural: 'Potato Labs', base_cost: 2.2e6, growth: 1.15, cps: 1e4 },
-  { id: 'rocket', name: 'Spud Rocket', plural: 'Spud Rockets', base_cost: 2.7e7, growth: 1.15, cps: 1e5 },
-  { id: 'galaxy', name: 'Potato Galaxy', plural: 'Potato Galaxies', base_cost: 3.3e8, growth: 1.15, cps: 1e6 },
-  { id: 'timemachine', name: 'Tater Time Machine', plural: 'Tater Time Machines', base_cost: 4e9, growth: 1.15, cps: 1e7 },
-  { id: 'multiverse', name: 'Mash Multiverse', plural: 'Mash Multiverses', base_cost: 5e10, growth: 1.15, cps: 1e8 },
+  { id: 'tetris', name: 'Spud Farm', plural: 'Spud Farms', base_cost: 1100, growth: 1.15, cps: 8 },
+  { id: 'faceit', name: 'Fry Factory', plural: 'Fry Factories', base_cost: 12000, growth: 1.15, cps: 45 },
+  { id: 'basket', name: 'Potato Planet', plural: 'Potato Planets', base_cost: 130000, growth: 1.15, cps: 250 },
+  { id: 'lab', name: 'Potato Lab', plural: 'Potato Labs', base_cost: 1.5e6, growth: 1.15, cps: 1400 },
+  { id: 'rocket', name: 'Spud Rocket', plural: 'Spud Rockets', base_cost: 2.5e7, growth: 1.15, cps: 7000 },
+  { id: 'galaxy', name: 'Potato Galaxy', plural: 'Potato Galaxies', base_cost: 2e8, growth: 1.15, cps: 30000 },
+  { id: 'timemachine', name: 'Tater Time Machine', plural: 'Tater Time Machines', base_cost: 2.5e10, growth: 1.15, cps: 180000 },
+  { id: 'multiverse', name: 'Mash Multiverse', plural: 'Mash Multiverses', base_cost: 2e13, growth: 1.15, cps: 1.5e6 },
 ];
 
 const building = (id: string) => BUILDINGS.find((b) => b.id === id)!;
@@ -162,16 +162,16 @@ const TAPPERS: [string, string, number, number][] = [
   // id, name, clicks needed, cost
   ['tapper1', 'Tapper', 10, 100],
   ['tapper2', 'Fast Tapper', 100, 1000],
-  ['tapper3', 'Really Fast Tapper', 500, 30000],
-  ['tapper4', 'Brutal Tapper', 1000, 200000],
-  ['tapper5', 'True Tapper', 2500, 5e6],
-  ['tapper6', 'Larp Tapper', 5000, 1e8],
-  ['tapper7', 'Double Tap', 10000, 1e10],
-  ['tapper8', 'Finger Gym', 20000, 1e12],
-  ['tapper9', 'Carpal Tunnel', 35000, 1e14],
-  ['tapper10', 'Mouse Wizard', 50000, 1e16],
-  ['tapper11', 'Click Storm', 75000, 1e18],
-  ['tapper12', 'The Golden Finger', 100000, 1e20],
+  ['tapper3', 'Really Fast Tapper', 300, 30000],
+  ['tapper4', 'Brutal Tapper', 600, 200000],
+  ['tapper5', 'True Tapper', 1000, 5e6],
+  ['tapper6', 'Larp Tapper', 2000, 1e8],
+  ['tapper7', 'Double Tap', 3500, 1e10],
+  ['tapper8', 'Finger Gym', 5000, 1e12],
+  ['tapper9', 'Carpal Tunnel', 7500, 1e14],
+  ['tapper10', 'Mouse Wizard', 10000, 1e16],
+  ['tapper11', 'Click Storm', 15000, 1e18],
+  ['tapper12', 'The Golden Finger', 20000, 1e20],
 ];
 TAPPERS.forEach(([id, name, clicks, cost], i) => {
   const scales = i >= 6;
@@ -206,7 +206,7 @@ for (const [id, name, peelers, bonus, cost] of PEELER_CLICKS) {
 }
 
 // Buildings: 12 tiers each, ×2 that building. Unlocked by owning this many:
-const TIER_OWNED = [1, 5, 25, 50, 100, 150, 200, 250, 300, 350, 400, 500];
+const TIER_OWNED = [1, 5, 15, 25, 40, 60, 80, 100, 125, 150, 175, 200];
 
 const TIERS: Record<string, { ids?: string[]; names: string[] }> = {
   click: {
@@ -286,7 +286,7 @@ SYNERGY_NAMES.forEach((names, i) => {
   const high = BUILDINGS[i + 1];
   const tiers = [
     { owned: 25, bonus: 0.01, cost: high.base_cost * 1000 },
-    { owned: 75, bonus: 0.02, cost: high.base_cost * 1e6 },
+    { owned: 50, bonus: 0.02, cost: high.base_cost * 1e5 },
   ];
   tiers.forEach((t, j) => {
     potatoUpgrade({
@@ -307,7 +307,8 @@ const GLOBAL_NAMES = [
   'Potato Council', 'Starch Standard', 'Universal Tuber', 'Cosmic Crop', 'Potato Prophecy',
   'Infinite Pantry', 'Golden Age of Spuds', 'Spudtopia', 'Potatoverse Treaty', 'The Final Potato',
 ];
-const GLOBAL_BONUS = [0.01, 0.02, 0.05, 0.1]; // for tiers 1–5, 6–10, 11–15, 16–20
+const GLOBAL_COST_DIVISOR = 10; // price = earned needed / this
+const GLOBAL_BONUS = [0.02, 0.05, 0.1, 0.15]; // for tiers 1–5, 6–10, 11–15, 16–20
 GLOBAL_NAMES.forEach((name, i) => {
   const earned = 10 ** (i + 3);
   const bonus = GLOBAL_BONUS[Math.floor(i / 5)];
@@ -315,7 +316,7 @@ GLOBAL_NAMES.forEach((name, i) => {
     id: `global${i + 1}`,
     name,
     desc: `+${pct(bonus)} to all potato production`,
-    cost: earned / 2,
+    cost: earned / GLOBAL_COST_DIVISOR,
     unlock: { stat: 'earned', amount: earned },
     effect: { type: 'global', bonus },
   });
@@ -385,7 +386,7 @@ function formatBig(n: number): string {
 }
 
 // Buildings: own 1, 10, 20, 50, …  (the old ids are kept for 1 and 20)
-const OWNED_MILESTONES = [1, 10, 20, 50, 100, 150, 200, 300, 400, 500];
+const OWNED_MILESTONES = [1, 10, 20, 50, 75, 100, 125, 150, 200, 250];
 const OLD_BUILDING_IDS: Record<string, string> = { click: 'cursors', minesweeper: 'sweeper', tetris: 'tetris', faceit: 'faceit', basket: 'basket' };
 const BUILDING_ACHIEVEMENTS: Record<string, string[]> = {
   click: ['Another peeler??', 'Peel Squad', 'A whole band of peelers', 'Peel Club', 'Century of Peels',
