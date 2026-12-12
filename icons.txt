@@ -1,0 +1,85 @@
+Potato Clicker: icons to draw
+7 of 53 done. [x] = the file exists in public/.
+Made by `npm run icons` from src/data.ts. Run it again after adding pictures or content.
+Pictures are 192x192 PNG, like the potato. Save each one at the path shown, under public/.
+
+Shop buildings
+--------------
+  [ ] Peeler                             icons/buildings/click.png
+  [ ] Potato Patch                       icons/buildings/minesweeper.png
+  [ ] Spud Farm                          icons/buildings/tetris.png
+  [ ] Fry Factory                        icons/buildings/faceit.png
+  [ ] Potato Planet                      icons/buildings/basket.png
+
+Upgrades
+--------
+
+  Clicks
+  [ ] Tapper                             icons/upgrades/tapper1.png   (+100% to the amount of potatoes per click)
+  [ ] Fast Tapper                        icons/upgrades/tapper2.png   (+100% to the amount of potatoes per click)
+  [ ] Turbo Peelers                      icons/upgrades/cursorers.png   (+1% potatoes per click for every Peeler you own)
+  [ ] Really Fast Tapper                 icons/upgrades/tapper3.png   (+100% to the amount of potatoes per click)
+  [ ] Brutal Tapper                      icons/upgrades/tapper4.png   (+200% to the amount of potatoes per click)
+  [ ] True Tapper                        icons/upgrades/tapper5.png   (+200% to the amount of potatoes per click)
+  [ ] Larp Tapper                        icons/upgrades/tapper6.png   (+400% to the amount of potatoes per click)
+
+  Peeler
+  [ ] Sharp Peeler                       icons/upgrades/cursorer1.png   (+100% potatoes per second from Peelers)
+  [ ] Matvey's Peeler                    icons/upgrades/cursorer2.png   (+100% potatoes per second from Peelers)
+  [ ] Anton's Peeler                     icons/upgrades/cursorer3.png   (+100% potatoes per second from Peelers)
+  [ ] Maxim's Peeler                     icons/upgrades/cursorer4.png   (+200% potatoes per second from Peelers)
+  [ ] Dima's Peeler                      icons/upgrades/cursorer5.png   (+200% potatoes per second from Peelers)
+  [ ] David's Peeler                     icons/upgrades/cursorer6.png   (+400% potatoes per second from Peelers)
+
+  Potato Patch
+  [ ] Rich Soil                          icons/upgrades/mine1.png   (+100% potatoes per second from Potato Patches)
+  [ ] Watering Can                       icons/upgrades/mine2.png   (+100% potatoes per second from Potato Patches)
+  [ ] Compost                            icons/upgrades/mine3.png   (+100% potatoes per second from Potato Patches)
+  [ ] Sprinklers                         icons/upgrades/mine4.png   (+200% potatoes per second from Potato Patches)
+  [ ] Greenhouse                         icons/upgrades/mine5.png   (+200% potatoes per second from Potato Patches)
+  [ ] Golden Seeds                       icons/upgrades/mine6.png   (+400% potatoes per second from Potato Patches)
+
+  Spud Farm
+  [ ] Tractor                            icons/upgrades/tetris1.png   (+100% potatoes per second from Spud Farms)
+  [ ] Bigger Fields                      icons/upgrades/tetris2.png   (+100% potatoes per second from Spud Farms)
+  [ ] Crop Rotation                      icons/upgrades/tetris3.png   (+100% potatoes per second from Spud Farms)
+  [ ] Irrigation                         icons/upgrades/tetris4.png   (+200% potatoes per second from Spud Farms)
+  [ ] Combine Harvester                  icons/upgrades/tetris5.png   (+200% potatoes per second from Spud Farms)
+  [ ] Farmhands                          icons/upgrades/tetris6.png   (+400% potatoes per second from Spud Farms)
+
+Achievements
+------------
+
+  Clicks
+  [ ] First step on the potato field     icons/achievements/clicks1.png   (Click once on the potato in this save)
+  [ ] Getting a hang of it               icons/achievements/clicks2.png   (Click 100 times on the potato in this save)
+
+  Buildings owned
+  [ ] Another peeler??                   icons/achievements/cursors1.png   (Buy 1 Peeler from the Shop)
+  [ ] A whole band of peelers            icons/achievements/cursors2.png   (Buy 20 Peelers from the Shop)
+  [ ] Green thumb                        icons/achievements/sweeper1.png   (Buy 1 Potato Patch from the Shop)
+  [ ] Patchwork                          icons/achievements/sweeper2.png   (Buy 20 Potato Patches from the Shop)
+  [ ] Old McSpud                         icons/achievements/tetris1.png   (Buy 1 Spud Farm from the Shop)
+  [ ] Amber waves of spud                icons/achievements/tetris2.png   (Buy 20 Spud Farms from the Shop)
+  [ ] Would you like fries with that?    icons/achievements/faceit1.png   (Buy 1 Fry Factory from the Shop)
+  [ ] Fry-day every day                  icons/achievements/faceit2.png   (Buy 20 Fry Factories from the Shop)
+  [ ] One small step for spud            icons/achievements/basket1.png   (Buy 1 Potato Planet from the Shop)
+  [ ] The spud system                    icons/achievements/basket2.png   (Buy 20 Potato Planets from the Shop)
+
+  Potatoes per second
+  [ ] One extra every second             icons/achievements/cps1.png   (Gain 1 potato per second)
+  [ ] A hundred per second?!             icons/achievements/cps2.png   (Gain 100 potatoes per second)
+
+  Potatoes earned
+  [ ] A small potato drawer              icons/achievements/potato1.png   (Get a total of 10 potatoes earned)
+  [ ] A small potato shop                icons/achievements/potato2.png   (Get a total of 1000 potatoes earned)
+
+Potato (shave stages)
+---------------------
+  [x] Whole potato                       icons/cookie0.png
+  [x] Shave stage 1                      icons/cookie1.png
+  [x] Shave stage 2                      icons/cookie2.png
+  [x] Shave stage 3                      icons/cookie3.png
+  [x] Shave stage 4                      icons/cookie4.png
+  [x] Shave stage 5                      icons/cookie5.png
+  [x] Shave stage 6                      icons/cookie6.png
