@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Potato Clicker</title>
-  <link rel="icon" href="icons/cookie.png">
+  <link rel="icon" href="icons/cookie0.png">
   <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css">
   <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
@@ -95,6 +95,22 @@
     }
     @keyframes menu-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 
+    /* Ascend button: hidden until the player can ascend, golden on hover */
+    .tool-btn[hidden] { display: none; }
+    #ascend-btn { animation: ascend-glow 2s ease-in-out infinite; }
+    #ascend-btn:hover { background: #fff3c4; border-color: #e0a800; }
+    @keyframes ascend-glow {
+      50% { box-shadow: 0 0 0 4px rgba(224, 168, 0, 0.35), 0 0 18px rgba(255, 200, 40, 0.6); }
+    }
+    .confirm-icon.ascend-icon { color: #b07d00; background: #fff3c4; font-size: 30px; }
+    .btn-ascend {
+      color: white;
+      background: #d99a00;
+      border: 2px solid #d99a00;
+    }
+    .btn-ascend:hover { background: #b07d00; border-color: #b07d00; }
+    .ascend-gain { color: #b07d00; font-weight: 600; }
+
     #reset { color: var(--muted); }
     #reset:hover {
       color: white;
@@ -114,7 +130,9 @@
       border-radius: 18px;
       box-shadow: 0 20px 50px rgba(74, 44, 23, 0.3);
     }
-    .confirm:popover-open { animation: pop-in 0.18s ease-out; }
+    .confirm:popover-open,
+    dialog.confirm[open] { animation: pop-in 0.18s ease-out; }
+    dialog.confirm { outline: none; }
     .confirm::backdrop {
       background: rgba(74, 44, 23, 0.35);
       backdrop-filter: blur(6px);
@@ -158,6 +176,21 @@
       border: 2px solid var(--danger);
     }
     .btn-danger:hover { background: #a31f1f; border-color: #a31f1f; }
+    /* Welcome back window (uses the centered .confirm style) */
+    .welcome-icon { color: var(--accent-dark); background: #fff1dc; font-size: 30px; }
+    .welcome-amount {
+      margin: 4px 0 6px;
+      font-size: 34px;
+      font-weight: 600;
+      color: var(--accent-dark);
+    }
+    .confirm p.welcome-note { margin: 0 0 20px; font-size: 13px; }
+    .btn-ok {
+      color: white;
+      background: var(--accent);
+      border: 2px solid var(--accent);
+    }
+    .btn-ok:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
     @keyframes pop-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 
     /* Popup windows (achievements, bought upgrades) */
@@ -601,6 +634,8 @@
       <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
       <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
       <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
+      <!-- Hidden until the player can ascend: Python sets .hidden -->
+      <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
       <button class="tool-btn" id="reset" popovertarget="reset-confirm" title="Reset game">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 12a9 9 0 1 0 3-6.7"/>
@@ -640,6 +675,36 @@
       </div>
     </div>
   </div>
+
+  <!-- Ascend confirmation (opens from the ✨ button). Python fills #ascend-gain -->
+  <div id="ascend-confirm" class="confirm" popover>
+    <div class="popup-inner">
+      <div class="confirm-icon ascend-icon">✨</div>
+      <h2>Ascend?</h2>
+      <p>Your potatoes, buildings and upgrades start over. Achievements and stats stay.</p>
+      <p>You will gain <span class="ascend-gain"><span id="ascend-gain">1</span> ascended potato(es)</span>.</p>
+      <div class="confirm-actions">
+        <button class="btn-cancel" popovertarget="ascend-confirm" popovertargetaction="hide">Not yet</button>
+        <button id="ascend-yes" class="btn-ascend">Ascend</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome back window: Python fills the three ids and opens it with .showModal().
+       It's a modal dialog: the game behind it can't be clicked, and it only closes
+       through the button, which Python handles (add the potatoes, then .close()). -->
+  <dialog id="welcome" class="confirm" closedby="none" oncancel="event.preventDefault()">
+    <div class="popup-inner">
+      <div class="confirm-icon welcome-icon">🥔</div>
+      <h2>Welcome back!</h2>
+      <p>You were away for <span id="welcome-away">0m</span>. Your potatoes kept growing:</p>
+      <div class="welcome-amount">+<span id="welcome-earned">0</span></div>
+      <p class="welcome-note" id="welcome-note"></p>
+      <div class="confirm-actions">
+        <button class="btn-ok" id="welcome-ok">Nice!</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Achievements window (opens from the trophy button) -->
   <div id="ach-popup" class="popup" popover>
@@ -700,6 +765,9 @@
         <div class="stat"><dt>Times clicked</dt><dd id="stat-clicks">0</dd></div>
         <!-- Secret until the first boost: Python unhides this row once the count is above 0 -->
         <div class="stat" id="stat-boosts-row" hidden><dt>Potatoes shaved</dt><dd id="stat-boosts">0</dd></div>
+        <!-- Hidden until the first ascension: Python unhides both rows once ascensions are above 0 -->
+        <div class="stat" id="stat-ascensions-row" hidden><dt>Ascensions</dt><dd id="stat-ascensions">0</dd></div>
+        <div class="stat" id="stat-ascended-row" hidden><dt>Ascended potatoes</dt><dd id="stat-ascended">0</dd></div>
       </dl>
     </div>
   </div>
@@ -712,7 +780,7 @@
       <p id="shave-status"></p>
       <!-- Python adds the class "shave-ready" here while shaving is available -->
       <button id="cookie" oncontextmenu="return false">
-        <img src="icons/cookie.png" alt="Potato" draggable="false">
+        <img src="icons/cookie0.png" alt="Potato" draggable="false">
       </button>
       <!-- One pip per shaving stage: Python gives the first N the class "pip done" -->
       <div id="shave-pips">

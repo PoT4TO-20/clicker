@@ -41,7 +41,12 @@ SHAVE_STAGES = 7
 
 last_shave = 0
 
+OFFLINE_BASE = 60 * minute
+OFFLINE_PER_ASCENSION = 30 * minute
+
 SAVE_KEY = 'potato_save'
+
+resetting = False
 
 
 def fmt_time(ms):
@@ -51,6 +56,13 @@ def fmt_time(ms):
     left_secs = secs % 60
     
     return f"{minutes}:{left_secs:02d}"
+
+
+def fmt_duration(ms):
+    total_minutes = int(ms / 60000)
+    hours = total_minutes // 60
+    minutes = total_minutes % 60
+    return f"{hours}h {minutes}m"
 
     
 def now_ms():
@@ -66,7 +78,6 @@ STATE = {
         "tetris": 0,
         "faceit": 0,
         "basket": 0,
-        "maksym": 0,
     },
     "upgrades": [],
     'achievements': [],
@@ -76,15 +87,14 @@ STATE = {
     'shave_ready_at': 0,
     'boost_until': 0,
     'boosts': 0,
+    'run_earned': 0.0,
+    'ascended': 0,
+    'ascensions': 0,
+    'pending': 0.0,
     "last_save": now_ms(),
 }
 
 
-def save():
-    text = json.dumps(STATE)
-    window.localStorage.setItem(SAVE_KEY, text)
-    
-    
 def load():
     text = window.localStorage.getItem(SAVE_KEY)
     if is_none(text):
@@ -112,6 +122,39 @@ def load():
     STATE['boost_until'] = data.get('boost_until', 0)
     
     STATE['boosts'] = data.get('boosts', 0)
+    
+    STATE['run_earned'] = data.get('run_earned', 0.0)
+    
+    STATE['ascensions'] = data.get('ascensions', 0)
+    STATE['ascended'] = data.get('ascended', 0)
+    STATE['pending'] = data.get('pending', 0.0)
+
+
+def offline_limit():
+    return OFFLINE_BASE + OFFLINE_PER_ASCENSION * STATE['ascensions']
+
+
+def apply_offline():
+    now = now_ms()
+    away = now - STATE['last_save']
+    counted = min(away, offline_limit())
+    gained = cps() * (counted / 1000)
+    
+    STATE['last_save'] = now
+
+    return away, counted, gained
+
+
+def ascend_gain():
+    ascended = (STATE['run_earned'] / 1000000) ** (1/3)
+    return int(round(ascended, 6))
+
+
+def save():
+    if resetting:
+        return
+    text = json.dumps(STATE)
+    window.localStorage.setItem(SAVE_KEY, text)
 
 
 def upgrade_multi(upgrade):
@@ -171,7 +214,7 @@ def render():
         
         button.querySelector(".b-owned").innerText = f"Owned: {owned}"
         button.querySelector(".b-cost").innerText = f"{costs} potatoes"
-        button.querySelector(".b-rate").innerText = f"{building['cps'] * building_power(building)} per second"
+        button.querySelector(".b-rate").innerText = f"{building['cps'] * building_power(building):g} per second"
         button.disabled = STATE["cookies"] < costs
     
     for group in groups_ups.values():
@@ -199,6 +242,15 @@ def render():
     document.querySelector('#stat-boosts').innerText = f"{STATE['boosts']}"
     document.querySelector('#stat-boosts-row').hidden = STATE['boosts'] == 0
     
+    # Ascension
+    gain = ascend_gain()
+    document.querySelector("#ascend-btn").hidden = gain < 1
+    document.querySelector("#ascend-gain").innerText = f"{gain}"
+    document.querySelector("#stat-ascensions").innerText = f"{STATE['ascensions']}"
+    document.querySelector("#stat-ascended").innerText = f"{STATE['ascended']}"
+    document.querySelector("#stat-ascensions-row").hidden = STATE['ascensions'] == 0
+    document.querySelector("#stat-ascended-row").hidden = STATE['ascensions'] == 0
+    
     for achievement in ACHIEVEMENTS:
         tile = achieved[achievement['id']]
         icon = achievement.get('icon')
@@ -225,12 +277,12 @@ def render():
     
     if boost_active():
         status.className = 'boost'
-        status.innerText = f"2X Income Boost\n {fmt_time(STATE['boost_until'] - now)} left"
+        status.innerText = f"2X Income Boost\n{fmt_time(STATE['boost_until'] - now)} left"
     else:
         status.className = ''
         status.innerText = ""
         
-    pips_box.hidden = STATE['shave_stage'] == 0 or now_ms() - last_shave > 5000
+    pips_box.hidden = STATE['shave_stage'] == 0 or now - last_shave > 5000
 
     for i, pip in enumerate(pips):
         if i < STATE['shave_stage']:
@@ -244,12 +296,14 @@ def render():
 def tick():
     current = now_ms()
     seconds = (current - STATE['last_save']) / 1000
+    seconds = min(seconds, offline_limit() / 1000)
     STATE['last_save'] = current
     
     gained = cps() * seconds * boost_mult()
     
     STATE['cookies'] += gained
     STATE['earned'] += gained
+    STATE['run_earned'] += gained
     
     check_achievements()
     render()
@@ -260,6 +314,7 @@ def plus_cookie(event):
     STATE['cookies'] += gained 
     STATE['clicks'] += 1
     STATE['earned'] += gained 
+    STATE['run_earned'] += gained
     STATE['click_earned'] += gained 
     render()
     show_float(event.clientX, event.clientY, gained)
@@ -547,11 +602,55 @@ def right_click_cookie(event):
 
 @when("click", "#reset-yes")
 def on_reset(event):
+    global resetting
+    resetting = True
     window.localStorage.removeItem(SAVE_KEY)
+    window.location.reload()
+    
+    
+def add_offline(amount):
+    STATE['cookies'] += amount
+    STATE['earned'] += amount
+    STATE['run_earned'] += amount
+
+
+def save_on_hide(event=None):
+    if document.visibilityState == 'hidden':
+        save()
+
+
+@when("click", "#welcome-ok")
+def collect_offline(event):
+    add_offline(STATE['pending'])
+    STATE['pending'] = 0.0
+    save()
+    document.querySelector("#welcome").close()
+    render()
+    
+    
+@when("click", "#ascend-yes")
+def on_ascend(event):
+    if ascend_gain() < 1:
+        return
+    
+    STATE['ascended'] += ascend_gain()
+    STATE['ascensions'] += 1
+    STATE['cookies'] = 0.0
+    
+    for building in BUILDINGS:
+        STATE['buildings'][building['id']] = 0
+        
+    STATE['upgrades'] = []
+    STATE['run_earned'] = 0.0
+    STATE['shave_stage'] = 0
+    STATE['boost_until'] = 0
+    
+    save()
     window.location.reload()
     
 
 load()
+away, counted, gained = apply_offline()
 build_shop()
 build_upgrader()
 build_bought()
@@ -559,6 +658,28 @@ build_achievements()
 render()
 window.setInterval(create_proxy(tick), 10)
 window.setInterval(create_proxy(save), 5000)
+document.addEventListener("visibilitychange", create_proxy(save_on_hide))
+window.addEventListener("pagehide", create_proxy(lambda event: save()))
+
+# Offline potatoes from a previous visit that were never collected
+gained += STATE['pending']
+STATE['pending'] = 0.0
+
+if away > minute and gained > 0:
+    STATE['pending'] = gained
+    save()
+
+    document.querySelector("#welcome-away").innerText = fmt_duration(away)
+    document.querySelector("#welcome-earned").innerText = f"{int(gained)}"
+
+    if away > counted:
+        document.querySelector("#welcome-note").innerText = f"Only the first {fmt_duration(counted)} counted."
+    else:
+        document.querySelector("#welcome-note").innerText = ""
+
+    document.querySelector("#welcome").showModal()
+else:
+    add_offline(gained)
 
 
 
