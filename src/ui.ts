@@ -14,6 +14,7 @@ import {
   fmtRate,
   fmtTime,
   groupOf,
+  SHAVE_STAGES,
   isUnlocked,
 } from './game';
 import type { State } from './state';
@@ -44,7 +45,19 @@ export function createUi(state: () => State, actions: Actions) {
 
   const status = $('#shave-status');
   const pipsBox = $('#shave-pips');
-  const pips = [...pipsBox.querySelectorAll<HTMLElement>('.pip')];
+  const pips: HTMLElement[] = [];
+  for (let i = 0; i < SHAVE_STAGES; i++) {
+    const pip = document.createElement('span');
+    pip.className = 'pip';
+    pipsBox.appendChild(pip);
+    pips.push(pip);
+  }
+
+  // The potato gets more peeled with every shave: icons/cookie0.png (whole)
+  // to cookie6.png (fully peeled, shown while the boost runs).
+  const potatoImg = $<HTMLImageElement>('#cookie img');
+  const stageSrc = (stage: number) => `icons/cookie${stage}.png`;
+  for (let i = 1; i <= SHAVE_STAGES; i++) new Image().src = stageSrc(i); // preload: no flicker on the first shave
   const toasts = $('#toasts');
 
   // ── Build once ────────────────────────────────────────────
@@ -187,6 +200,9 @@ export function createUi(state: () => State, actions: Actions) {
 
     pipsBox.hidden = s.shave_stage === 0 || now - lastShave > 5000;
     pips.forEach((pip, i) => (pip.className = i < s.shave_stage ? 'pip done' : 'pip'));
+
+    const src = stageSrc(boosted ? SHAVE_STAGES : s.shave_stage);
+    if (potatoImg.getAttribute('src') !== src) potatoImg.setAttribute('src', src);
 
     document.body.classList.toggle('boosted', boosted);
   }

@@ -9,7 +9,7 @@ export const COOLDOWN_MIN = 10 * MINUTE;
 export const COOLDOWN_MAX = 20 * MINUTE;
 export const BOOST_MIN = 1 * MINUTE;
 export const BOOST_MAX = 2 * MINUTE;
-export const SHAVE_STAGES = 7;
+export const SHAVE_STAGES = 6;
 
 export const OFFLINE_BASE = 60 * MINUTE;
 export const OFFLINE_PER_ASCENSION = 30 * MINUTE;
