@@ -139,6 +139,14 @@ describe('production', () => {
     expect(buildingPower(s, peeler)).toBe(1);
   });
 
+  it('late Tapper upgrades add a share of per-second to every click', () => {
+    const s = newState(0);
+    s.buildings.minesweeper = 100; // 100 per second
+    expect(clickPower(s)).toBeCloseTo(1);
+    s.upgrades.push('tapper7', 'tapper8'); // +1% each
+    expect(clickPower(s)).toBeCloseTo(1 + 2);
+  });
+
   it('global upgrades multiply clicks and buildings', () => {
     const s = newState(0);
     s.buildings.minesweeper = 1;

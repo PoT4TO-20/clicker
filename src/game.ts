@@ -88,14 +88,17 @@ export function globalMult(s: State): number {
   return m;
 }
 
+/** Potatoes per click (before the shave boost). */
 export function clickPower(s: State): number {
   let power = 1;
+  let ofCps = 0;
   for (const u of owned(s)) {
     const e = u.effect;
     if (e.type === 'click') power *= e.multi;
     if (e.type === 'click_per') power *= 1 + e.bonus * s.buildings[e.per];
+    if (e.type === 'click_cps') ofCps += e.percent;
   }
-  return power * globalMult(s) * ascendMult(s);
+  return power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? cps(s) * ofCps : 0);
 }
 
 /** Building tiers and synergies for one building (not global / ascension). */

@@ -38,6 +38,7 @@ export type ShaveStat = 'boost_time' | 'cooldown' | 'stages' | 'boost_mult';
 export type Effect =
   | { type: 'click'; multi: number } // potatoes per click ×multi
   | { type: 'click_per'; per: string; bonus: number } // per click +bonus for each owned `per`
+  | { type: 'click_cps'; percent: number } // each click also gives this share of potatoes per second
   | { type: 'building'; target: string; multi: number } // that building ×multi
   | { type: 'synergy'; target: string; per: string; bonus: number } // target +bonus for each owned `per`
   | { type: 'global'; bonus: number } // all production ×(1 + bonus)
@@ -107,6 +108,7 @@ export function upgradeSection(u: Upgrade): string {
   switch (u.effect.type) {
     case 'click':
     case 'click_per':
+    case 'click_cps':
       return 'clicks';
     case 'building':
       return u.effect.target;
@@ -154,7 +156,8 @@ export const UPGRADES: Upgrade[] = [];
 const potatoUpgrade = (u: Omit<Upgrade, 'icon' | 'currency'>) =>
   UPGRADES.push({ icon: null, currency: 'potatoes', ...u });
 
-// Clicks: ×2 per tier.
+// Clicks: tiers 1–6 ×2 per click; tiers 7–12 add 1% of your potatoes per second to every click,
+// so clicking keeps up with the buildings late in the game.
 const TAPPERS: [string, string, number, number][] = [
   // id, name, clicks needed, cost
   ['tapper1', 'Tapper', 10, 100],
@@ -170,16 +173,17 @@ const TAPPERS: [string, string, number, number][] = [
   ['tapper11', 'Click Storm', 75000, 1e18],
   ['tapper12', 'The Golden Finger', 100000, 1e20],
 ];
-for (const [id, name, clicks, cost] of TAPPERS) {
+TAPPERS.forEach(([id, name, clicks, cost], i) => {
+  const scales = i >= 6;
   potatoUpgrade({
     id,
     name,
-    desc: '×2 potatoes per click',
+    desc: scales ? 'Every click also gives 1% of your potatoes per second' : '×2 potatoes per click',
     cost,
     unlock: { stat: 'clicks', amount: clicks },
-    effect: { type: 'click', multi: 2 },
+    effect: scales ? { type: 'click_cps', percent: 0.01 } : { type: 'click', multi: 2 },
   });
-}
+});
 
 // Clicks: bonus for every Peeler owned.
 const PEELER_CLICKS: [string, string, number, number, number][] = [
