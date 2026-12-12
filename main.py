@@ -663,6 +663,17 @@ def on_ascend(event):
     window.location.reload()
     
 
+def give(amount):
+    # Testing helper: type give(10000000) in the browser console
+    STATE['cookies'] += amount
+    STATE['earned'] += amount
+    STATE['run_earned'] += amount
+    render()
+
+
+window.give = create_proxy(give)
+
+
 load()
 away, counted, gained = apply_offline()
 build_shop()
