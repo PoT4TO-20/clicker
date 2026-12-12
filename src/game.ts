@@ -1,6 +1,6 @@
 // Game rules. No DOM here, so everything can be tested with plain numbers.
 
-import { ACHIEVEMENTS, BUILDINGS, UPGRADES, type Achievement, type Building, type Upgrade } from './data';
+import { ACHIEVEMENTS, BUILDINGS, UPGRADES, type Achievement, type Building, type Requirement, type Stat, type Upgrade } from './data';
 import type { State } from './state';
 
 export const MINUTE = 60 * 1000;
@@ -9,7 +9,8 @@ export const COOLDOWN_MIN = 10 * MINUTE;
 export const COOLDOWN_MAX = 20 * MINUTE;
 export const BOOST_MIN = 1 * MINUTE;
 export const BOOST_MAX = 2 * MINUTE;
-export const SHAVE_STAGES = 6;
+export const SHAVE_STAGES = 6; // before upgrades
+export const BOOST_MULT = 2; // before upgrades
 
 export const OFFLINE_BASE = 60 * MINUTE;
 export const OFFLINE_PER_ASCENSION = 30 * MINUTE;
@@ -32,13 +33,41 @@ export function fmtDuration(ms: number): string {
 
 /** One decimal, without a trailing ".0": 0.102 -> "0.1", 10 -> "10" */
 export function fmtRate(x: number): string {
+  if (x >= 1000) return fmtNum(x);
   const r = Math.round(x * 10) / 10;
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
+}
+
+const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+
+/** Whole numbers, short for big ones: 999 -> "999", 1234 -> "1.23K", 5.6e9 -> "5.6B" */
+export function fmtNum(x: number): string {
+  const n = Math.floor(x);
+  if (n < 1000) return String(n);
+  const k = Math.min(Math.floor(Math.log10(n) / 3), UNITS.length - 1);
+  const short = n / 10 ** (k * 3);
+  return `${Number(short.toFixed(2))}${UNITS[k]}`;
 }
 
 /** Ascension bonus as text: 3 -> "+3%" */
 export function fmtBonus(ascended: number): string {
   return `+${Math.round(ascended * ASCEND_BONUS * 100 * 1e6) / 1e6}%`;
+}
+
+// ── Owned upgrades ──────────────────────────────────────────
+
+// Cached: render and the achievement checks ask for this many times per tick.
+let ownedFor: string[] | null = null;
+let ownedLength = -1;
+let ownedList: Upgrade[] = [];
+function owned(s: State): Upgrade[] {
+  if (s.upgrades !== ownedFor || s.upgrades.length !== ownedLength) {
+    const ids = new Set(s.upgrades);
+    ownedList = UPGRADES.filter((u) => ids.has(u.id));
+    ownedFor = s.upgrades;
+    ownedLength = s.upgrades.length;
+  }
+  return ownedList;
 }
 
 // ── Production ──────────────────────────────────────────────
@@ -48,38 +77,48 @@ export function cost(s: State, building: Building): number {
   return Math.ceil(Math.round(price * 1e6) / 1e6);
 }
 
-export function upgradeMulti(s: State, upgrade: Upgrade): number {
-  if (upgrade.per !== undefined) return 1 + (upgrade.bonus ?? 0) * s.buildings[upgrade.per];
-  return upgrade.multi ?? 1;
-}
-
 export function ascendMult(s: State): number {
   return 1 + ASCEND_BONUS * s.ascended;
 }
 
-export function clickPower(s: State): number {
-  let power = 1;
-  for (const u of UPGRADES) {
-    if (u.kind === 'click' && s.upgrades.includes(u.id)) power *= upgradeMulti(s, u);
-  }
-  return power * ascendMult(s);
+/** Global upgrades: each multiplies all production. */
+export function globalMult(s: State): number {
+  let m = 1;
+  for (const u of owned(s)) if (u.effect.type === 'global') m *= 1 + u.effect.bonus;
+  return m;
 }
 
+export function clickPower(s: State): number {
+  let power = 1;
+  for (const u of owned(s)) {
+    const e = u.effect;
+    if (e.type === 'click') power *= e.multi;
+    if (e.type === 'click_per') power *= 1 + e.bonus * s.buildings[e.per];
+  }
+  return power * globalMult(s) * ascendMult(s);
+}
+
+/** Building tiers and synergies for one building (not global / ascension). */
 export function buildingPower(s: State, building: Building): number {
   let power = 1;
-  for (const u of UPGRADES) {
-    if (u.kind === 'building' && u.target === building.id && s.upgrades.includes(u.id)) {
-      power *= upgradeMulti(s, u);
-    }
+  for (const u of owned(s)) {
+    const e = u.effect;
+    if (e.type === 'building' && e.target === building.id) power *= e.multi;
+    if (e.type === 'synergy' && e.target === building.id) power *= 1 + e.bonus * s.buildings[e.per];
   }
   return power;
+}
+
+/** What one of this building makes per second, everything included (except the boost). */
+export function buildingRate(s: State, building: Building): number {
+  return building.cps * buildingPower(s, building) * globalMult(s) * ascendMult(s);
 }
 
 /** Potatoes per second from buildings (without the shave boost). */
 export function cps(s: State): number {
   let total = 0;
   for (const b of BUILDINGS) total += b.cps * s.buildings[b.id] * buildingPower(s, b);
-  return total * ascendMult(s);
+  return total * globalMult(s) * ascendMult(s);
 }
 
 /** Add potatoes from any source (clicks also count click_earned themselves). */
@@ -91,6 +130,30 @@ export function addPotatoes(s: State, amount: number): void {
 
 // ── Shaving boost ───────────────────────────────────────────
 
+function shaveTotal(s: State, stat: string): number {
+  let total = 0;
+  for (const u of owned(s)) if (u.effect.type === 'shave' && u.effect.stat === stat) total += u.effect.value;
+  return total;
+}
+
+export function shaveStages(s: State): number {
+  return Math.max(1, SHAVE_STAGES - shaveTotal(s, 'stages'));
+}
+
+export function boostMultValue(s: State): number {
+  return BOOST_MULT + shaveTotal(s, 'boost_mult');
+}
+
+/** How long a new boost lasts; `r` is a random number from 0 to 1. */
+export function boostDuration(s: State, r: number): number {
+  return BOOST_MIN + (BOOST_MAX - BOOST_MIN) * r + shaveTotal(s, 'boost_time') * 1000;
+}
+
+/** How long until the skin grows back after a boost; `r` is random 0–1. */
+export function shaveCooldown(s: State, r: number): number {
+  return COOLDOWN_MIN + (COOLDOWN_MAX - COOLDOWN_MIN) * r - shaveTotal(s, 'cooldown') * 1000;
+}
+
 export function boostActive(s: State, now: number): boolean {
   return now < s.boost_until;
 }
@@ -100,13 +163,15 @@ export function shaveReady(s: State, now: number): boolean {
 }
 
 export function boostMult(s: State, now: number): number {
-  return boostActive(s, now) ? 2 : 1;
+  return boostActive(s, now) ? boostMultValue(s) : 1;
 }
 
 // ── Offline and ascension ───────────────────────────────────
 
 export function offlineLimit(s: State): number {
-  return OFFLINE_BASE + OFFLINE_PER_ASCENSION * s.ascensions;
+  let extra = 0;
+  for (const u of owned(s)) if (u.effect.type === 'offline') extra += u.effect.minutes * MINUTE;
+  return OFFLINE_BASE + OFFLINE_PER_ASCENSION * s.ascensions + extra;
 }
 
 /** Potatoes made while away (capped). Moves last_save to now. */
@@ -124,7 +189,12 @@ export function ascendGain(s: State): number {
   return Math.trunc(Math.round(ascended * 1e6) / 1e6);
 }
 
-/** Start a new run, keeping achievements, stats and ascended potatoes. */
+/** Ascended potatoes left to spend in the ascension shop. The bonus uses all of them. */
+export function ascendedBalance(s: State): number {
+  return s.ascended - s.ascended_spent;
+}
+
+/** Start a new run, keeping achievements, stats, ascended potatoes and ascension-shop upgrades. */
 export function ascend(s: State): void {
   const gain = ascendGain(s);
   if (gain < 1) return;
@@ -132,30 +202,65 @@ export function ascend(s: State): void {
   s.ascensions += 1;
   s.cookies = 0;
   for (const b of BUILDINGS) s.buildings[b.id] = 0;
-  s.upgrades = [];
+  s.upgrades = s.upgrades.filter((id) => UPGRADES.find((u) => u.id === id)?.currency === 'ascended');
   s.run_earned = 0;
   s.shave_stage = 0;
   s.boost_until = 0;
 }
 
+// ── Buying upgrades ─────────────────────────────────────────
+
+export function canAfford(s: State, u: Upgrade): boolean {
+  return u.currency === 'ascended' ? ascendedBalance(s) >= u.cost : s.cookies >= u.cost;
+}
+
+/** Buy an upgrade if it's unlocked, not owned and affordable. Returns whether it was bought. */
+export function buyUpgrade(s: State, u: Upgrade): boolean {
+  if (s.upgrades.includes(u.id) || !isUnlocked(s, u) || !canAfford(s, u)) return false;
+  if (u.currency === 'ascended') s.ascended_spent += u.cost;
+  else s.cookies -= u.cost;
+  s.upgrades.push(u.id);
+  return true;
+}
+
 // ── Unlocks ─────────────────────────────────────────────────
 
-export function isUnlocked(s: State, upgrade: Upgrade): boolean {
-  if (upgrade.kind === 'click') return s.clicks >= upgrade.requires;
-  return s.buildings[upgrade.target!] >= upgrade.requires;
+/** The player's current number for a stat. */
+export function statValue(s: State, stat: Stat, target?: string | null): number {
+  switch (stat) {
+    case 'clicks':
+      return s.clicks;
+    case 'click_earned':
+      return s.click_earned;
+    case 'building':
+      return s.buildings[target!] ?? 0;
+    case 'earned':
+      return s.earned;
+    case 'cps':
+      return cps(s);
+    case 'held':
+      return s.cookies;
+    case 'upgrades':
+      return s.upgrades.length;
+    case 'boosts':
+      return s.boosts;
+    case 'ascensions':
+      return s.ascensions;
+    case 'ascended':
+      return s.ascended;
+  }
+}
+
+export function meets(s: State, req: Requirement): boolean {
+  return statValue(s, req.stat, req.target) >= req.amount;
+}
+
+export function isUnlocked(s: State, u: Upgrade): boolean {
+  return meets(s, u.unlock);
 }
 
 export function isAchieved(s: State, a: Achievement): boolean {
-  switch (a.kind) {
-    case 'clicks':
-      return s.clicks >= a.amount;
-    case 'cps':
-      return cps(s) >= a.amount;
-    case 'earned':
-      return s.earned >= a.amount;
-    case 'building':
-      return s.buildings[a.target!] >= a.amount;
-  }
+  return statValue(s, a.kind, a.target) >= a.amount;
 }
 
 /** Unlock everything newly earned; returns the new ones (for toasts). */
@@ -168,9 +273,4 @@ export function checkAchievements(s: State): Achievement[] {
     }
   }
   return fresh;
-}
-
-/** Which "Bought upgrades" group an upgrade belongs to. */
-export function groupOf(upgrade: Upgrade): string {
-  return upgrade.kind === 'click' ? 'clicks' : upgrade.target!;
 }

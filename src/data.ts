@@ -1,26 +1,58 @@
 // Game content: buildings, upgrades and achievements.
 // Ids are stored in saves: rename freely, but never change an id.
+// Most upgrades and achievements are made from the tables below by small helpers,
+// so adding a tier means adding a name (and maybe a number) to a list.
+
+// ── Types ───────────────────────────────────────────────────
 
 export interface Building {
   id: string;
   name: string;
+  plural: string;
   base_cost: number;
   growth: number;
   cps: number;
 }
 
+/** Something the player has done, measured as a number. */
+export type Stat =
+  | 'clicks'
+  | 'click_earned'
+  | 'building' // owned of `target`
+  | 'earned'
+  | 'cps'
+  | 'held' // potatoes in the bank right now
+  | 'upgrades'
+  | 'boosts'
+  | 'ascensions'
+  | 'ascended';
+
+export interface Requirement {
+  stat: Stat;
+  target?: string; // building id, for stat 'building'
+  amount: number;
+}
+
+export type ShaveStat = 'boost_time' | 'cooldown' | 'stages' | 'boost_mult';
+
+export type Effect =
+  | { type: 'click'; multi: number } // potatoes per click ×multi
+  | { type: 'click_per'; per: string; bonus: number } // per click +bonus for each owned `per`
+  | { type: 'building'; target: string; multi: number } // that building ×multi
+  | { type: 'synergy'; target: string; per: string; bonus: number } // target +bonus for each owned `per`
+  | { type: 'global'; bonus: number } // all production ×(1 + bonus)
+  | { type: 'shave'; stat: ShaveStat; value: number }
+  | { type: 'offline'; minutes: number }; // offline cap +minutes (ascension shop)
+
 export interface Upgrade {
   id: string;
   name: string;
-  icon: string | null;
   desc: string;
+  icon: string | null;
   cost: number;
-  kind: 'click' | 'building';
-  target: string | null; // building id, for kind 'building'
-  multi?: number; // flat multiplier
-  per?: string; // or: +bonus for every owned building with this id
-  bonus?: number;
-  requires: number; // clicks (kind 'click') or owned target buildings (kind 'building')
+  currency: 'potatoes' | 'ascended';
+  unlock: Requirement;
+  effect: Effect;
 }
 
 export interface Achievement {
@@ -28,471 +60,519 @@ export interface Achievement {
   name: string;
   desc: string;
   icon: string | null;
-  kind: 'clicks' | 'building' | 'cps' | 'earned';
+  kind: Stat;
   target: string | null;
   amount: number;
 }
 
+export interface Section {
+  id: string;
+  title: string;
+}
+
+// ── Buildings ───────────────────────────────────────────────
+
 export const BUILDINGS: Building[] = [
-  {
-    "id": "click",
-    "name": "Peeler",
-    "base_cost": 10,
-    "growth": 1.15,
-    "cps": 0.1
-  },
-  {
-    "id": "minesweeper",
-    "name": "Potato Patch",
-    "base_cost": 100,
-    "growth": 1.15,
-    "cps": 1
-  },
-  {
-    "id": "tetris",
-    "name": "Spud Farm",
-    "base_cost": 1200,
-    "growth": 1.15,
-    "cps": 10
-  },
-  {
-    "id": "faceit",
-    "name": "Fry Factory",
-    "base_cost": 14500,
-    "growth": 1.15,
-    "cps": 100
-  },
-  {
-    "id": "basket",
-    "name": "Potato Planet",
-    "base_cost": 180000,
-    "growth": 1.15,
-    "cps": 1000
-  }
+  { id: 'click', name: 'Peeler', plural: 'Peelers', base_cost: 10, growth: 1.15, cps: 0.1 },
+  { id: 'minesweeper', name: 'Potato Patch', plural: 'Potato Patches', base_cost: 100, growth: 1.15, cps: 1 },
+  { id: 'tetris', name: 'Spud Farm', plural: 'Spud Farms', base_cost: 1200, growth: 1.15, cps: 10 },
+  { id: 'faceit', name: 'Fry Factory', plural: 'Fry Factories', base_cost: 14500, growth: 1.15, cps: 100 },
+  { id: 'basket', name: 'Potato Planet', plural: 'Potato Planets', base_cost: 180000, growth: 1.15, cps: 1000 },
+  { id: 'lab', name: 'Potato Lab', plural: 'Potato Labs', base_cost: 2.2e6, growth: 1.15, cps: 1e4 },
+  { id: 'rocket', name: 'Spud Rocket', plural: 'Spud Rockets', base_cost: 2.7e7, growth: 1.15, cps: 1e5 },
+  { id: 'galaxy', name: 'Potato Galaxy', plural: 'Potato Galaxies', base_cost: 3.3e8, growth: 1.15, cps: 1e6 },
+  { id: 'timemachine', name: 'Tater Time Machine', plural: 'Tater Time Machines', base_cost: 4e9, growth: 1.15, cps: 1e7 },
+  { id: 'multiverse', name: 'Mash Multiverse', plural: 'Mash Multiverses', base_cost: 5e10, growth: 1.15, cps: 1e8 },
 ];
 
-export const ACHIEVEMENTS: Achievement[] = [
-  {
-    "id": "clicks1",
-    "name": "First step on the potato field",
-    "desc": "Click once on the potato in this save",
-    "icon": null,
-    "kind": "clicks",
-    "target": null,
-    "amount": 1
-  },
-  {
-    "id": "cps1",
-    "name": "One extra every second",
-    "desc": "Gain 1 potato per second",
-    "icon": null,
-    "kind": "cps",
-    "target": null,
-    "amount": 1
-  },
-  {
-    "id": "potato1",
-    "name": "A small potato drawer",
-    "desc": "Get a total of 10 potatoes earned",
-    "icon": null,
-    "kind": "earned",
-    "target": null,
-    "amount": 10
-  },
-  {
-    "id": "cursors1",
-    "name": "Another peeler??",
-    "desc": "Buy 1 Peeler from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "click",
-    "amount": 1
-  },
-  {
-    "id": "sweeper1",
-    "name": "Green thumb",
-    "desc": "Buy 1 Potato Patch from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "minesweeper",
-    "amount": 1
-  },
-  {
-    "id": "tetris1",
-    "name": "Old McSpud",
-    "desc": "Buy 1 Spud Farm from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "tetris",
-    "amount": 1
-  },
-  {
-    "id": "faceit1",
-    "name": "Would you like fries with that?",
-    "desc": "Buy 1 Fry Factory from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "faceit",
-    "amount": 1
-  },
-  {
-    "id": "basket1",
-    "name": "One small step for spud",
-    "desc": "Buy 1 Potato Planet from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "basket",
-    "amount": 1
-  },
-  {
-    "id": "clicks2",
-    "name": "Getting a hang of it",
-    "desc": "Click 100 times on the potato in this save",
-    "icon": null,
-    "kind": "clicks",
-    "target": null,
-    "amount": 100
-  },
-  {
-    "id": "cps2",
-    "name": "A hundred per second?!",
-    "desc": "Gain 100 potatoes per second",
-    "icon": null,
-    "kind": "cps",
-    "target": null,
-    "amount": 100
-  },
-  {
-    "id": "potato2",
-    "name": "A small potato shop",
-    "desc": "Get a total of 1000 potatoes earned",
-    "icon": null,
-    "kind": "earned",
-    "target": null,
-    "amount": 1000
-  },
-  {
-    "id": "cursors2",
-    "name": "A whole band of peelers",
-    "desc": "Buy 20 Peelers from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "click",
-    "amount": 20
-  },
-  {
-    "id": "sweeper2",
-    "name": "Patchwork",
-    "desc": "Buy 20 Potato Patches from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "minesweeper",
-    "amount": 20
-  },
-  {
-    "id": "tetris2",
-    "name": "Amber waves of spud",
-    "desc": "Buy 20 Spud Farms from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "tetris",
-    "amount": 20
-  },
-  {
-    "id": "faceit2",
-    "name": "Fry-day every day",
-    "desc": "Buy 20 Fry Factories from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "faceit",
-    "amount": 20
-  },
-  {
-    "id": "basket2",
-    "name": "The spud system",
-    "desc": "Buy 20 Potato Planets from the Shop",
-    "icon": null,
-    "kind": "building",
-    "target": "basket",
-    "amount": 20
-  }
+const building = (id: string) => BUILDINGS.find((b) => b.id === id)!;
+
+/** Round to 2 significant digits, so prices look tidy: 11534 -> 12000. */
+const tidy = (x: number) => Number(x.toPrecision(2));
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+// ── Sections (the order things are listed in) ───────────────
+
+export const UPGRADE_SECTIONS: Section[] = [
+  { id: 'clicks', title: 'Clicks' },
+  ...BUILDINGS.map((b) => ({ id: b.id, title: b.name })),
+  { id: 'synergy', title: 'Synergies' },
+  { id: 'global', title: 'Global' },
+  { id: 'shave', title: 'Shaving' },
+  { id: 'ascension', title: 'Ascension shop' },
 ];
 
-export const UPGRADES: Upgrade[] = [
-  {
-    "id": "tapper1",
-    "name": "Tapper",
-    "icon": null,
-    "desc": "+100% to the amount of potatoes per click",
-    "cost": 100,
-    "kind": "click",
-    "target": null,
-    "multi": 2,
-    "requires": 10
-  },
-  {
-    "id": "cursorer1",
-    "name": "Sharp Peeler",
-    "icon": null,
-    "desc": "+100% potatoes per second from Peelers",
-    "cost": 200,
-    "kind": "building",
-    "target": "click",
-    "multi": 2,
-    "requires": 10
-  },
-  {
-    "id": "cursorers",
-    "name": "Turbo Peelers",
-    "icon": null,
-    "desc": "+1% potatoes per click for every Peeler you own",
-    "cost": 2000,
-    "kind": "click",
-    "target": null,
-    "per": "click",
-    "bonus": 0.01,
-    "requires": 700
-  },
-  {
-    "id": "mine1",
-    "name": "Rich Soil",
-    "icon": null,
-    "desc": "+100% potatoes per second from Potato Patches",
-    "cost": 600,
-    "kind": "building",
-    "target": "minesweeper",
-    "multi": 2,
-    "requires": 10
-  },
-  {
-    "id": "tetris1",
-    "name": "Tractor",
-    "icon": null,
-    "desc": "+100% potatoes per second from Spud Farms",
-    "cost": 6000,
-    "kind": "building",
-    "target": "tetris",
-    "multi": 2,
-    "requires": 10
-  },
-  {
-    "id": "tapper2",
-    "name": "Fast Tapper",
-    "icon": null,
-    "desc": "+100% to the amount of potatoes per click",
-    "cost": 1000,
-    "kind": "click",
-    "target": null,
-    "multi": 2,
-    "requires": 120
-  },
-  {
-    "id": "cursorer2",
-    "name": "Matvey's Peeler",
-    "icon": null,
-    "desc": "+100% potatoes per second from Peelers",
-    "cost": 5000,
-    "kind": "building",
-    "target": "click",
-    "multi": 2,
-    "requires": 25
-  },
-  {
-    "id": "mine2",
-    "name": "Watering Can",
-    "icon": null,
-    "desc": "+100% potatoes per second from Potato Patches",
-    "cost": 2000,
-    "kind": "building",
-    "target": "minesweeper",
-    "multi": 2,
-    "requires": 25
-  },
-  {
-    "id": "tetris2",
-    "name": "Bigger Fields",
-    "icon": null,
-    "desc": "+100% potatoes per second from Spud Farms",
-    "cost": 25000,
-    "kind": "building",
-    "target": "tetris",
-    "multi": 2,
-    "requires": 25
-  },
-  {
-    "id": "tapper3",
-    "name": "Really Fast Tapper",
-    "icon": null,
-    "desc": "+100% to the amount of potatoes per click",
-    "cost": 30000,
-    "kind": "click",
-    "target": null,
-    "multi": 2,
-    "requires": 2000
-  },
-  {
-    "id": "cursorer3",
-    "name": "Anton's Peeler",
-    "icon": null,
-    "desc": "+100% potatoes per second from Peelers",
-    "cost": 20000,
-    "kind": "building",
-    "target": "click",
-    "multi": 2,
-    "requires": 50
-  },
-  {
-    "id": "mine3",
-    "name": "Compost",
-    "icon": null,
-    "desc": "+100% potatoes per second from Potato Patches",
-    "cost": 7000,
-    "kind": "building",
-    "target": "minesweeper",
-    "multi": 2,
-    "requires": 50
-  },
-  {
-    "id": "tetris3",
-    "name": "Crop Rotation",
-    "icon": null,
-    "desc": "+100% potatoes per second from Spud Farms",
-    "cost": 86000,
-    "kind": "building",
-    "target": "tetris",
-    "multi": 2,
-    "requires": 50
-  },
-  {
-    "id": "tapper4",
-    "name": "Brutal Tapper",
-    "icon": null,
-    "desc": "+200% to the amount of potatoes per click",
-    "cost": 199999,
-    "kind": "click",
-    "target": null,
-    "multi": 4,
-    "requires": 5600
-  },
-  {
-    "id": "cursorer4",
-    "name": "Maxim's Peeler",
-    "icon": null,
-    "desc": "+200% potatoes per second from Peelers",
-    "cost": 120000,
-    "kind": "building",
-    "target": "click",
-    "multi": 4,
-    "requires": 120
-  },
-  {
-    "id": "mine4",
-    "name": "Sprinklers",
-    "icon": null,
-    "desc": "+200% potatoes per second from Potato Patches",
-    "cost": 130000,
-    "kind": "building",
-    "target": "minesweeper",
-    "multi": 4,
-    "requires": 100
-  },
-  {
-    "id": "tetris4",
-    "name": "Irrigation",
-    "icon": null,
-    "desc": "+200% potatoes per second from Spud Farms",
-    "cost": 250000,
-    "kind": "building",
-    "target": "tetris",
-    "multi": 4,
-    "requires": 100
-  },
-  {
-    "id": "tapper5",
-    "name": "True Tapper",
-    "icon": null,
-    "desc": "+200% to the amount of potatoes per click",
-    "cost": 500000,
-    "kind": "click",
-    "target": null,
-    "multi": 4,
-    "requires": 9999
-  },
-  {
-    "id": "cursorer5",
-    "name": "Dima's Peeler",
-    "icon": null,
-    "desc": "+200% potatoes per second from Peelers",
-    "cost": 300000,
-    "kind": "building",
-    "target": "click",
-    "multi": 4,
-    "requires": 333
-  },
-  {
-    "id": "mine5",
-    "name": "Greenhouse",
-    "icon": null,
-    "desc": "+200% potatoes per second from Potato Patches",
-    "cost": 1000000,
-    "kind": "building",
-    "target": "minesweeper",
-    "multi": 4,
-    "requires": 250
-  },
-  {
-    "id": "tetris5",
-    "name": "Combine Harvester",
-    "icon": null,
-    "desc": "+200% potatoes per second from Spud Farms",
-    "cost": 4545454,
-    "kind": "building",
-    "target": "tetris",
-    "multi": 4,
-    "requires": 223
-  },
-  {
-    "id": "tapper6",
-    "name": "Larp Tapper",
-    "icon": null,
-    "desc": "+400% to the amount of potatoes per click",
-    "cost": 3000000,
-    "kind": "click",
-    "target": null,
-    "multi": 8,
-    "requires": 25000
-  },
-  {
-    "id": "cursorer6",
-    "name": "David's Peeler",
-    "icon": null,
-    "desc": "+400% potatoes per second from Peelers",
-    "cost": 5000000,
-    "kind": "building",
-    "target": "click",
-    "multi": 8,
-    "requires": 654
-  },
-  {
-    "id": "mine6",
-    "name": "Golden Seeds",
-    "icon": null,
-    "desc": "+400% potatoes per second from Potato Patches",
-    "cost": 52000000,
-    "kind": "building",
-    "target": "minesweeper",
-    "multi": 8,
-    "requires": 666
-  },
-  {
-    "id": "tetris6",
-    "name": "Farmhands",
-    "icon": null,
-    "desc": "+400% potatoes per second from Spud Farms",
-    "cost": 77777777,
-    "kind": "building",
-    "target": "tetris",
-    "multi": 8,
-    "requires": 443
+export function upgradeSection(u: Upgrade): string {
+  switch (u.effect.type) {
+    case 'click':
+    case 'click_per':
+      return 'clicks';
+    case 'building':
+      return u.effect.target;
+    case 'synergy':
+      return 'synergy';
+    case 'global':
+      return 'global';
+    case 'shave':
+      return 'shave';
+    case 'offline':
+      return 'ascension';
   }
+}
+
+export const ACHIEVEMENT_SECTIONS: Section[] = [
+  { id: 'clicks', title: 'Clicks' },
+  ...BUILDINGS.map((b) => ({ id: b.id, title: b.name })),
+  { id: 'earned', title: 'Potatoes earned' },
+  { id: 'cps', title: 'Per second' },
+  { id: 'held', title: 'In the bank' },
+  { id: 'upgrades', title: 'Upgrades' },
+  { id: 'boosts', title: 'Shaving' },
+  { id: 'ascension', title: 'Ascension' },
 ];
+
+export function achievementSection(a: Achievement): string {
+  switch (a.kind) {
+    case 'clicks':
+    case 'click_earned':
+      return 'clicks';
+    case 'building':
+      return a.target!;
+    case 'ascensions':
+    case 'ascended':
+      return 'ascension';
+    default:
+      return a.kind;
+  }
+}
+
+// ── Upgrades ────────────────────────────────────────────────
+
+export const UPGRADES: Upgrade[] = [];
+
+const potatoUpgrade = (u: Omit<Upgrade, 'icon' | 'currency'>) =>
+  UPGRADES.push({ icon: null, currency: 'potatoes', ...u });
+
+// Clicks: ×2 per tier.
+const TAPPERS: [string, string, number, number][] = [
+  // id, name, clicks needed, cost
+  ['tapper1', 'Tapper', 10, 100],
+  ['tapper2', 'Fast Tapper', 100, 1000],
+  ['tapper3', 'Really Fast Tapper', 500, 30000],
+  ['tapper4', 'Brutal Tapper', 1000, 200000],
+  ['tapper5', 'True Tapper', 2500, 5e6],
+  ['tapper6', 'Larp Tapper', 5000, 1e8],
+  ['tapper7', 'Double Tap', 10000, 1e10],
+  ['tapper8', 'Finger Gym', 20000, 1e12],
+  ['tapper9', 'Carpal Tunnel', 35000, 1e14],
+  ['tapper10', 'Mouse Wizard', 50000, 1e16],
+  ['tapper11', 'Click Storm', 75000, 1e18],
+  ['tapper12', 'The Golden Finger', 100000, 1e20],
+];
+for (const [id, name, clicks, cost] of TAPPERS) {
+  potatoUpgrade({
+    id,
+    name,
+    desc: '×2 potatoes per click',
+    cost,
+    unlock: { stat: 'clicks', amount: clicks },
+    effect: { type: 'click', multi: 2 },
+  });
+}
+
+// Clicks: bonus for every Peeler owned.
+const PEELER_CLICKS: [string, string, number, number, number][] = [
+  // id, name, Peelers needed, bonus per Peeler, cost
+  ['cursorers', 'Turbo Peelers', 25, 0.01, 2000],
+  ['cursorers2', 'Peeler Party', 50, 0.02, 200000],
+  ['cursorers3', 'Peeler Parade', 100, 0.03, 2e7],
+  ['cursorers4', 'Peeler Army', 200, 0.04, 2e10],
+  ['cursorers5', 'Peeler Empire', 300, 0.05, 2e14],
+];
+for (const [id, name, peelers, bonus, cost] of PEELER_CLICKS) {
+  potatoUpgrade({
+    id,
+    name,
+    desc: `+${pct(bonus)} potatoes per click for every Peeler you own`,
+    cost,
+    unlock: { stat: 'building', target: 'click', amount: peelers },
+    effect: { type: 'click_per', per: 'click', bonus },
+  });
+}
+
+// Buildings: 12 tiers each, ×2 that building. Unlocked by owning this many:
+const TIER_OWNED = [1, 5, 25, 50, 100, 150, 200, 250, 300, 350, 400, 500];
+
+const TIERS: Record<string, { ids?: string[]; names: string[] }> = {
+  click: {
+    ids: ['cursorer1', 'cursorer2', 'cursorer3', 'cursorer4', 'cursorer5', 'cursorer6'],
+    names: ['Sharp Peeler', "Matvey's Peeler", "Anton's Peeler", "Maxim's Peeler", "Dima's Peeler", "David's Peeler",
+      'Ceramic Blade', 'Ergonomic Grip', 'Double-edged Peeler', 'Laser Peeler', 'Diamond Peeler', 'Peeler of Legends'],
+  },
+  minesweeper: {
+    ids: ['mine1', 'mine2', 'mine3', 'mine4', 'mine5', 'mine6'],
+    names: ['Rich Soil', 'Watering Can', 'Compost', 'Sprinklers', 'Greenhouse', 'Golden Seeds',
+      'Earthworm Union', 'Scarecrow', 'Raised Beds', 'Moonlight Planting', 'Enchanted Mulch', 'Eternal Garden'],
+  },
+  tetris: {
+    ids: ['tetris1', 'tetris2', 'tetris3', 'tetris4', 'tetris5', 'tetris6'],
+    names: ['Tractor', 'Bigger Fields', 'Crop Rotation', 'Irrigation', 'Combine Harvester', 'Farmhands',
+      'Barn Cats', 'Silo Tower', 'Weather Vane', 'Drone Sprayers', 'Robot Farmhands', 'Infinite Acres'],
+  },
+  faceit: {
+    names: ['Hotter Oil', 'Crinkle Cutter', 'Conveyor Belts', 'Sea Salt', 'Double Fry', 'Curly Fries Line',
+      'Waffle Fries', 'Ketchup Pipeline', 'Night Shift', 'Golden Fryer', 'Fry Robots', 'The Eternal Fryer'],
+  },
+  basket: {
+    names: ['Spud Moon', 'Tater Atmosphere', 'Orbital Farms', 'Potato Rings', 'Mashed Oceans', 'Gravy Volcanoes',
+      'Root Core', 'Planetary Peeler', 'Spudnik Satellites', 'Starch Clouds', 'Twin Suns', 'Planet of Plenty'],
+  },
+  lab: {
+    names: ['Microscope', 'Petri Dishes', 'Gene Splicer', 'Lab Coats', 'Spud Serum', 'Cloning Vats',
+      'Mad Scientist', 'Starch Reactor', 'Nobel Potato', 'Mutant Tubers', 'AI Agronomist', 'Perfect Potato Formula'],
+  },
+  rocket: {
+    names: ['Bigger Boosters', 'Fry Fuel', 'Launch Pad', 'Heat Shield', 'Mission Control', 'Spudstronauts',
+      'Reusable Rockets', 'Warp Engine', 'Orbital Station', 'Space Elevator', 'Hyperdrive', 'Rocket Armada'],
+  },
+  galaxy: {
+    names: ['Spiral Arms', 'Milky Mash', 'Star Nurseries', 'Nebula Fields', 'Black Hole Fryer', 'Cosmic Dust Compost',
+      'Dark Matter Starch', 'Galactic Senate', 'Supernova Seeds', 'Quasar Lamps', 'Galaxy Merge', 'Universe of Spuds'],
+  },
+  timemachine: {
+    names: ['Flux Gears', "Yesterday's Harvest", 'Paradox Peeler', 'Grandfather Spud', 'Time Loop', 'Future Fries',
+      'Prehistoric Potatoes', 'Clockwork Roots', 'Temporal Compost', 'Butterfly Effect', 'End of Time', 'Eternal Now'],
+  },
+  multiverse: {
+    names: ['Parallel Patches', 'Mirror Spuds', 'Infinite Tots', 'Alternate Mash', 'Portal Peeler', 'Many-Worlds Farm',
+      'Quantum Peel', 'Rift Harvest', 'Dimension Hopper', 'Cosmic Gravy', 'Omniverse', 'The One True Potato'],
+  },
+};
+
+for (const b of BUILDINGS) {
+  const { ids, names } = TIERS[b.id];
+  names.forEach((name, i) => {
+    const owned = TIER_OWNED[i];
+    potatoUpgrade({
+      id: ids?.[i] ?? `${b.id}${i + 1}`,
+      name,
+      desc: `×2 potatoes per second from ${b.plural}`,
+      cost: tidy(b.base_cost * 10 * b.growth ** owned),
+      unlock: { stat: 'building', target: b.id, amount: owned },
+      effect: { type: 'building', target: b.id, multi: 2 },
+    });
+  });
+}
+
+// Synergies: each building gets a bonus for every one of the building before it.
+const SYNERGY_NAMES: [string, string][] = [
+  ['Peeled Seed Potatoes', 'Peel Compost'],
+  ['Patch Expansion', 'Seedling Exchange'],
+  ['Farm-to-Fryer', 'Fresh Harvest Deliveries'],
+  ['Fries in Orbit', 'Planetary Drive-Thru'],
+  ['Alien Samples', 'Planet-wide Experiments'],
+  ['Rocket Science', 'Lab-grown Fuel'],
+  ['Interstellar Freight', 'Galactic Supply Lines'],
+  ['Starlight Clocks', 'Cosmic Calendar'],
+  ['Timeline Branching', 'Paradox Portals'],
+];
+SYNERGY_NAMES.forEach((names, i) => {
+  const low = BUILDINGS[i];
+  const high = BUILDINGS[i + 1];
+  const tiers = [
+    { owned: 25, bonus: 0.01, cost: high.base_cost * 1000 },
+    { owned: 75, bonus: 0.02, cost: high.base_cost * 1e6 },
+  ];
+  tiers.forEach((t, j) => {
+    potatoUpgrade({
+      id: `syn-${low.id}-${high.id}-${j + 1}`,
+      name: names[j],
+      desc: `${high.plural} +${pct(t.bonus)} for every ${low.name} you own. Needs ${t.owned} of each.`,
+      cost: tidy(t.cost),
+      unlock: { stat: 'building', target: low.id, amount: t.owned },
+      effect: { type: 'synergy', target: high.id, per: low.id, bonus: t.bonus },
+    });
+  });
+});
+
+// Global: all production, unlocked by total potatoes earned (1K, 10K, … 1e22).
+const GLOBAL_NAMES = [
+  'Potato Sack', 'Root Cellar', "Farmers' Market", 'Potato Festival', 'Spud Bank',
+  'Tater Tots Brand', 'Potato Stocks', 'Mash Monopoly', 'Global Potato Day', 'Spud Republic',
+  'Potato Council', 'Starch Standard', 'Universal Tuber', 'Cosmic Crop', 'Potato Prophecy',
+  'Infinite Pantry', 'Golden Age of Spuds', 'Spudtopia', 'Potatoverse Treaty', 'The Final Potato',
+];
+const GLOBAL_BONUS = [0.01, 0.02, 0.05, 0.1]; // for tiers 1–5, 6–10, 11–15, 16–20
+GLOBAL_NAMES.forEach((name, i) => {
+  const earned = 10 ** (i + 3);
+  const bonus = GLOBAL_BONUS[Math.floor(i / 5)];
+  potatoUpgrade({
+    id: `global${i + 1}`,
+    name,
+    desc: `+${pct(bonus)} to all potato production`,
+    cost: earned / 2,
+    unlock: { stat: 'earned', amount: earned },
+    effect: { type: 'global', bonus },
+  });
+});
+
+// Shaving: unlocked by the number of boosts so far.
+const SHAVE_UPGRADES: [string, string, ShaveStat, number, number, number, string][] = [
+  // id, name, stat, value, boosts needed, cost, description
+  ['shave-time1', 'Slow Peel', 'boost_time', 15, 1, 5000, 'Boost lasts 15 seconds longer'],
+  ['shave-time2', 'Lingering Glow', 'boost_time', 15, 3, 5e5, 'Boost lasts 15 seconds longer'],
+  ['shave-time3', 'Golden Hour', 'boost_time', 15, 10, 5e7, 'Boost lasts 15 seconds longer'],
+  ['shave-time4', 'Endless Shine', 'boost_time', 15, 25, 5e9, 'Boost lasts 15 seconds longer'],
+  ['shave-cool1', 'Quick Regrowth', 'cooldown', 60, 2, 10000, 'Skin grows back 1 minute sooner'],
+  ['shave-cool2', 'Fast Skin', 'cooldown', 60, 5, 1e6, 'Skin grows back 1 minute sooner'],
+  ['shave-cool3', 'Spud Recovery', 'cooldown', 60, 15, 1e8, 'Skin grows back 1 minute sooner'],
+  ['shave-cool4', 'Instant Skin', 'cooldown', 60, 40, 1e10, 'Skin grows back 1 minute sooner'],
+  ['shave-stage1', 'Sharp Knife', 'stages', 1, 5, 100000, 'One shave fewer to start a boost'],
+  ['shave-stage2', 'Swift Strokes', 'stages', 1, 20, 5e7, 'One shave fewer to start a boost'],
+  ['shave-stage3', 'One-Two-Three Peel', 'stages', 1, 50, 5e10, 'One shave fewer to start a boost'],
+  ['shave-mult1', 'Golden Peel', 'boost_mult', 0.5, 3, 50000, 'Boost multiplier +0.5'],
+  ['shave-mult2', 'Shiny Spud', 'boost_mult', 0.5, 10, 5e6, 'Boost multiplier +0.5'],
+  ['shave-mult3', 'Radiant Potato', 'boost_mult', 0.5, 30, 5e8, 'Boost multiplier +0.5'],
+  ['shave-mult4', 'Blinding Tater', 'boost_mult', 0.5, 75, 5e10, 'Boost multiplier +0.5'],
+];
+for (const [id, name, stat, value, boosts, cost, desc] of SHAVE_UPGRADES) {
+  potatoUpgrade({
+    id,
+    name,
+    desc,
+    cost,
+    unlock: { stat: 'boosts', amount: boosts },
+    effect: { type: 'shave', stat, value },
+  });
+}
+
+// Ascension shop: paid with ascended potatoes, kept when you ascend.
+const OFFLINE_NAMES = [
+  'Night Watch', 'Sleepy Spuds', 'Dream Harvest', 'Midnight Shift', 'Moon Farming',
+  'Hibernation', 'Long Nap', 'Weekend Away', 'Vacation Mode', 'Eternal Slumber',
+];
+const FIB = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
+OFFLINE_NAMES.forEach((name, i) => {
+  UPGRADES.push({
+    id: `offline${i + 1}`,
+    name,
+    desc: 'Offline potatoes count for 30 more minutes. Kept when you ascend.',
+    icon: null,
+    cost: FIB[i],
+    currency: 'ascended',
+    unlock: { stat: 'ascensions', amount: 1 },
+    effect: { type: 'offline', minutes: 30 },
+  });
+});
+
+// ── Achievements ────────────────────────────────────────────
+
+export const ACHIEVEMENTS: Achievement[] = [];
+
+const achievement = (id: string, name: string, desc: string, kind: Stat, amount: number, target: string | null = null) =>
+  ACHIEVEMENTS.push({ id, name, desc, icon: null, kind, target, amount });
+
+const big = (n: number) => (n < 1e6 ? n.toLocaleString('en-US') : formatBig(n));
+function formatBig(n: number): string {
+  const units = ['million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion'];
+  const k = Math.min(Math.floor(Math.log10(n) / 3) - 2, units.length - 1);
+  return `${Number((n / 10 ** ((k + 2) * 3)).toPrecision(3))} ${units[k]}`;
+}
+
+// Buildings: own 1, 10, 20, 50, …  (the old ids are kept for 1 and 20)
+const OWNED_MILESTONES = [1, 10, 20, 50, 100, 150, 200, 300, 400, 500];
+const OLD_BUILDING_IDS: Record<string, string> = { click: 'cursors', minesweeper: 'sweeper', tetris: 'tetris', faceit: 'faceit', basket: 'basket' };
+const BUILDING_ACHIEVEMENTS: Record<string, string[]> = {
+  click: ['Another peeler??', 'Peel Squad', 'A whole band of peelers', 'Peel Club', 'Century of Peels',
+    'Peelapalooza', 'Bicentennial Blade', 'Peeler Nation', 'Peel Planet', 'Peelmageddon'],
+  minesweeper: ['Green thumb', 'Garden Variety', 'Patchwork', 'Sprout Scout', 'Hundred Hills',
+    'Field Day', 'Mud Pie Empire', 'Soil Sovereign', 'Root Network', 'Patchageddon'],
+  tetris: ['Old McSpud', 'Barnyard Buddies', 'Amber waves of spud', 'County Fair', 'Farm Baron',
+    'Agri-Mogul', 'Crop Circles', 'Breadbasket of the World', 'Spud Ranch Empire', 'Farmageddon'],
+  faceit: ['Would you like fries with that?', 'Side of Fries', 'Fry-day every day', 'Deep Fried Dreams', 'Grease Lightning',
+    'Fry Tycoon', 'Upsized', 'Oil Baron', 'Fry Galaxy Brain', 'Fryageddon'],
+  basket: ['One small step for spud', 'Moon Landing', 'The spud system', 'Planet Hopper', 'Spud Cluster',
+    'Gravity Well', 'Orbital Mechanic', 'Star Farmer', 'Planet Collector', 'Planetageddon'],
+  lab: ['Eureka!', 'Lab Rats', 'Peer Reviewed', 'Research Grant', 'Mad Science',
+    'Breakthrough', 'Science Fair Champion', 'Spud Institute', 'Tuber Theory', 'Labageddon'],
+  rocket: ['Liftoff', 'Fleet of Fries', 'Rocket Garage', 'Space Program', 'Launch Window',
+    'Escape Velocity', 'Mission to Mash', 'Orbit Jam', 'Rocket Empire', 'Rocketageddon'],
+  galaxy: ['Galaxy Brain', 'Star Gazer', 'Milky Way Mash', 'Starry Starch', 'Cosmic Landlord',
+    'Nebula Neighbour', 'Galactic Gardener', 'Constellation Collector', 'Universe Owner', 'Galaxageddon'],
+  timemachine: ['Time Traveller', 'Déjà Spud', "Spud O'Clock", 'Tick Tock Tater', 'Century Spud',
+    'Time Keeper', 'Paradox Collector', 'Timeline Tangle', 'Spud of All Ages', 'Timegeddon'],
+  multiverse: ['Many Worlds', 'Parallel Potatoes', 'Mirror Mash', 'Rift Walker', 'Dimension Hoarder',
+    'Infinite Spuds', 'Spudverse', 'Multiverse Mogul', 'All the Potatoes', 'Multiversageddon'],
+};
+for (const b of BUILDINGS) {
+  BUILDING_ACHIEVEMENTS[b.id].forEach((name, i) => {
+    const amount = OWNED_MILESTONES[i];
+    const old = OLD_BUILDING_IDS[b.id];
+    const id = old && amount === 1 ? `${old}1` : old && amount === 20 ? `${old}2` : `own-${b.id}-${amount}`;
+    achievement(id, name, `Own ${amount} ${amount === 1 ? b.name : b.plural}`, 'building', amount, b.id);
+  });
+}
+
+// [id, name, amount] tables for the other kinds. Ids from the first version are kept.
+const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, number][] }[] = [
+  {
+    kind: 'clicks',
+    desc: (n) => `Click the potato ${big(n)} ${n === 1 ? 'time' : 'times'}`,
+    items: [
+      ['clicks1', 'First step on the potato field', 1],
+      ['clicks2', 'Getting a hang of it', 100],
+      ['clicks3', 'Click Cadet', 500],
+      ['clicks4', 'Thousand Taps', 1000],
+      ['clicks5', 'Finger Workout', 2500],
+      ['clicks6', 'Click Machine', 5000],
+      ['clicks7', 'Ten Thousand Taps', 10000],
+      ['clicks8', 'Tendon Trouble', 25000],
+      ['clicks9', 'Unstoppable Finger', 50000],
+      ['clicks10', 'Hundred Thousand Taps', 100000],
+      ['clicks11', 'Click Legend', 250000],
+      ['clicks12', 'The Finger of Destiny', 500000],
+    ],
+  },
+  {
+    kind: 'click_earned',
+    desc: (n) => `Earn ${big(n)} potatoes by clicking`,
+    items: [
+      ['handmade1', 'Handmade', 100],
+      ['handmade2', 'Homegrown', 1e3],
+      ['handmade3', 'Hand Harvester', 1e4],
+      ['handmade4', 'Manual Labour', 1e5],
+      ['handmade5', 'Millionaire Finger', 1e6],
+      ['handmade6', 'Click Capitalist', 1e7],
+      ['handmade7', 'Finger of Gold', 1e8],
+      ['handmade8', 'Billion-Click Baron', 1e9],
+      ['handmade9', 'Hands of Plenty', 1e10],
+      ['handmade10', 'Click Deity', 1e11],
+    ],
+  },
+  {
+    kind: 'earned',
+    desc: (n) => `Earn ${big(n)} potatoes in total`,
+    items: [
+      ['potato1', 'A small potato drawer', 10],
+      ['potato2', 'A small potato shop', 1000],
+      ['potato3', 'Potato Pantry', 1e4],
+      ['potato4', 'Potato Cellar', 1e5],
+      ['potato5', 'Spud Millionaire', 1e6],
+      ['potato6', 'Potato Warehouse', 1e7],
+      ['potato7', 'Tater Tycoon', 1e8],
+      ['potato8', 'Spud Billionaire', 1e9],
+      ['potato9', 'Potato Mountain', 1e10],
+      ['potato10', 'Starch Empire', 1e11],
+      ['potato11', 'Spud Trillionaire', 1e12],
+      ['potato12', 'Potato Continent', 1e13],
+      ['potato13', 'Tuber Titan', 1e14],
+      ['potato14', 'Quadrillion Spuds', 1e15],
+      ['potato15', 'Mash Ocean', 1e16],
+      ['potato16', 'Potato Planetoid', 1e17],
+      ['potato17', 'Quintillion Spuds', 1e18],
+      ['potato18', 'Spud Star', 1e19],
+      ['potato19', 'Potato Nebula', 1e20],
+      ['potato20', 'Sextillion Spuds', 1e21],
+    ],
+  },
+  {
+    kind: 'cps',
+    desc: (n) => `Make ${big(n)} ${n === 1 ? 'potato' : 'potatoes'} per second`,
+    items: [
+      ['cps1', 'One extra every second', 1],
+      ['cps3', 'Ten a second', 10],
+      ['cps2', 'A hundred per second?!', 100],
+      ['cps4', 'Spud Stream', 1e3],
+      ['cps5', 'Potato River', 1e4],
+      ['cps6', 'Tater Torrent', 1e5],
+      ['cps7', 'Million a Second', 1e6],
+      ['cps8', 'Potato Flood', 1e7],
+      ['cps9', 'Spud Tsunami', 1e8],
+      ['cps10', 'Billion a Second', 1e9],
+      ['cps11', 'Starch Storm', 1e10],
+      ['cps12', 'Potato Hurricane', 1e11],
+      ['cps13', 'Trillion a Second', 1e12],
+      ['cps14', 'Spud Singularity', 1e13],
+      ['cps15', 'The Big Mash', 1e14],
+    ],
+  },
+  {
+    kind: 'held',
+    desc: (n) => `Have ${big(n)} potatoes in the bank at once`,
+    items: [
+      ['held1', 'Savings Sack', 1e3],
+      ['held2', 'Potato Piggy Bank', 1e6],
+      ['held3', 'Spud Vault', 1e9],
+      ['held4', 'Fort Spud', 1e12],
+      ['held5', 'Tater Treasury', 1e15],
+      ['held6', 'Starch Reserve', 1e18],
+      ['held7', 'Hoarder Supreme', 1e21],
+    ],
+  },
+  {
+    kind: 'upgrades',
+    desc: (n) => `Own ${n} ${n === 1 ? 'upgrade' : 'upgrades'}`,
+    items: [
+      ['ups1', 'First Upgrade', 1],
+      ['ups2', 'Tinkerer', 5],
+      ['ups3', 'Upgrader', 10],
+      ['ups4', 'Improver', 25],
+      ['ups5', 'Half Century of Upgrades', 50],
+      ['ups6', 'Gadget Fiend', 75],
+      ['ups7', 'Century of Upgrades', 100],
+      ['ups8', 'Upgrade Addict', 125],
+      ['ups9', 'Fully Loaded', 150],
+      ['ups10', 'Maxed Out', 175],
+    ],
+  },
+  {
+    kind: 'boosts',
+    desc: (n) => `Fully shave the potato ${n} ${n === 1 ? 'time' : 'times'}`,
+    items: [
+      ['shave1', 'First Shave', 1],
+      ['shave2', 'Smooth Skin', 3],
+      ['shave3', 'Peel Practice', 5],
+      ['shave4', 'Shave Pro', 10],
+      ['shave5', 'Golden Touch', 25],
+      ['shave6', 'Shaving Fanatic', 50],
+      ['shave7', 'Hundred Shaves', 100],
+      ['shave8', 'Peel Master', 150],
+      ['shave9', 'Skinless Wonder', 250],
+      ['shave10', 'The Great Shaver', 500],
+    ],
+  },
+  {
+    kind: 'ascensions',
+    desc: (n) => `Ascend ${n} ${n === 1 ? 'time' : 'times'}`,
+    items: [
+      ['asc1', 'Ascended', 1],
+      ['asc2', 'Twice Risen', 2],
+      ['asc3', 'Third Time Lucky', 3],
+      ['asc4', 'High Five', 5],
+      ['asc5', 'Ten Lives', 10],
+      ['asc6', 'Reincarnated Root', 25],
+      ['asc7', 'Eternal Spud', 50],
+      ['asc8', 'Hundred Lives', 100],
+    ],
+  },
+  {
+    kind: 'ascended',
+    desc: (n) => `Collect ${n} ascended ${n === 1 ? 'potato' : 'potatoes'}`,
+    items: [
+      ['holy1', 'Holy Potato', 1],
+      ['holy2', 'Halo Harvest', 5],
+      ['holy3', 'Sacred Sack', 10],
+      ['holy4', 'Blessed Bushel', 25],
+      ['holy5', 'Heavenly Heap', 50],
+      ['holy6', 'Celestial Crop', 100],
+      ['holy7', 'Angelic Acre', 250],
+      ['holy8', 'Spud Nirvana', 500],
+    ],
+  },
+];
+for (const list of LISTS) {
+  for (const [id, name, amount] of list.items) achievement(id, name, list.desc(amount), list.kind, amount);
+}
+
+export { building };

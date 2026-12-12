@@ -1,25 +1,93 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from '../src/data';
+import {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_SECTIONS,
+  BUILDINGS,
+  UPGRADES,
+  UPGRADE_SECTIONS,
+  achievementSection,
+  upgradeSection,
+} from '../src/data';
 import {
   MINUTE,
   applyOffline,
   ascend,
   ascendGain,
+  ascendMult,
+  ascendedBalance,
+  boostDuration,
+  boostMultValue,
+  buildingPower,
+  buyUpgrade,
   checkAchievements,
   clickPower,
   cost,
   cps,
   fmtBonus,
   fmtDuration,
+  fmtNum,
   fmtRate,
   fmtTime,
+  globalMult,
   isUnlocked,
+  offlineLimit,
+  shaveCooldown,
   shaveReady,
+  shaveStages,
 } from '../src/game';
 import { fromSave, newState } from '../src/state';
 
 const peeler = BUILDINGS.find((b) => b.id === 'click')!;
-const upgrade = (id: string) => UPGRADES.find((u) => u.id === id)!;
+const patch = BUILDINGS.find((b) => b.id === 'minesweeper')!;
+const upgrade = (id: string) => {
+  const u = UPGRADES.find((u) => u.id === id);
+  if (!u) throw new Error(`no upgrade ${id}`);
+  return u;
+};
+
+describe('content', () => {
+  it('has 10 buildings, about 200 upgrades and about 200 achievements', () => {
+    expect(BUILDINGS).toHaveLength(10);
+    expect(UPGRADES).toHaveLength(200);
+    expect(ACHIEVEMENTS).toHaveLength(200);
+  });
+
+  it('uses every id once', () => {
+    for (const list of [BUILDINGS, UPGRADES, ACHIEVEMENTS]) {
+      const ids = list.map((x) => x.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it('puts everything in a known section', () => {
+    const up = new Set(UPGRADE_SECTIONS.map((s) => s.id));
+    for (const u of UPGRADES) expect(up.has(upgradeSection(u))).toBe(true);
+    const ach = new Set(ACHIEVEMENT_SECTIONS.map((s) => s.id));
+    for (const a of ACHIEVEMENTS) expect(ach.has(achievementSection(a))).toBe(true);
+  });
+
+  it('keeps the ids old saves use', () => {
+    const upgradeIds = new Set(UPGRADES.map((u) => u.id));
+    for (const line of ['tapper', 'cursorer', 'mine', 'tetris']) {
+      for (let i = 1; i <= 6; i++) expect(upgradeIds.has(`${line}${i}`)).toBe(true);
+    }
+    expect(upgradeIds.has('cursorers')).toBe(true);
+    const achIds = new Set(ACHIEVEMENTS.map((a) => a.id));
+    for (const id of ['clicks1', 'clicks2', 'cps1', 'cps2', 'potato1', 'potato2']) expect(achIds.has(id)).toBe(true);
+    for (const b of ['cursors', 'sweeper', 'tetris', 'faceit', 'basket']) {
+      expect(achIds.has(`${b}1`)).toBe(true);
+      expect(achIds.has(`${b}2`)).toBe(true);
+    }
+  });
+
+  it('gets more expensive along each building line', () => {
+    for (const b of BUILDINGS) {
+      const line = UPGRADES.filter((u) => u.effect.type === 'building' && u.effect.target === b.id);
+      expect(line).toHaveLength(12);
+      for (let i = 1; i < line.length; i++) expect(line[i].cost).toBeGreaterThan(line[i - 1].cost);
+    }
+  });
+});
 
 describe('costs', () => {
   it('grows 15% per owned building, rounded up', () => {
@@ -49,6 +117,47 @@ describe('production', () => {
     s.buildings.click = 50;
     expect(clickPower(s)).toBeCloseTo(1.5);
   });
+
+  it('synergies boost the higher building for every lower one', () => {
+    const s = newState(0);
+    s.buildings.click = 30;
+    s.upgrades.push('syn-click-minesweeper-1'); // Patches +1% per Peeler
+    expect(buildingPower(s, patch)).toBeCloseTo(1.3);
+    expect(buildingPower(s, peeler)).toBe(1);
+  });
+
+  it('global upgrades multiply clicks and buildings', () => {
+    const s = newState(0);
+    s.buildings.minesweeper = 1;
+    s.upgrades.push('global1', 'global6'); // +1%, +2%
+    expect(globalMult(s)).toBeCloseTo(1.01 * 1.02);
+    expect(cps(s)).toBeCloseTo(1.01 * 1.02);
+    expect(clickPower(s)).toBeCloseTo(1.01 * 1.02);
+  });
+});
+
+describe('shaving', () => {
+  it('waits for the cooldown and not during a boost', () => {
+    const s = newState(0);
+    s.shave_ready_at = 1000;
+    expect(shaveReady(s, 999)).toBe(false);
+    expect(shaveReady(s, 1000)).toBe(true);
+    s.boost_until = 2000;
+    expect(shaveReady(s, 1500)).toBe(false);
+  });
+
+  it('upgrades change stages, multiplier, length and cooldown', () => {
+    const s = newState(0);
+    expect(shaveStages(s)).toBe(6);
+    expect(boostMultValue(s)).toBe(2);
+    expect(boostDuration(s, 0)).toBe(MINUTE);
+    expect(shaveCooldown(s, 0)).toBe(10 * MINUTE);
+    s.upgrades.push('shave-stage1', 'shave-stage2', 'shave-stage3', 'shave-mult1', 'shave-mult2', 'shave-time1', 'shave-cool1');
+    expect(shaveStages(s)).toBe(3);
+    expect(boostMultValue(s)).toBe(3);
+    expect(boostDuration(s, 0)).toBe(MINUTE + 15_000);
+    expect(shaveCooldown(s, 0)).toBe(9 * MINUTE);
+  });
 });
 
 describe('ascension', () => {
@@ -62,20 +171,41 @@ describe('ascension', () => {
     expect(ascendGain(s)).toBe(2);
   });
 
-  it('resets the run but keeps ascended potatoes and achievements', () => {
+  it('resets the run but keeps ascended potatoes, achievements and shop upgrades', () => {
     const s = newState(0);
     s.run_earned = 8_000_000;
     s.cookies = 500;
     s.buildings.click = 3;
-    s.upgrades = ['tapper1'];
+    s.upgrades = ['tapper1', 'offline1'];
     s.achievements = ['clicks1'];
     ascend(s);
     expect(s.ascended).toBe(2);
     expect(s.ascensions).toBe(1);
     expect(s.cookies).toBe(0);
     expect(s.buildings.click).toBe(0);
-    expect(s.upgrades).toEqual([]);
+    expect(s.upgrades).toEqual(['offline1']);
     expect(s.achievements).toEqual(['clicks1']);
+  });
+
+  it('spends ascended potatoes in the shop without lowering the bonus', () => {
+    const s = newState(0);
+    s.ascended = 3;
+    s.ascensions = 1;
+    const before = offlineLimit(s);
+    expect(buyUpgrade(s, upgrade('offline1'))).toBe(true); // costs 1
+    expect(buyUpgrade(s, upgrade('offline2'))).toBe(true); // costs 2
+    expect(buyUpgrade(s, upgrade('offline3'))).toBe(false); // costs 3, 0 left
+    expect(ascendedBalance(s)).toBe(0);
+    expect(ascendMult(s)).toBeCloseTo(1.03);
+    expect(offlineLimit(s)).toBe(before + 60 * MINUTE);
+  });
+
+  it('opens the shop only after the first ascension', () => {
+    const s = newState(0);
+    s.ascended = 5;
+    expect(isUnlocked(s, upgrade('offline1'))).toBe(false);
+    s.ascensions = 1;
+    expect(isUnlocked(s, upgrade('offline1'))).toBe(true);
   });
 });
 
@@ -87,7 +217,7 @@ describe('offline', () => {
     const { away, counted, gained } = applyOffline(s, 300 * MINUTE);
     expect(away).toBe(300 * MINUTE);
     expect(counted).toBe(120 * MINUTE);
-    expect(gained).toBeCloseTo(120 * 60 * (1 + 0)); // ascended 0
+    expect(gained).toBeCloseTo(120 * 60);
     expect(s.last_save).toBe(300 * MINUTE);
   });
 });
@@ -98,9 +228,19 @@ describe('unlocks', () => {
     expect(isUnlocked(s, upgrade('tapper1'))).toBe(false);
     s.clicks = 10;
     expect(isUnlocked(s, upgrade('tapper1'))).toBe(true);
-    expect(isUnlocked(s, upgrade('mine1'))).toBe(false);
-    s.buildings.minesweeper = 10;
-    expect(isUnlocked(s, upgrade('mine1'))).toBe(true);
+    expect(isUnlocked(s, upgrade('mine2'))).toBe(false);
+    s.buildings.minesweeper = 5;
+    expect(isUnlocked(s, upgrade('mine2'))).toBe(true);
+  });
+
+  it('does not sell an upgrade twice or before it unlocks', () => {
+    const s = newState(0);
+    s.cookies = 1e6;
+    expect(buyUpgrade(s, upgrade('tapper1'))).toBe(false); // 0 clicks
+    s.clicks = 10;
+    expect(buyUpgrade(s, upgrade('tapper1'))).toBe(true);
+    expect(buyUpgrade(s, upgrade('tapper1'))).toBe(false);
+    expect(s.cookies).toBe(1e6 - 100);
   });
 
   it('unlocks achievements once', () => {
@@ -109,16 +249,6 @@ describe('unlocks', () => {
     const fresh = checkAchievements(s);
     expect(fresh.map((a) => a.id)).toEqual(['clicks1']);
     expect(checkAchievements(s)).toEqual([]);
-    expect(ACHIEVEMENTS.length).toBeGreaterThan(s.achievements.length);
-  });
-
-  it('shaving waits for the cooldown and not during a boost', () => {
-    const s = newState(0);
-    s.shave_ready_at = 1000;
-    expect(shaveReady(s, 999)).toBe(false);
-    expect(shaveReady(s, 1000)).toBe(true);
-    s.boost_until = 2000;
-    expect(shaveReady(s, 1500)).toBe(false);
   });
 });
 
@@ -127,9 +257,9 @@ describe('saves', () => {
     const s = fromSave(JSON.stringify({ cookies: 42, buildings: { click: 3 }, upgrades: ['tapper1'] }), 5);
     expect(s.cookies).toBe(42);
     expect(s.buildings.click).toBe(3);
-    expect(s.buildings.basket).toBe(0);
+    expect(s.buildings.multiverse).toBe(0);
     expect(s.upgrades).toEqual(['tapper1']);
-    expect(s.ascended).toBe(0);
+    expect(s.ascended_spent).toBe(0);
     expect(s.last_save).toBe(5);
   });
 
@@ -140,12 +270,16 @@ describe('saves', () => {
 });
 
 describe('formatting', () => {
-  it('formats times, rates and bonuses', () => {
+  it('formats times, rates, numbers and bonuses', () => {
     expect(fmtTime(83_000)).toBe('1:23');
     expect(fmtDuration(90 * MINUTE)).toBe('1h 30m');
     expect(fmtRate(0.102)).toBe('0.1');
-    expect(fmtRate(1020)).toBe('1020');
-    expect(fmtRate(0.25)).toBe('0.3');
+    expect(fmtRate(25)).toBe('25');
+    expect(fmtRate(1020)).toBe('1.02K');
+    expect(fmtNum(999.9)).toBe('999');
+    expect(fmtNum(1234)).toBe('1.23K');
+    expect(fmtNum(5.6e9)).toBe('5.6B');
+    expect(fmtNum(2e21)).toBe('2Sx');
     expect(fmtBonus(3)).toBe('+3%');
   });
 });

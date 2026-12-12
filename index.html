@@ -240,21 +240,18 @@
     .stat dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--accent-dark); }
     .stat[hidden] { display: none; }
 
-    #achievements {
-      position: relative;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    /* Bought upgrades, grouped by clicks / building */
-    #bought {
+    /* Tiles in headed sections (upgrades to buy, bought upgrades, achievements).
+       The game code makes:
+       <div class="tile-section"><h3>Title <span class="section-count"></span></h3><div class="tile-row">tiles</div></div> */
+    #achievements,
+    #bought,
+    #upgrades {
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
-    .bought-group[hidden] { display: none; }
-    .bought-group h3 {
+    .tile-section[hidden] { display: none; }
+    .tile-section h3 {
       margin: 0 0 6px;
       font-size: 13px;
       font-weight: 600;
@@ -262,8 +259,15 @@
       text-transform: uppercase;
       color: var(--muted);
     }
-    .bought-row {
-      position: relative;
+    .section-count {
+      margin-left: 6px;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      opacity: 0.8;
+    }
+    .tile-row {
+      position: relative; /* hover cards line up with their row */
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
@@ -422,13 +426,8 @@
     }
     .upgrade-panel h2 { margin: 0 0 12px; font-size: 22px; }
 
-    #upgrades {
-      position: relative;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      min-height: 64px;
-    }
+    #upgrades { min-height: 64px; }
+    #upgrades .tile-row { gap: 8px; }
     .upgrade {
       width: 64px;
       height: 64px;
@@ -709,20 +708,7 @@
   <div id="ach-popup" class="popup" popover>
     <div class="popup-inner">
       <h2>Achievements <span id="ach-count" class="popup-count">0 / 0</span></h2>
-      <div id="achievements">
-        <!--
-          The game code should create one tile like this per achievement.
-          Locked ones have the extra class "locked" and show "?" as the icon:
-
-          <div class="achievement locked">
-            <span class="a-icon">?</span>
-            <span class="a-info">
-              <span class="a-name">Warm-up</span>
-              <span class="a-desc">Click the potato 100 times</span>
-            </span>
-          </div>
-        -->
-      </div>
+      <div id="achievements"><!-- The game code fills this with achievement tiles in sections (see .tile-section) --></div>
     </div>
   </div>
 
@@ -730,26 +716,7 @@
   <div id="bought-popup" class="popup" popover>
     <div class="popup-inner">
       <h2>Bought upgrades <span id="bought-count" class="popup-count">0 / 0</span></h2>
-      <div id="bought">
-        <!--
-          The game code should create one group like this for clicks
-          and one per building, and put each upgrade's tile into
-          its group's .bought-row. Hide a group while nothing in it is bought.
-
-          <div class="bought-group">
-            <h3>Clicks</h3>
-            <div class="bought-row">
-              <div class="owned-up">
-                <span class="a-icon">👆</span>
-                <span class="a-info">
-                  <span class="a-name">Tapper</span>
-                  <span class="a-desc">×2 potatoes per click</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        -->
-      </div>
+      <div id="bought"><!-- The game code fills this with bought upgrades in sections (see .tile-section) --></div>
     </div>
   </div>
 
@@ -787,18 +754,7 @@
 
       <div class="upgrade-panel">
         <h2>Upgrades</h2>
-        <div id="upgrades">
-          <!--
-            <button class="upgrade">
-              <span class="u-icon">👆</span>
-              <span class="u-info">
-                <span class="u-name">Tapper</span>
-                <span class="u-desc">×2 potatoes per click</span>
-                <span class="u-cost">🥔 100</span>
-              </span>
-            </button>
-          -->
-        </div>
+        <div id="upgrades"><!-- The game code fills this with upgrades to buy in sections, cheapest first (see .tile-section) --></div>
       </div>
     </section>
 

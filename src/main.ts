@@ -2,27 +2,27 @@
 
 import type { Building, Upgrade } from './data';
 import {
-  BOOST_MAX,
-  BOOST_MIN,
-  COOLDOWN_MAX,
-  COOLDOWN_MIN,
   MINUTE,
-  SHAVE_STAGES,
   addPotatoes,
   applyOffline,
   ascend,
   ascendGain,
+  boostDuration,
   boostMult,
+  buyUpgrade as buyUpgradeRule,
   checkAchievements,
   clickPower,
   cost,
   cps,
   fmtDuration,
+  fmtNum,
   offlineLimit,
+  shaveCooldown,
   shaveReady,
+  shaveStages,
 } from './game';
 import { load, save, wipeSave } from './state';
-import { createUi, randomBetween } from './ui';
+import { createUi } from './ui';
 
 const state = load();
 let lastShave = 0;
@@ -39,10 +39,7 @@ function buy(building: Building): void {
 }
 
 function buyUpgrade(upgrade: Upgrade): void {
-  if (state.upgrades.includes(upgrade.id) || state.cookies < upgrade.cost) return;
-  state.cookies -= upgrade.cost;
-  state.upgrades.push(upgrade.id);
-  render();
+  if (buyUpgradeRule(state, upgrade)) render();
 }
 
 function tick(): void {
@@ -83,10 +80,10 @@ potato.addEventListener('contextmenu', (event) => {
   state.shave_stage += 1;
   ui.dropPeels(event.clientX, event.clientY);
 
-  if (state.shave_stage >= SHAVE_STAGES) {
-    state.boost_until = now + randomBetween(BOOST_MIN, BOOST_MAX);
+  if (state.shave_stage >= shaveStages(state)) {
+    state.boost_until = now + boostDuration(state, Math.random());
     state.shave_stage = 0;
-    state.shave_ready_at = state.boost_until + randomBetween(COOLDOWN_MIN, COOLDOWN_MAX);
+    state.shave_ready_at = state.boost_until + shaveCooldown(state, Math.random());
     state.boosts += 1;
   }
   render();
@@ -143,7 +140,7 @@ if (offline.away > MINUTE && gained > 0) {
   state.pending = gained;
   save(state);
   document.querySelector('#welcome-away')!.textContent = fmtDuration(offline.away);
-  document.querySelector('#welcome-earned')!.textContent = `${Math.trunc(gained)}`;
+  document.querySelector('#welcome-earned')!.textContent = fmtNum(gained);
   document.querySelector('#welcome-note')!.textContent =
     offline.away > offline.counted ? `Only the first ${fmtDuration(offline.counted)} counted.` : '';
   welcome.showModal();

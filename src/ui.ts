@@ -1,34 +1,72 @@
 // Everything on the page: building the shop / upgrade / achievement tiles,
 // drawing the current state, and the little effects (toasts, +N, peels).
 
-import { ACHIEVEMENTS, BUILDINGS, UPGRADES, type Achievement, type Building, type Upgrade } from './data';
 import {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_SECTIONS,
+  BUILDINGS,
+  UPGRADES,
+  UPGRADE_SECTIONS,
+  achievementSection,
+  upgradeSection,
+  type Achievement,
+  type Building,
+  type Section,
+  type Upgrade,
+} from './data';
+import {
+  SHAVE_STAGES,
   ascendGain,
-  ascendMult,
+  ascendedBalance,
   boostActive,
   boostMult,
-  buildingPower,
+  boostMultValue,
+  buildingRate,
+  canAfford,
   cost,
   cps,
   fmtBonus,
+  fmtNum,
   fmtRate,
   fmtTime,
-  groupOf,
-  SHAVE_STAGES,
   isUnlocked,
+  shaveStages,
 } from './game';
 import type { State } from './state';
-
-const KIND_ORDER = ['clicks', 'building', 'cps', 'earned'];
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string, root: ParentNode = document): T =>
   root.querySelector<T>(selector)!;
 
 const iconOf = (item: { icon: string | null; name: string }) => item.icon ?? item.name[0];
 
+const priceText = (u: Upgrade) => (u.currency === 'ascended' ? `✨ ${u.cost}` : `🥔 ${fmtNum(u.cost)}`);
+
 /** Set text only when it changed (render runs every 10 ms). */
 function setText(el: HTMLElement, text: string): void {
   if (el.textContent !== text) el.textContent = text;
+}
+
+function setHidden(el: HTMLElement, hidden: boolean): void {
+  if (el.hidden !== hidden) el.hidden = hidden;
+}
+
+interface SectionBox {
+  box: HTMLElement;
+  row: HTMLElement;
+  count: HTMLElement;
+}
+
+/** A headed group of tiles: <div class="tile-section"><h3>Title <span/></h3><div class="tile-row"/></div> */
+function makeSections(container: HTMLElement, sections: Section[]): Record<string, SectionBox> {
+  const out: Record<string, SectionBox> = {};
+  for (const sec of sections) {
+    const box = document.createElement('div');
+    box.className = 'tile-section';
+    box.innerHTML = `<h3>${sec.title} <span class="section-count"></span></h3><div class="tile-row"></div>`;
+    container.appendChild(box);
+    out[sec.id] = { box, row: $('.tile-row', box), count: $('.section-count', box) };
+  }
+  return out;
 }
 
 export interface Actions {
@@ -41,22 +79,16 @@ export function createUi(state: () => State, actions: Actions) {
   const upgradeButtons: Record<string, HTMLButtonElement> = {};
   const boughtTiles: Record<string, HTMLElement> = {};
   const achievementTiles: Record<string, HTMLElement> = {};
-  const groups: Record<string, HTMLElement> = {};
+  const shownUnlocked: Record<string, boolean> = {}; // what each achievement tile shows now
 
   const status = $('#shave-status');
   const pipsBox = $('#shave-pips');
-  const pips: HTMLElement[] = [];
-  for (let i = 0; i < SHAVE_STAGES; i++) {
-    const pip = document.createElement('span');
-    pip.className = 'pip';
-    pipsBox.appendChild(pip);
-    pips.push(pip);
-  }
+  let pips: HTMLElement[] = [];
 
   // The potato gets more peeled with every shave: icons/cookie0.png (whole)
   // to cookie6.png (fully peeled, shown while the boost runs).
   const potatoImg = $<HTMLImageElement>('#cookie img');
-  const stageSrc = (stage: number) => `icons/cookie${stage}.png`;
+  const stageSrc = (picture: number) => `icons/cookie${picture}.png`;
   for (let i = 1; i <= SHAVE_STAGES; i++) new Image().src = stageSrc(i); // preload: no flicker on the first shave
   const toasts = $('#toasts');
 
@@ -75,7 +107,11 @@ export function createUi(state: () => State, actions: Actions) {
     shopButtons[b.id] = button;
   }
 
-  for (const u of [...UPGRADES].sort((a, b) => a.cost - b.cost)) {
+  const byCost = [...UPGRADES].sort((a, b) => a.cost - b.cost);
+
+  // Upgrades to buy, in sections, cheapest first
+  const shopSections = makeSections($('#upgrades'), UPGRADE_SECTIONS);
+  for (const u of byCost) {
     const button = document.createElement('button');
     button.className = 'upgrade';
     button.innerHTML = `
@@ -83,26 +119,16 @@ export function createUi(state: () => State, actions: Actions) {
       <span class="u-info">
         <span class="u-name">${u.name}</span>
         <span class="u-desc">${u.desc}</span>
-        <span class="u-cost">${u.cost}</span>
+        <span class="u-cost">${priceText(u)}</span>
       </span>`;
     button.addEventListener('click', () => actions.buyUpgrade(u));
-    $('#upgrades').appendChild(button);
+    shopSections[upgradeSection(u)].row.appendChild(button);
     upgradeButtons[u.id] = button;
   }
 
-  const rows: Record<string, HTMLElement> = {};
-  const addGroup = (id: string, title: string) => {
-    const group = document.createElement('div');
-    group.className = 'bought-group';
-    group.innerHTML = `<h3>${title}</h3><div class="bought-row"></div>`;
-    $('#bought').appendChild(group);
-    groups[id] = group;
-    rows[id] = $('.bought-row', group);
-  };
-  addGroup('clicks', 'Clicks');
-  for (const b of BUILDINGS) addGroup(b.id, b.name);
-
-  for (const u of UPGRADES) {
+  // Bought upgrades popup, same sections
+  const boughtSections = makeSections($('#bought'), UPGRADE_SECTIONS);
+  for (const u of byCost) {
     const tile = document.createElement('div');
     tile.className = 'owned-up';
     tile.innerHTML = `
@@ -111,14 +137,16 @@ export function createUi(state: () => State, actions: Actions) {
         <span class="a-name">${u.name}</span>
         <span class="a-desc">${u.desc}</span>
       </span>`;
-    rows[groupOf(u)].appendChild(tile);
+    boughtSections[upgradeSection(u)].row.appendChild(tile);
     boughtTiles[u.id] = tile;
   }
+  const upgradesPerSection: Record<string, number> = {};
+  for (const u of UPGRADES) upgradesPerSection[upgradeSection(u)] = (upgradesPerSection[upgradeSection(u)] ?? 0) + 1;
 
-  const sortedAchievements = [...ACHIEVEMENTS].sort(
-    (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.amount - b.amount,
-  );
-  for (const a of sortedAchievements) {
+  // Achievements popup, in sections, smallest goal first
+  const achSections = makeSections($('#achievements'), ACHIEVEMENT_SECTIONS);
+  const achPerSection: Record<string, Achievement[]> = {};
+  for (const a of ACHIEVEMENTS) { // data order: grouped by kind, smallest goal first
     const tile = document.createElement('div');
     tile.className = 'achievement locked';
     tile.innerHTML = `
@@ -127,7 +155,9 @@ export function createUi(state: () => State, actions: Actions) {
         <span class="a-name">???</span>
         <span class="a-desc">???</span>
       </span>`;
-    $('#achievements').appendChild(tile);
+    const sec = achievementSection(a);
+    achSections[sec].row.appendChild(tile);
+    (achPerSection[sec] ??= []).push(a);
     achievementTiles[a.id] = tile;
   }
 
@@ -135,73 +165,105 @@ export function createUi(state: () => State, actions: Actions) {
 
   function render(now: number, lastShave: number): void {
     const s = state();
+    const boosted = boostActive(s, now);
 
-    setText($('#count'), `${Math.trunc(s.cookies)} potatoes`);
-    setText($('#cps'), `potatoes per second: ${(cps(s) * boostMult(s, now)).toFixed(1)}`);
+    setText($('#count'), `${fmtNum(s.cookies)} potatoes`);
+    setText($('#cps'), `potatoes per second: ${fmtRate(cps(s) * boostMult(s, now))}`);
 
     for (const b of BUILDINGS) {
       const button = shopButtons[b.id];
       const price = cost(s, b);
       setText($('.b-owned', button), `Owned: ${s.buildings[b.id]}`);
-      setText($('.b-cost', button), `${price} potatoes`);
-      setText($('.b-rate', button), `${fmtRate(b.cps * buildingPower(s, b) * ascendMult(s))} per second`);
+      setText($('.b-cost', button), `${fmtNum(price)} potatoes`);
+      setText($('.b-rate', button), `${fmtRate(buildingRate(s, b))} per second`);
       button.disabled = s.cookies < price;
     }
 
-    for (const g of Object.values(groups)) g.hidden = true;
+    // Upgrades: a section shows while it has something to buy
+    const visible: Record<string, number> = {};
+    const boughtCount: Record<string, number> = {};
     for (const u of UPGRADES) {
+      const sec = upgradeSection(u);
       const owned = s.upgrades.includes(u.id);
-      const button = upgradeButtons[u.id];
-      button.hidden = owned || !isUnlocked(s, u);
-      button.disabled = s.cookies < u.cost;
-      boughtTiles[u.id].hidden = !owned;
-      if (owned) groups[groupOf(u)].hidden = false;
+      const show = !owned && isUnlocked(s, u);
+      setHidden(upgradeButtons[u.id], !show);
+      upgradeButtons[u.id].disabled = !canAfford(s, u);
+      setHidden(boughtTiles[u.id], !owned);
+      if (show) visible[sec] = (visible[sec] ?? 0) + 1;
+      if (owned) boughtCount[sec] = (boughtCount[sec] ?? 0) + 1;
     }
+    for (const sec of UPGRADE_SECTIONS) {
+      setHidden(shopSections[sec.id].box, !visible[sec.id]);
+      setHidden(boughtSections[sec.id].box, !boughtCount[sec.id]);
+      setText(boughtSections[sec.id].count, `${boughtCount[sec.id] ?? 0} / ${upgradesPerSection[sec.id] ?? 0}`);
+    }
+    setText(shopSections.ascension.count, `✨ ${ascendedBalance(s)} to spend`);
     setText($('#bought-count'), `${s.upgrades.length} / ${UPGRADES.length}`);
 
     // Stats
-    setText($('#stat-earned'), `${Math.trunc(s.earned)}`);
-    setText($('#stat-clicks'), `${s.clicks}`);
-    setText($('#stat-click-earned'), `${Math.trunc(s.click_earned)}`);
-    setText($('#stat-building-earned'), `${Math.trunc(s.earned) - Math.trunc(s.click_earned)}`);
+    setText($('#stat-earned'), fmtNum(s.earned));
+    setText($('#stat-clicks'), fmtNum(s.clicks));
+    setText($('#stat-click-earned'), fmtNum(s.click_earned));
+    setText($('#stat-building-earned'), fmtNum(Math.max(0, s.earned - s.click_earned)));
     setText($('#stat-boosts'), `${s.boosts}`);
-    $('#stat-boosts-row').hidden = s.boosts === 0;
+    setHidden($('#stat-boosts-row'), s.boosts === 0);
 
     // Ascension
     const gain = ascendGain(s);
     const noAscensions = s.ascensions === 0;
-    $('#ascend-btn').hidden = gain < 1;
+    setHidden($('#ascend-btn'), gain < 1);
     setText($('#ascend-gain'), `${gain}`);
     setText($('#stat-ascensions'), `${s.ascensions}`);
     setText($('#stat-ascended'), `${s.ascended}`);
     setText($('#stat-ascend-bonus'), fmtBonus(s.ascended));
-    $('#stat-ascensions-row').hidden = noAscensions;
-    $('#stat-ascended-row').hidden = noAscensions;
-    $('#stat-ascend-bonus-row').hidden = noAscensions;
+    setHidden($('#stat-ascensions-row'), noAscensions);
+    setHidden($('#stat-ascended-row'), noAscensions);
+    setHidden($('#stat-ascend-bonus-row'), noAscensions);
     setText($('#ascend-bonus-now'), fmtBonus(s.ascended));
     setText($('#ascend-bonus-next'), fmtBonus(s.ascended + gain));
 
-    // Achievements
+    // Achievements: tiles only change when one unlocks
     for (const a of ACHIEVEMENTS) {
-      const tile = achievementTiles[a.id];
       const unlocked = s.achievements.includes(a.id);
+      if (shownUnlocked[a.id] === unlocked) continue;
+      shownUnlocked[a.id] = unlocked;
+      const tile = achievementTiles[a.id];
       tile.className = unlocked ? 'achievement' : 'achievement locked';
       setText($('.a-icon', tile), unlocked ? iconOf(a) : '?');
       setText($('.a-name', tile), unlocked ? a.name : '???');
       setText($('.a-desc', tile), unlocked ? a.desc : '???');
     }
+    for (const sec of ACHIEVEMENT_SECTIONS) {
+      const list = achPerSection[sec.id] ?? [];
+      setText(achSections[sec.id].count, `${list.filter((a) => shownUnlocked[a.id]).length} / ${list.length}`);
+    }
     setText($('#ach-count'), `${s.achievements.length} / ${ACHIEVEMENTS.length}`);
 
     // Shaving boost
-    const boosted = boostActive(s, now);
     status.className = boosted ? 'boost' : '';
-    const statusText = boosted ? `2X Income Boost\n${fmtTime(s.boost_until - now)} left` : '';
+    const statusText = boosted ? `${fmtRate(boostMultValue(s))}X Income Boost\n${fmtTime(s.boost_until - now)} left` : '';
     if (status.innerText !== statusText) status.innerText = statusText;
 
-    pipsBox.hidden = s.shave_stage === 0 || now - lastShave > 5000;
-    pips.forEach((pip, i) => (pip.className = i < s.shave_stage ? 'pip done' : 'pip'));
+    // One pip per shave needed (fewer with upgrades)
+    const stages = shaveStages(s);
+    if (pips.length !== stages) {
+      pipsBox.replaceChildren();
+      pips = [];
+      for (let i = 0; i < stages; i++) {
+        const pip = document.createElement('span');
+        pipsBox.appendChild(pip);
+        pips.push(pip);
+      }
+    }
+    setHidden(pipsBox, s.shave_stage === 0 || now - lastShave > 5000);
+    pips.forEach((pip, i) => {
+      const cls = i < s.shave_stage ? 'pip done' : 'pip';
+      if (pip.className !== cls) pip.className = cls;
+    });
 
-    const src = stageSrc(boosted ? SHAVE_STAGES : s.shave_stage);
+    // Potato picture: spread the 6 drawings over however many stages there are
+    const picture = boosted ? SHAVE_STAGES : Math.min(SHAVE_STAGES - 1, Math.round((s.shave_stage * SHAVE_STAGES) / stages));
+    const src = stageSrc(picture);
     if (potatoImg.getAttribute('src') !== src) potatoImg.setAttribute('src', src);
 
     document.body.classList.toggle('boosted', boosted);
@@ -219,13 +281,15 @@ export function createUi(state: () => State, actions: Actions) {
         <span class="t-name">${a.name}</span>
       </span>`;
     toasts.appendChild(toast);
+    // many at once (e.g. an old save loading): keep only the newest few on screen
+    while (toasts.children.length > 4) toasts.firstElementChild!.remove();
     setTimeout(() => toast.remove(), 4000);
   }
 
   function showFloat(x: number, y: number, amount: number): void {
     const el = document.createElement('span');
     el.className = 'float-text';
-    el.textContent = `+${amount.toFixed(1)}`;
+    el.textContent = `+${amount < 1000 ? amount.toFixed(1) : fmtNum(amount)}`;
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     document.body.appendChild(el);

@@ -18,7 +18,8 @@ export interface State {
   boost_until: number; // ms timestamp
   boosts: number;
   run_earned: number; // since the last ascension
-  ascended: number; // ascended potatoes
+  ascended: number; // ascended potatoes, all ever earned (the production bonus uses these)
+  ascended_spent: number; // spent in the ascension shop
   ascensions: number;
   pending: number; // offline potatoes not collected yet
   last_save: number; // ms timestamp
@@ -41,6 +42,7 @@ export function newState(now: number): State {
     boosts: 0,
     run_earned: 0,
     ascended: 0,
+    ascended_spent: 0,
     ascensions: 0,
     pending: 0,
     last_save: now,
