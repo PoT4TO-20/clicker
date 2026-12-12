@@ -1,4 +1,4 @@
-from pyscript import document, when, window
+from pyscript import document, window
 from pyscript.ffi import create_proxy, is_none
 
 import math
@@ -583,12 +583,10 @@ def drop_peels(x, y):
         window.setTimeout(create_proxy(lambda: piece.remove()), 1000)
 
 
-@when("click", "#cookie")
 def click_cookie(event):
     plus_cookie(event)
     
     
-@when("contextmenu", "#cookie")
 def right_click_cookie(event):
     global last_shave
     event.preventDefault()
@@ -621,7 +619,6 @@ def right_click_cookie(event):
     render()
     
 
-@when("click", "#reset-yes")
 def on_reset(event):
     global resetting
     resetting = True
@@ -640,7 +637,6 @@ def save_on_hide(event=None):
         save()
 
 
-@when("click", "#welcome-ok")
 def collect_offline(event):
     add_offline(STATE['pending'])
     STATE['pending'] = 0.0
@@ -649,7 +645,6 @@ def collect_offline(event):
     render()
     
     
-@when("click", "#ascend-yes")
 def on_ascend(event):
     if ascend_gain() < 1:
         return
@@ -680,6 +675,12 @@ def give(amount):
 
 window.give = create_proxy(give)
 
+
+document.querySelector("#cookie").addEventListener("click", create_proxy(click_cookie))
+document.querySelector("#cookie").addEventListener("contextmenu", create_proxy(right_click_cookie))
+document.querySelector("#reset-yes").addEventListener("click", create_proxy(on_reset))
+document.querySelector("#welcome-ok").addEventListener("click", create_proxy(collect_offline))
+document.querySelector("#ascend-yes").addEventListener("click", create_proxy(on_ascend))
 
 load()
 away, counted, gained = apply_offline()
