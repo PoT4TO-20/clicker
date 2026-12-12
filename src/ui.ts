@@ -110,9 +110,13 @@ export function createUi(state: () => State, actions: Actions) {
 
   const byCost = [...UPGRADES].sort((a, b) => a.cost - b.cost);
 
-  // Upgrades to buy, in sections, cheapest first
-  const shopSections = makeSections($('#upgrades'), UPGRADE_SECTIONS);
-  for (const u of byCost) {
+  // Upgrades to buy: one row, cheapest first (like Cookie Clicker); ✨-priced ones after the potato-priced ones
+  const shopRow = document.createElement('div');
+  shopRow.className = 'tile-row';
+  $('#upgrades').appendChild(shopRow);
+  const shopOrder = [...byCost.filter((u) => u.currency === 'potatoes'), ...byCost.filter((u) => u.currency === 'ascended')];
+  const balanceTexts: HTMLElement[] = [];
+  for (const u of shopOrder) {
     const button = document.createElement('button');
     button.className = 'upgrade';
     button.innerHTML = `
@@ -121,9 +125,11 @@ export function createUi(state: () => State, actions: Actions) {
         <span class="u-name">${u.name}</span>
         <span class="u-desc">${u.desc}</span>
         <span class="u-cost">${priceText(u)}</span>
+        ${u.currency === 'ascended' ? '<span class="u-desc u-balance"></span>' : ''}
       </span>`;
     button.addEventListener('click', () => actions.buyUpgrade(u));
-    shopSections[upgradeSection(u)].row.appendChild(button);
+    if (u.currency === 'ascended') balanceTexts.push($('.u-balance', button));
+    shopRow.appendChild(button);
     upgradeButtons[u.id] = button;
   }
 
@@ -187,8 +193,7 @@ export function createUi(state: () => State, actions: Actions) {
       button.disabled = mystery || s.cookies < price;
     });
 
-    // Upgrades: a section shows while it has something to buy
-    const visible: Record<string, number> = {};
+    // Upgrades: shown once unlocked and not bought yet
     const boughtCount: Record<string, number> = {};
     for (const u of UPGRADES) {
       const sec = upgradeSection(u);
@@ -197,15 +202,13 @@ export function createUi(state: () => State, actions: Actions) {
       setHidden(upgradeButtons[u.id], !show);
       upgradeButtons[u.id].disabled = !canAfford(s, u);
       setHidden(boughtTiles[u.id], !owned);
-      if (show) visible[sec] = (visible[sec] ?? 0) + 1;
       if (owned) boughtCount[sec] = (boughtCount[sec] ?? 0) + 1;
     }
     for (const sec of UPGRADE_SECTIONS) {
-      setHidden(shopSections[sec.id].box, !visible[sec.id]);
       setHidden(boughtSections[sec.id].box, !boughtCount[sec.id]);
       setText(boughtSections[sec.id].count, `${boughtCount[sec.id] ?? 0} / ${upgradesPerSection[sec.id] ?? 0}`);
     }
-    setText(shopSections.ascension.count, `✨ ${ascendedBalance(s)} to spend`);
+    for (const el of balanceTexts) setText(el, `You have ✨ ${ascendedBalance(s)} to spend`);
     setText($('#bought-count'), `${s.upgrades.length} / ${UPGRADES.length}`);
 
     // Stats
