@@ -291,7 +291,8 @@
     .popup-empty { margin: 0; font-size: 14px; color: var(--muted); }
 
     /* Stats window (no hover cards, so no extra space needed at the bottom) */
-    #stats-popup { width: min(440px, calc(100vw - 108px)); padding-bottom: 16px; }
+    #stats-popup, #board-popup { width: min(440px, calc(100vw - 108px)); padding-bottom: 16px; }
+    #board { margin-top: 12px; }
     .stats {
       display: flex;
       flex-direction: column;
@@ -383,6 +384,11 @@
       cursor: pointer;
       border-radius: 50%;
       transition: transform 0.08s;
+      /* fast taps don't zoom, and holding to shave doesn't select or open a menu */
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     #cookie:hover  { transform: scale(1.04); }
     #cookie:active { transform: scale(0.94); }
@@ -692,6 +698,11 @@
     .b-cost  { grid-area: cost;  font-size: 14px; }
     .b-rate  { grid-area: rate;  font-size: 14px; text-align: right; color: var(--muted); }
 
+    /* On the site, its Exit fullscreen button sits in the top right corner: the shop starts below it */
+    @media (min-width: 901px) {
+      .on-site .game > aside { margin-top: 44px; }
+    }
+
     /* Phones and narrow windows: one column (potato, upgrades, shop) and the page scrolls */
     @media (max-width: 900px) {
       .game { display: flex; flex-direction: column; height: auto; }
@@ -702,7 +713,7 @@
       .toolbar { position: fixed; top: 12px; left: 12px; z-index: 50; }
       #menu { top: 64px; left: 12px; }
       .popup { top: 12px; left: 64px; max-height: calc(100vh - 24px); }
-      .popup, #bought-popup, #stats-popup { width: min(676px, calc(100vw - 76px)); }
+      .popup, #bought-popup, #stats-popup, #board-popup { width: min(676px, calc(100vw - 76px)); }
       .toast { min-width: 0; max-width: calc(100vw - 32px); }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -808,6 +819,15 @@
     </div>
   </div>
 
+  <!-- Leaderboard window (opens from the medal button): the site's shared boards.js fills #board -->
+  <div id="board-popup" class="popup" popover>
+    <div class="popup-inner">
+      <h2>Leaderboard</h2>
+      <p class="popup-empty">Most ascensions first, then most potatoes ever collected.</p>
+      <div id="board"></div>
+    </div>
+  </div>
+
   <main class="game">
     <section class="panel">
       <div class="panel-head">
@@ -825,6 +845,8 @@
             <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
             <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
             <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
+            <!-- Only on the portfolio site: src/site.ts unhides it -->
+            <button class="tool-btn" id="board-btn" popovertarget="board-popup" title="Leaderboard" hidden>🏅</button>
             <button class="tool-btn" id="theme-btn" title="Dark mode">🌙</button>
             <!-- Hidden until the player can ascend: The game code sets .hidden -->
             <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
