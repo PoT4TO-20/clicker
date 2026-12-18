@@ -33,6 +33,7 @@ import {
   fmtRate,
   fmtTime,
   isUnlocked,
+  regrowth,
   shaveStages,
   shopCost,
   shopEffectText,
@@ -317,8 +318,14 @@ export function createUi(state: () => State, actions: Actions) {
     setText($('#ach-count'), `${s.achievements.length} / ${ACHIEVEMENTS.length}`);
 
     // Shaving boost
-    status.className = boosted ? 'boost' : '';
-    const statusText = boosted ? `${fmtRate(boostMultValue(s))}X Income Boost\n${fmtTime(s.boost_until - now)} left` : '';
+    const skin = regrowth(s, now);
+    status.className = boosted ? 'boost' : skin ? skin.state : '';
+    const statusText = boosted
+      ? `${fmtRate(boostMultValue(s))}X Income Boost\n${fmtTime(s.boost_until - now)} left`
+      : skin?.state === 'no' ? `Skin is growing back\n${fmtTime(skin.left)}`
+      : skin?.state === 'maybe' ? `Might be back, try a shave\n${fmtTime(skin.left)}`
+      : skin ? 'Ready to shave' : '';
+    potatoImg.parentElement!.classList.toggle('shave-ready', skin?.state === 'ready');
     if (status.innerText !== statusText) status.innerText = statusText;
 
     // One pip per shave needed (fewer with upgrades)

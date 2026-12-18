@@ -232,6 +232,29 @@ export function shaveCooldown(s: State, r: number): number {
   return COOLDOWN_MIN + (COOLDOWN_MAX - COOLDOWN_MIN) * r - shaveTotal(s, 'cooldown') * 1000;
 }
 
+/**
+ * The last shave landed: the boost starts, and the skin grows back at a random time after it.
+ * As with Roshan in Dota 2, the player knows when it can be back and when it surely is, not
+ * the moment itself. The times are saved, so upgrades or an ascension don't move them.
+ */
+export function startBoost(s: State, now: number, r1: number, r2: number): void {
+  s.boost_until = now + boostDuration(s, r1);
+  s.shave_stage = 0;
+  s.shave_ready_at = s.boost_until + shaveCooldown(s, r2);
+  s.regrow_from = s.boost_until + shaveCooldown(s, 0);
+  s.regrow_by = s.boost_until + shaveCooldown(s, 1);
+  s.boosts += 1;
+}
+
+/** What the player may know about the skin: 'no' (can't be back), 'maybe', 'ready'; null when there's nothing to say. */
+export function regrowth(s: State, now: number): { state: 'no' | 'maybe' | 'ready'; left: number } | null {
+  // shaving stays a secret until the first boost, and once it's begun the pips tell
+  if (!s.boosts || s.shave_stage > 0 || boostActive(s, now)) return null;
+  if (now < s.regrow_from) return { state: 'no', left: s.regrow_from - now };
+  if (now < s.regrow_by) return { state: 'maybe', left: s.regrow_by - now };
+  return { state: 'ready', left: 0 };
+}
+
 export function boostActive(s: State, now: number): boolean {
   return now < s.boost_until;
 }

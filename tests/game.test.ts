@@ -37,6 +37,8 @@ import {
   shaveCooldown,
   shaveReady,
   shaveStages,
+  regrowth,
+  startBoost,
   shopCost,
   shopEffectText,
   shopLooks,
@@ -194,6 +196,59 @@ describe('shaving', () => {
     expect(boostMultValue(s)).toBe(3);
     expect(boostDuration(s, 0)).toBe(MINUTE + 15_000);
     expect(shaveCooldown(s, 0)).toBe(9 * MINUTE);
+  });
+});
+
+describe('the skin growing back', () => {
+  const boosted = (r: number, upgrades: string[] = []) => {
+    const s = newState(0);
+    s.upgrades.push(...upgrades);
+    startBoost(s, 0, 0, r);
+    return s;
+  };
+
+  it('a new player sees nothing', () => {
+    expect(regrowth(newState(0), 1e12)).toBeNull();
+  });
+
+  it('shows the same timer whenever it is really back', () => {
+    for (const r of [0, 0.5, 1]) {
+      const s = boosted(r);
+      expect(s).toMatchObject({ boosts: 1, shave_stage: 0, boost_until: MINUTE, shave_ready_at: (11 + 10 * r) * MINUTE });
+      expect(regrowth(s, MINUTE - 1)).toBeNull(); // the boost
+      expect(regrowth(s, MINUTE)).toEqual({ state: 'no', left: 10 * MINUTE });
+      expect(regrowth(s, 11 * MINUTE - 1)).toEqual({ state: 'no', left: 1 });
+      expect(regrowth(s, 11 * MINUTE)).toEqual({ state: 'maybe', left: 10 * MINUTE });
+      expect(regrowth(s, 21 * MINUTE - 1)).toEqual({ state: 'maybe', left: 1 });
+      expect(regrowth(s, 21 * MINUTE)).toEqual({ state: 'ready', left: 0 });
+      expect(shaveReady(s, 11 * MINUTE - 1)).toBe(false); // red is never wrong
+      expect(shaveReady(s, 21 * MINUTE)).toBe(true); // nor is ready
+    }
+  });
+
+  it('cooldown upgrades move the whole window, but only for the next boost', () => {
+    expect(boosted(0, ['shave-cool1', 'shave-cool2'])).toMatchObject({ regrow_from: 9 * MINUTE, regrow_by: 19 * MINUTE });
+    const s = boosted(0.5);
+    const before = regrowth(s, 5 * MINUTE);
+    s.upgrades.push('shave-cool1');
+    expect(regrowth(s, 5 * MINUTE)).toEqual(before);
+    s.run_earned = 5e6;
+    ascend(s);
+    expect(regrowth(s, 5 * MINUTE)).toEqual(before);
+  });
+
+  it('goes quiet once shaving has begun', () => {
+    const s = boosted(0);
+    s.shave_stage = 1;
+    expect(regrowth(s, 12 * MINUTE)).toBeNull();
+  });
+
+  it('is saved, and an older save gets a window around its time', () => {
+    const s = boosted(0.3);
+    expect(fromSave(JSON.stringify(s), 5)).toMatchObject({ regrow_from: s.regrow_from, regrow_by: s.regrow_by });
+    const old = fromSave(JSON.stringify({ boosts: 2, shave_ready_at: 20 * MINUTE }), 0);
+    expect(old).toMatchObject({ regrow_from: 15 * MINUTE, regrow_by: 25 * MINUTE });
+    expect(regrowth(fromSave(JSON.stringify({ boosts: 2, shave_ready_at: 5 }), 10), 10)).toEqual({ state: 'ready', left: 0 });
   });
 });
 

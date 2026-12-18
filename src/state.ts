@@ -14,7 +14,9 @@ export interface State {
   earned: number; // all time
   click_earned: number; // all time, from clicks
   shave_stage: number;
-  shave_ready_at: number; // ms timestamp
+  shave_ready_at: number; // ms timestamp, kept secret: the player only sees the next two
+  regrow_from: number; // ms timestamp: the skin can't be back before this
+  regrow_by: number; // ms timestamp: it's surely back by then
   boost_until: number; // ms timestamp
   boosts: number;
   run_earned: number; // since the last ascension
@@ -41,6 +43,8 @@ export function newState(now: number): State {
     click_earned: 0,
     shave_stage: 0,
     shave_ready_at: 0,
+    regrow_from: 0,
+    regrow_by: 0,
     boost_until: 0,
     boosts: 0,
     run_earned: 0,
@@ -76,6 +80,12 @@ export function fromSave(text: string | null, now: number): State {
 
   // Night Watch used to be ten one-time upgrades, offline1 to offline10: each becomes a level
   state.shop['night-watch'] += state.upgrades.filter((id) => /^offline\d+$/.test(id)).length;
+
+  // A save from before the timer, with the skin still growing back: a window around its time
+  if (!state.regrow_by && state.shave_ready_at > now) {
+    state.regrow_from = state.shave_ready_at - 5 * 60_000;
+    state.regrow_by = state.shave_ready_at + 5 * 60_000;
+  }
 
   // Drop things that are no longer in the game, so the counters stay right
   const known = (list: { id: string }[]) => {

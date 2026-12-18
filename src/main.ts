@@ -7,7 +7,6 @@ import {
   applyOffline,
   ascend,
   ascendGain,
-  boostDuration,
   boostMult,
   buyShopItem as buyShopItemRule,
   buyUpgrade as buyUpgradeRule,
@@ -18,9 +17,9 @@ import {
   fmtDuration,
   fmtNum,
   offlineLimit,
-  shaveCooldown,
   shaveReady,
   shaveStages,
+  startBoost,
 } from './game';
 import { connectSite } from './site';
 import { load, save, wipeSave } from './state';
@@ -125,12 +124,7 @@ function shave(x: number, y: number): void {
   state.shave_stage += 1;
   ui.dropPeels(x, y);
 
-  if (state.shave_stage >= shaveStages(state)) {
-    state.boost_until = now + boostDuration(state, Math.random());
-    state.shave_stage = 0;
-    state.shave_ready_at = state.boost_until + shaveCooldown(state, Math.random());
-    state.boosts += 1;
-  }
+  if (state.shave_stage >= shaveStages(state)) startBoost(state, now, Math.random(), Math.random());
   render();
 }
 
