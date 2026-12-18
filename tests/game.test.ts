@@ -259,6 +259,16 @@ describe('ascension', () => {
     expect(UPGRADES.filter((u) => isUnlocked(s, u)).map((u) => u.id)).toEqual(['tapper1', 'tapper2', 'global1', 'global2']);
   });
 
+  it('keeps every achievement through ascending, saving and loading again', () => {
+    const s = newState(0);
+    s.achievements = ACHIEVEMENTS.map((a) => a.id);
+    s.run_earned = 1e9;
+    ascend(s);
+    const loaded = fromSave(JSON.stringify(s), 5);
+    expect(loaded.ascensions).toBe(1);
+    expect(loaded.achievements).toEqual(ACHIEVEMENTS.map((a) => a.id));
+  });
+
   it('opens the shop only after the first ascension', () => {
     const s = newState(0);
     s.ascended = 5;
