@@ -414,6 +414,9 @@
       color: var(--muted);
       border-radius: 14px;
     }
+    /* growing back, like Roshan's timer: red while it can't be back, yellow when it might be */
+    #shave-status.no { color: var(--danger-text); background: var(--danger-bg); }
+    #shave-status.maybe { color: var(--gold); background: var(--gold-bg); }
     #shave-status.ready {
       font-weight: 600;
       color: var(--accent-text);
@@ -875,7 +878,7 @@
     <section class="bakery">
       <h1 id="count">0 potatoes</h1>
       <p id="cps">potatoes per second: 0.0</p>
-      <!-- The game code sets the text, and the class "boost" (or no class) -->
+      <!-- The game code sets the text, and the class: "boost", then "no" (skin can't be back), "maybe", "ready" (or none) -->
       <p id="shave-status"></p>
       <button id="cookie" oncontextmenu="return false">
         <img src="icons/cookie0.png" alt="Potato" draggable="false">
