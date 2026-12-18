@@ -1,25 +1,25 @@
 Potato Clicker: icons to draw
-92 of 421 done. [x] = the file exists in public/.
+223 of 421 done. [x] = the file exists in public/.
 Made by `npm run icons` from src/data.ts. Run it again after adding pictures or content.
 Pictures are 192x192 PNG, like the potato. Save each one at the path shown, under public/.
 
 Done per section:
   Buildings                          10 / 10
-  Ascension shop                     1 / 4
+  Ascension shop                     4 / 4
   Upgrades: Clicks                   20 / 20
   Upgrades: Peeler                   12 / 12
   Upgrades: Potato Patch             12 / 12
   Upgrades: Spud Farm                12 / 12
   Upgrades: Fry Factory              12 / 12
-  Upgrades: Potato Planet            0 / 12
-  Upgrades: Potato Lab               1 / 12
-  Upgrades: Spud Rocket              0 / 12
-  Upgrades: Potato Galaxy            0 / 12
-  Upgrades: Tater Time Machine       0 / 12
-  Upgrades: Mash Multiverse          0 / 12
-  Upgrades: Synergies                1 / 20
-  Upgrades: Global                   1 / 20
-  Upgrades: Shaving                  1 / 20
+  Upgrades: Potato Planet            12 / 12
+  Upgrades: Potato Lab               12 / 12
+  Upgrades: Spud Rocket              12 / 12
+  Upgrades: Potato Galaxy            12 / 12
+  Upgrades: Tater Time Machine       12 / 12
+  Upgrades: Mash Multiverse          12 / 12
+  Upgrades: Synergies                20 / 20
+  Upgrades: Global                   20 / 20
+  Upgrades: Shaving                  20 / 20
   Achievements: Clicks               1 / 10
   Achievements: Peeler               0 / 10
   Achievements: Potato Patch         0 / 10
@@ -64,9 +64,9 @@ ASCENSION SHOP
 
   Ascension shop (4)
   [x] Night Watch                      icons/shop/night-watch.png                  +30 minutes of offline time
-  [ ] Heavenly Harvest                 icons/shop/harvest.png                      +5% to all production
-  [ ] Blessed Finger                   icons/shop/finger.png                       +10% potatoes per click
-  [ ] Bulk Blessing                    icons/shop/bulk.png                         Buildings cost 2% less
+  [x] Heavenly Harvest                 icons/shop/harvest.png                      +5% to all production
+  [x] Blessed Finger                   icons/shop/finger.png                       +10% potatoes per click
+  [x] Bulk Blessing                    icons/shop/bulk.png                         Buildings cost 2% less
 
 
 UPGRADES
@@ -151,154 +151,154 @@ UPGRADES
   [x] The Eternal Fryer                icons/upgrades/faceit12.png                 ×2 potatoes per second from Fry Factories
 
   Potato Planet (12)
-  [ ] Spud Moon                        icons/upgrades/basket1.png                  ×2 potatoes per second from Potato Planets
-  [ ] Tater Atmosphere                 icons/upgrades/basket2.png                  ×2 potatoes per second from Potato Planets
-  [ ] Orbital Farms                    icons/upgrades/basket3.png                  ×2 potatoes per second from Potato Planets
-  [ ] Potato Rings                     icons/upgrades/basket4.png                  ×2 potatoes per second from Potato Planets
-  [ ] Mashed Oceans                    icons/upgrades/basket5.png                  ×2 potatoes per second from Potato Planets
-  [ ] Gravy Volcanoes                  icons/upgrades/basket6.png                  ×2 potatoes per second from Potato Planets
-  [ ] Root Core                        icons/upgrades/basket7.png                  ×2 potatoes per second from Potato Planets
-  [ ] Planetary Peeler                 icons/upgrades/basket8.png                  ×2 potatoes per second from Potato Planets
-  [ ] Spudnik Satellites               icons/upgrades/basket9.png                  ×2 potatoes per second from Potato Planets
-  [ ] Starch Clouds                    icons/upgrades/basket10.png                 ×2 potatoes per second from Potato Planets
-  [ ] Twin Suns                        icons/upgrades/basket11.png                 ×2 potatoes per second from Potato Planets
-  [ ] Planet of Plenty                 icons/upgrades/basket12.png                 ×2 potatoes per second from Potato Planets
+  [x] Spud Moon                        icons/upgrades/basket1.png                  ×2 potatoes per second from Potato Planets
+  [x] Tater Atmosphere                 icons/upgrades/basket2.png                  ×2 potatoes per second from Potato Planets
+  [x] Orbital Farms                    icons/upgrades/basket3.png                  ×2 potatoes per second from Potato Planets
+  [x] Potato Rings                     icons/upgrades/basket4.png                  ×2 potatoes per second from Potato Planets
+  [x] Mashed Oceans                    icons/upgrades/basket5.png                  ×2 potatoes per second from Potato Planets
+  [x] Gravy Volcanoes                  icons/upgrades/basket6.png                  ×2 potatoes per second from Potato Planets
+  [x] Root Core                        icons/upgrades/basket7.png                  ×2 potatoes per second from Potato Planets
+  [x] Planetary Peeler                 icons/upgrades/basket8.png                  ×2 potatoes per second from Potato Planets
+  [x] Spudnik Satellites               icons/upgrades/basket9.png                  ×2 potatoes per second from Potato Planets
+  [x] Starch Clouds                    icons/upgrades/basket10.png                 ×2 potatoes per second from Potato Planets
+  [x] Twin Suns                        icons/upgrades/basket11.png                 ×2 potatoes per second from Potato Planets
+  [x] Planet of Plenty                 icons/upgrades/basket12.png                 ×2 potatoes per second from Potato Planets
 
   Potato Lab (12)
   [x] Microscope                       icons/upgrades/lab1.png                     ×2 potatoes per second from Potato Labs
-  [ ] Petri Dishes                     icons/upgrades/lab2.png                     ×2 potatoes per second from Potato Labs
-  [ ] Gene Splicer                     icons/upgrades/lab3.png                     ×2 potatoes per second from Potato Labs
-  [ ] Lab Coats                        icons/upgrades/lab4.png                     ×2 potatoes per second from Potato Labs
-  [ ] Spud Serum                       icons/upgrades/lab5.png                     ×2 potatoes per second from Potato Labs
-  [ ] Cloning Vats                     icons/upgrades/lab6.png                     ×2 potatoes per second from Potato Labs
-  [ ] Mad Scientist                    icons/upgrades/lab7.png                     ×2 potatoes per second from Potato Labs
-  [ ] Starch Reactor                   icons/upgrades/lab8.png                     ×2 potatoes per second from Potato Labs
-  [ ] Nobel Potato                     icons/upgrades/lab9.png                     ×2 potatoes per second from Potato Labs
-  [ ] Mutant Tubers                    icons/upgrades/lab10.png                    ×2 potatoes per second from Potato Labs
-  [ ] AI Agronomist                    icons/upgrades/lab11.png                    ×2 potatoes per second from Potato Labs
-  [ ] Perfect Potato Formula           icons/upgrades/lab12.png                    ×2 potatoes per second from Potato Labs
+  [x] Petri Dishes                     icons/upgrades/lab2.png                     ×2 potatoes per second from Potato Labs
+  [x] Gene Splicer                     icons/upgrades/lab3.png                     ×2 potatoes per second from Potato Labs
+  [x] Lab Coats                        icons/upgrades/lab4.png                     ×2 potatoes per second from Potato Labs
+  [x] Spud Serum                       icons/upgrades/lab5.png                     ×2 potatoes per second from Potato Labs
+  [x] Cloning Vats                     icons/upgrades/lab6.png                     ×2 potatoes per second from Potato Labs
+  [x] Mad Scientist                    icons/upgrades/lab7.png                     ×2 potatoes per second from Potato Labs
+  [x] Starch Reactor                   icons/upgrades/lab8.png                     ×2 potatoes per second from Potato Labs
+  [x] Nobel Potato                     icons/upgrades/lab9.png                     ×2 potatoes per second from Potato Labs
+  [x] Mutant Tubers                    icons/upgrades/lab10.png                    ×2 potatoes per second from Potato Labs
+  [x] AI Agronomist                    icons/upgrades/lab11.png                    ×2 potatoes per second from Potato Labs
+  [x] Perfect Potato Formula           icons/upgrades/lab12.png                    ×2 potatoes per second from Potato Labs
 
   Spud Rocket (12)
-  [ ] Bigger Boosters                  icons/upgrades/rocket1.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Fry Fuel                         icons/upgrades/rocket2.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Launch Pad                       icons/upgrades/rocket3.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Heat Shield                      icons/upgrades/rocket4.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Mission Control                  icons/upgrades/rocket5.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Spudstronauts                    icons/upgrades/rocket6.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Reusable Rockets                 icons/upgrades/rocket7.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Warp Engine                      icons/upgrades/rocket8.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Orbital Station                  icons/upgrades/rocket9.png                  ×2 potatoes per second from Spud Rockets
-  [ ] Space Elevator                   icons/upgrades/rocket10.png                 ×2 potatoes per second from Spud Rockets
-  [ ] Hyperdrive                       icons/upgrades/rocket11.png                 ×2 potatoes per second from Spud Rockets
-  [ ] Rocket Armada                    icons/upgrades/rocket12.png                 ×2 potatoes per second from Spud Rockets
+  [x] Bigger Boosters                  icons/upgrades/rocket1.png                  ×2 potatoes per second from Spud Rockets
+  [x] Fry Fuel                         icons/upgrades/rocket2.png                  ×2 potatoes per second from Spud Rockets
+  [x] Launch Pad                       icons/upgrades/rocket3.png                  ×2 potatoes per second from Spud Rockets
+  [x] Heat Shield                      icons/upgrades/rocket4.png                  ×2 potatoes per second from Spud Rockets
+  [x] Mission Control                  icons/upgrades/rocket5.png                  ×2 potatoes per second from Spud Rockets
+  [x] Spudstronauts                    icons/upgrades/rocket6.png                  ×2 potatoes per second from Spud Rockets
+  [x] Reusable Rockets                 icons/upgrades/rocket7.png                  ×2 potatoes per second from Spud Rockets
+  [x] Warp Engine                      icons/upgrades/rocket8.png                  ×2 potatoes per second from Spud Rockets
+  [x] Orbital Station                  icons/upgrades/rocket9.png                  ×2 potatoes per second from Spud Rockets
+  [x] Space Elevator                   icons/upgrades/rocket10.png                 ×2 potatoes per second from Spud Rockets
+  [x] Hyperdrive                       icons/upgrades/rocket11.png                 ×2 potatoes per second from Spud Rockets
+  [x] Rocket Armada                    icons/upgrades/rocket12.png                 ×2 potatoes per second from Spud Rockets
 
   Potato Galaxy (12)
-  [ ] Spiral Arms                      icons/upgrades/galaxy1.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Milky Mash                       icons/upgrades/galaxy2.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Star Nurseries                   icons/upgrades/galaxy3.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Nebula Fields                    icons/upgrades/galaxy4.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Black Hole Fryer                 icons/upgrades/galaxy5.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Cosmic Dust Compost              icons/upgrades/galaxy6.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Dark Matter Starch               icons/upgrades/galaxy7.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Galactic Senate                  icons/upgrades/galaxy8.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Supernova Seeds                  icons/upgrades/galaxy9.png                  ×2 potatoes per second from Potato Galaxies
-  [ ] Quasar Lamps                     icons/upgrades/galaxy10.png                 ×2 potatoes per second from Potato Galaxies
-  [ ] Galaxy Merge                     icons/upgrades/galaxy11.png                 ×2 potatoes per second from Potato Galaxies
-  [ ] Universe of Spuds                icons/upgrades/galaxy12.png                 ×2 potatoes per second from Potato Galaxies
+  [x] Spiral Arms                      icons/upgrades/galaxy1.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Milky Mash                       icons/upgrades/galaxy2.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Star Nurseries                   icons/upgrades/galaxy3.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Nebula Fields                    icons/upgrades/galaxy4.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Black Hole Fryer                 icons/upgrades/galaxy5.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Cosmic Dust Compost              icons/upgrades/galaxy6.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Dark Matter Starch               icons/upgrades/galaxy7.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Galactic Senate                  icons/upgrades/galaxy8.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Supernova Seeds                  icons/upgrades/galaxy9.png                  ×2 potatoes per second from Potato Galaxies
+  [x] Quasar Lamps                     icons/upgrades/galaxy10.png                 ×2 potatoes per second from Potato Galaxies
+  [x] Galaxy Merge                     icons/upgrades/galaxy11.png                 ×2 potatoes per second from Potato Galaxies
+  [x] Universe of Spuds                icons/upgrades/galaxy12.png                 ×2 potatoes per second from Potato Galaxies
 
   Tater Time Machine (12)
-  [ ] Flux Gears                       icons/upgrades/timemachine1.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Yesterday's Harvest              icons/upgrades/timemachine2.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Paradox Peeler                   icons/upgrades/timemachine3.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Grandfather Spud                 icons/upgrades/timemachine4.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Time Loop                        icons/upgrades/timemachine5.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Future Fries                     icons/upgrades/timemachine6.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Prehistoric Potatoes             icons/upgrades/timemachine7.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Clockwork Roots                  icons/upgrades/timemachine8.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Temporal Compost                 icons/upgrades/timemachine9.png             ×2 potatoes per second from Tater Time Machines
-  [ ] Butterfly Effect                 icons/upgrades/timemachine10.png            ×2 potatoes per second from Tater Time Machines
-  [ ] End of Time                      icons/upgrades/timemachine11.png            ×2 potatoes per second from Tater Time Machines
-  [ ] Eternal Now                      icons/upgrades/timemachine12.png            ×2 potatoes per second from Tater Time Machines
+  [x] Flux Gears                       icons/upgrades/timemachine1.png             ×2 potatoes per second from Tater Time Machines
+  [x] Yesterday's Harvest              icons/upgrades/timemachine2.png             ×2 potatoes per second from Tater Time Machines
+  [x] Paradox Peeler                   icons/upgrades/timemachine3.png             ×2 potatoes per second from Tater Time Machines
+  [x] Grandfather Spud                 icons/upgrades/timemachine4.png             ×2 potatoes per second from Tater Time Machines
+  [x] Time Loop                        icons/upgrades/timemachine5.png             ×2 potatoes per second from Tater Time Machines
+  [x] Future Fries                     icons/upgrades/timemachine6.png             ×2 potatoes per second from Tater Time Machines
+  [x] Prehistoric Potatoes             icons/upgrades/timemachine7.png             ×2 potatoes per second from Tater Time Machines
+  [x] Clockwork Roots                  icons/upgrades/timemachine8.png             ×2 potatoes per second from Tater Time Machines
+  [x] Temporal Compost                 icons/upgrades/timemachine9.png             ×2 potatoes per second from Tater Time Machines
+  [x] Butterfly Effect                 icons/upgrades/timemachine10.png            ×2 potatoes per second from Tater Time Machines
+  [x] End of Time                      icons/upgrades/timemachine11.png            ×2 potatoes per second from Tater Time Machines
+  [x] Eternal Now                      icons/upgrades/timemachine12.png            ×2 potatoes per second from Tater Time Machines
 
   Mash Multiverse (12)
-  [ ] Parallel Patches                 icons/upgrades/multiverse1.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Mirror Spuds                     icons/upgrades/multiverse2.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Infinite Tots                    icons/upgrades/multiverse3.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Alternate Mash                   icons/upgrades/multiverse4.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Portal Peeler                    icons/upgrades/multiverse5.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Many-Worlds Farm                 icons/upgrades/multiverse6.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Quantum Peel                     icons/upgrades/multiverse7.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Rift Harvest                     icons/upgrades/multiverse8.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Dimension Hopper                 icons/upgrades/multiverse9.png              ×2 potatoes per second from Mash Multiverses
-  [ ] Cosmic Gravy                     icons/upgrades/multiverse10.png             ×2 potatoes per second from Mash Multiverses
-  [ ] Omniverse                        icons/upgrades/multiverse11.png             ×2 potatoes per second from Mash Multiverses
-  [ ] The One True Potato              icons/upgrades/multiverse12.png             ×2 potatoes per second from Mash Multiverses
+  [x] Parallel Patches                 icons/upgrades/multiverse1.png              ×2 potatoes per second from Mash Multiverses
+  [x] Mirror Spuds                     icons/upgrades/multiverse2.png              ×2 potatoes per second from Mash Multiverses
+  [x] Infinite Tots                    icons/upgrades/multiverse3.png              ×2 potatoes per second from Mash Multiverses
+  [x] Alternate Mash                   icons/upgrades/multiverse4.png              ×2 potatoes per second from Mash Multiverses
+  [x] Portal Peeler                    icons/upgrades/multiverse5.png              ×2 potatoes per second from Mash Multiverses
+  [x] Many-Worlds Farm                 icons/upgrades/multiverse6.png              ×2 potatoes per second from Mash Multiverses
+  [x] Quantum Peel                     icons/upgrades/multiverse7.png              ×2 potatoes per second from Mash Multiverses
+  [x] Rift Harvest                     icons/upgrades/multiverse8.png              ×2 potatoes per second from Mash Multiverses
+  [x] Dimension Hopper                 icons/upgrades/multiverse9.png              ×2 potatoes per second from Mash Multiverses
+  [x] Cosmic Gravy                     icons/upgrades/multiverse10.png             ×2 potatoes per second from Mash Multiverses
+  [x] Omniverse                        icons/upgrades/multiverse11.png             ×2 potatoes per second from Mash Multiverses
+  [x] The One True Potato              icons/upgrades/multiverse12.png             ×2 potatoes per second from Mash Multiverses
 
   Synergies (20)
   [x] Peeled Seed Potatoes             icons/upgrades/syn-click-minesweeper-1.png  Potato Patches +1% for every Peeler you own
-  [ ] Patch Expansion                  icons/upgrades/syn-minesweeper-tetris-1.png Spud Farms +1% for every Potato Patch you own
-  [ ] Peel Compost                     icons/upgrades/syn-click-minesweeper-2.png  Potato Patches +2% for every Peeler you own
-  [ ] Farm-to-Fryer                    icons/upgrades/syn-tetris-faceit-1.png      Fry Factories +1% for every Spud Farm you own
-  [ ] Seedling Exchange                icons/upgrades/syn-minesweeper-tetris-2.png Spud Farms +2% for every Potato Patch you own
-  [ ] Fries in Orbit                   icons/upgrades/syn-faceit-basket-1.png      Potato Planets +1% for every Fry Factory you own
-  [ ] Fresh Harvest Deliveries         icons/upgrades/syn-tetris-faceit-2.png      Fry Factories +2% for every Spud Farm you own
-  [ ] Alien Samples                    icons/upgrades/syn-basket-lab-1.png         Potato Labs +1% for every Potato Planet you own
-  [ ] Planetary Drive-Thru             icons/upgrades/syn-faceit-basket-2.png      Potato Planets +2% for every Fry Factory you own
-  [ ] Rocket Science                   icons/upgrades/syn-lab-rocket-1.png         Spud Rockets +1% for every Potato Lab you own
-  [ ] Planet-wide Experiments          icons/upgrades/syn-basket-lab-2.png         Potato Labs +2% for every Potato Planet you own
-  [ ] Interstellar Freight             icons/upgrades/syn-rocket-galaxy-1.png      Potato Galaxies +1% for every Spud Rocket you own
-  [ ] Lab-grown Fuel                   icons/upgrades/syn-lab-rocket-2.png         Spud Rockets +2% for every Potato Lab you own
-  [ ] Galactic Supply Lines            icons/upgrades/syn-rocket-galaxy-2.png      Potato Galaxies +2% for every Spud Rocket you own
-  [ ] Starlight Clocks                 icons/upgrades/syn-galaxy-timemachine-1.png Tater Time Machines +1% for every Potato Galaxy you own
-  [ ] Cosmic Calendar                  icons/upgrades/syn-galaxy-timemachine-2.png Tater Time Machines +2% for every Potato Galaxy you own
-  [ ] Timeline Branching               icons/upgrades/syn-timemachine-multiverse-1.pngMash Multiverses +1% for every Tater Time Machine you own
-  [ ] Peelers from Beyond              icons/upgrades/syn-multiverse-click-1.png   Peelers +100% for every Mash Multiverse you own
-  [ ] Paradox Portals                  icons/upgrades/syn-timemachine-multiverse-2.pngMash Multiverses +2% for every Tater Time Machine you own
-  [ ] Infinite Peeling                 icons/upgrades/syn-multiverse-click-2.png   Peelers +200% for every Mash Multiverse you own
+  [x] Patch Expansion                  icons/upgrades/syn-minesweeper-tetris-1.png Spud Farms +1% for every Potato Patch you own
+  [x] Peel Compost                     icons/upgrades/syn-click-minesweeper-2.png  Potato Patches +2% for every Peeler you own
+  [x] Farm-to-Fryer                    icons/upgrades/syn-tetris-faceit-1.png      Fry Factories +1% for every Spud Farm you own
+  [x] Seedling Exchange                icons/upgrades/syn-minesweeper-tetris-2.png Spud Farms +2% for every Potato Patch you own
+  [x] Fries in Orbit                   icons/upgrades/syn-faceit-basket-1.png      Potato Planets +1% for every Fry Factory you own
+  [x] Fresh Harvest Deliveries         icons/upgrades/syn-tetris-faceit-2.png      Fry Factories +2% for every Spud Farm you own
+  [x] Alien Samples                    icons/upgrades/syn-basket-lab-1.png         Potato Labs +1% for every Potato Planet you own
+  [x] Planetary Drive-Thru             icons/upgrades/syn-faceit-basket-2.png      Potato Planets +2% for every Fry Factory you own
+  [x] Rocket Science                   icons/upgrades/syn-lab-rocket-1.png         Spud Rockets +1% for every Potato Lab you own
+  [x] Planet-wide Experiments          icons/upgrades/syn-basket-lab-2.png         Potato Labs +2% for every Potato Planet you own
+  [x] Interstellar Freight             icons/upgrades/syn-rocket-galaxy-1.png      Potato Galaxies +1% for every Spud Rocket you own
+  [x] Lab-grown Fuel                   icons/upgrades/syn-lab-rocket-2.png         Spud Rockets +2% for every Potato Lab you own
+  [x] Galactic Supply Lines            icons/upgrades/syn-rocket-galaxy-2.png      Potato Galaxies +2% for every Spud Rocket you own
+  [x] Starlight Clocks                 icons/upgrades/syn-galaxy-timemachine-1.png Tater Time Machines +1% for every Potato Galaxy you own
+  [x] Cosmic Calendar                  icons/upgrades/syn-galaxy-timemachine-2.png Tater Time Machines +2% for every Potato Galaxy you own
+  [x] Timeline Branching               icons/upgrades/syn-timemachine-multiverse-1.pngMash Multiverses +1% for every Tater Time Machine you own
+  [x] Peelers from Beyond              icons/upgrades/syn-multiverse-click-1.png   Peelers +100% for every Mash Multiverse you own
+  [x] Paradox Portals                  icons/upgrades/syn-timemachine-multiverse-2.pngMash Multiverses +2% for every Tater Time Machine you own
+  [x] Infinite Peeling                 icons/upgrades/syn-multiverse-click-2.png   Peelers +200% for every Mash Multiverse you own
 
   Global (20)
   [x] Potato Sack                      icons/upgrades/global1.png                  +2% to all potato production
-  [ ] Root Cellar                      icons/upgrades/global2.png                  +2% to all potato production
-  [ ] Farmers' Market                  icons/upgrades/global3.png                  +2% to all potato production
-  [ ] Potato Festival                  icons/upgrades/global4.png                  +2% to all potato production
-  [ ] Spud Bank                        icons/upgrades/global5.png                  +2% to all potato production
-  [ ] Tater Tots Brand                 icons/upgrades/global6.png                  +5% to all potato production
-  [ ] Potato Stocks                    icons/upgrades/global7.png                  +5% to all potato production
-  [ ] Mash Monopoly                    icons/upgrades/global8.png                  +5% to all potato production
-  [ ] Global Potato Day                icons/upgrades/global9.png                  +5% to all potato production
-  [ ] Spud Republic                    icons/upgrades/global10.png                 +5% to all potato production
-  [ ] Potato Council                   icons/upgrades/global11.png                 +10% to all potato production
-  [ ] Starch Standard                  icons/upgrades/global12.png                 +10% to all potato production
-  [ ] Universal Tuber                  icons/upgrades/global13.png                 +10% to all potato production
-  [ ] Cosmic Crop                      icons/upgrades/global14.png                 +10% to all potato production
-  [ ] Potato Prophecy                  icons/upgrades/global15.png                 +10% to all potato production
-  [ ] Infinite Pantry                  icons/upgrades/global16.png                 +15% to all potato production
-  [ ] Golden Age of Spuds              icons/upgrades/global17.png                 +15% to all potato production
-  [ ] Spudtopia                        icons/upgrades/global18.png                 +15% to all potato production
-  [ ] Potatoverse Treaty               icons/upgrades/global19.png                 +15% to all potato production
-  [ ] The Final Potato                 icons/upgrades/global20.png                 +15% to all potato production
+  [x] Root Cellar                      icons/upgrades/global2.png                  +2% to all potato production
+  [x] Farmers' Market                  icons/upgrades/global3.png                  +2% to all potato production
+  [x] Potato Festival                  icons/upgrades/global4.png                  +2% to all potato production
+  [x] Spud Bank                        icons/upgrades/global5.png                  +2% to all potato production
+  [x] Tater Tots Brand                 icons/upgrades/global6.png                  +5% to all potato production
+  [x] Potato Stocks                    icons/upgrades/global7.png                  +5% to all potato production
+  [x] Mash Monopoly                    icons/upgrades/global8.png                  +5% to all potato production
+  [x] Global Potato Day                icons/upgrades/global9.png                  +5% to all potato production
+  [x] Spud Republic                    icons/upgrades/global10.png                 +5% to all potato production
+  [x] Potato Council                   icons/upgrades/global11.png                 +10% to all potato production
+  [x] Starch Standard                  icons/upgrades/global12.png                 +10% to all potato production
+  [x] Universal Tuber                  icons/upgrades/global13.png                 +10% to all potato production
+  [x] Cosmic Crop                      icons/upgrades/global14.png                 +10% to all potato production
+  [x] Potato Prophecy                  icons/upgrades/global15.png                 +10% to all potato production
+  [x] Infinite Pantry                  icons/upgrades/global16.png                 +15% to all potato production
+  [x] Golden Age of Spuds              icons/upgrades/global17.png                 +15% to all potato production
+  [x] Spudtopia                        icons/upgrades/global18.png                 +15% to all potato production
+  [x] Potatoverse Treaty               icons/upgrades/global19.png                 +15% to all potato production
+  [x] The Final Potato                 icons/upgrades/global20.png                 +15% to all potato production
 
   Shaving (20)
-  [ ] Slow Peel                        icons/upgrades/shave-time1.png              Boost lasts 15 seconds longer
-  [ ] Quick Regrowth                   icons/upgrades/shave-cool1.png              Skin grows back 1 minute sooner
+  [x] Slow Peel                        icons/upgrades/shave-time1.png              Boost lasts 15 seconds longer
+  [x] Quick Regrowth                   icons/upgrades/shave-cool1.png              Skin grows back 1 minute sooner
   [x] Golden Peel                      icons/upgrades/shave-mult1.png              Boost multiplier +0.5
-  [ ] Sharp Knife                      icons/upgrades/shave-stage1.png             One shave fewer to start a boost
-  [ ] Lingering Glow                   icons/upgrades/shave-time2.png              Boost lasts 15 seconds longer
-  [ ] Fast Skin                        icons/upgrades/shave-cool2.png              Skin grows back 1 minute sooner
-  [ ] Shiny Spud                       icons/upgrades/shave-mult2.png              Boost multiplier +0.5
-  [ ] Golden Hour                      icons/upgrades/shave-time3.png              Boost lasts 15 seconds longer
-  [ ] Swift Strokes                    icons/upgrades/shave-stage2.png             One shave fewer to start a boost
-  [ ] Spud Recovery                    icons/upgrades/shave-cool3.png              Skin grows back 1 minute sooner
-  [ ] Radiant Potato                   icons/upgrades/shave-mult3.png              Boost multiplier +0.5
-  [ ] Endless Shine                    icons/upgrades/shave-time4.png              Boost lasts 15 seconds longer
-  [ ] Instant Skin                     icons/upgrades/shave-cool4.png              Skin grows back 1 minute sooner
-  [ ] One-Two-Three Peel               icons/upgrades/shave-stage3.png             One shave fewer to start a boost
-  [ ] Blinding Tater                   icons/upgrades/shave-mult4.png              Boost multiplier +0.5
-  [ ] Sunlit Skin                      icons/upgrades/shave-time5.png              Boost lasts 15 seconds longer
-  [ ] Overnight Skin                   icons/upgrades/shave-cool5.png              Skin grows back 1 minute sooner
-  [ ] Never-ending Peel                icons/upgrades/shave-time6.png              Boost lasts 15 seconds longer
-  [ ] Skin on Demand                   icons/upgrades/shave-cool6.png              Skin grows back 1 minute sooner
-  [ ] Naked Truth                      icons/upgrades/shave-mult5.png              Boost multiplier +0.5
+  [x] Sharp Knife                      icons/upgrades/shave-stage1.png             One shave fewer to start a boost
+  [x] Lingering Glow                   icons/upgrades/shave-time2.png              Boost lasts 15 seconds longer
+  [x] Fast Skin                        icons/upgrades/shave-cool2.png              Skin grows back 1 minute sooner
+  [x] Shiny Spud                       icons/upgrades/shave-mult2.png              Boost multiplier +0.5
+  [x] Golden Hour                      icons/upgrades/shave-time3.png              Boost lasts 15 seconds longer
+  [x] Swift Strokes                    icons/upgrades/shave-stage2.png             One shave fewer to start a boost
+  [x] Spud Recovery                    icons/upgrades/shave-cool3.png              Skin grows back 1 minute sooner
+  [x] Radiant Potato                   icons/upgrades/shave-mult3.png              Boost multiplier +0.5
+  [x] Endless Shine                    icons/upgrades/shave-time4.png              Boost lasts 15 seconds longer
+  [x] Instant Skin                     icons/upgrades/shave-cool4.png              Skin grows back 1 minute sooner
+  [x] One-Two-Three Peel               icons/upgrades/shave-stage3.png             One shave fewer to start a boost
+  [x] Blinding Tater                   icons/upgrades/shave-mult4.png              Boost multiplier +0.5
+  [x] Sunlit Skin                      icons/upgrades/shave-time5.png              Boost lasts 15 seconds longer
+  [x] Overnight Skin                   icons/upgrades/shave-cool5.png              Skin grows back 1 minute sooner
+  [x] Never-ending Peel                icons/upgrades/shave-time6.png              Boost lasts 15 seconds longer
+  [x] Skin on Demand                   icons/upgrades/shave-cool6.png              Skin grows back 1 minute sooner
+  [x] Naked Truth                      icons/upgrades/shave-mult5.png              Boost multiplier +0.5
 
 
 ACHIEVEMENTS

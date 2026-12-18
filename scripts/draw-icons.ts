@@ -8,7 +8,7 @@ import { ACHIEVEMENTS, BUILDINGS, SHOP_ITEMS, UPGRADES } from '../src/data.ts';
 import { achievementIcons } from './icons/achievements.ts';
 import { buildingIcons } from './icons/buildings.ts';
 import { Canvas, NOTE, SIZE, iconPng, png } from './icons/canvas.ts';
-import { shopIcons } from './icons/shop.ts';
+import { shopIcons } from './icons/upgrades-shared.ts';
 import { upgradeIcons } from './icons/upgrades.ts';
 
 const groups: [string, { id: string }[], Record<string, () => Canvas>][] = [
