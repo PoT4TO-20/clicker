@@ -14,7 +14,8 @@ export interface State {
   earned: number; // all time
   click_earned: number; // all time, from clicks
   shave_stage: number;
-  shave_ready_at: number; // ms timestamp, kept secret: the player only sees the next two
+  shave_ready_at: number; // ms timestamp, kept secret: the player only sees the next three
+  regrow_start: number; // ms timestamp: when it began growing (the boost's end)
   regrow_from: number; // ms timestamp: the skin can't be back before this
   regrow_by: number; // ms timestamp: it's surely back by then
   boost_until: number; // ms timestamp
@@ -43,6 +44,7 @@ export function newState(now: number): State {
     click_earned: 0,
     shave_stage: 0,
     shave_ready_at: 0,
+    regrow_start: 0,
     regrow_from: 0,
     regrow_by: 0,
     boost_until: 0,

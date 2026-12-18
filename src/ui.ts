@@ -84,6 +84,9 @@ function makeSections(container: HTMLElement, sections: Section[]): Record<strin
   return out;
 }
 
+/** The skin timer has no text on screen; these are for screen readers. */
+const SKIN_LABELS = { no: 'The skin is growing back', maybe: 'The skin might be back: try a shave', ready: 'Ready to shave' };
+
 export interface Actions {
   buy(building: Building): void;
   buyUpgrade(upgrade: Upgrade): void;
@@ -98,6 +101,7 @@ export function createUi(state: () => State, actions: Actions) {
   const shownUnlocked: Record<string, boolean> = {}; // what each achievement tile shows now
 
   const status = $('#shave-status');
+  const regrow = $('#regrow');
   const pipsBox = $('#shave-pips');
   let pips: HTMLElement[] = [];
 
@@ -319,13 +323,19 @@ export function createUi(state: () => State, actions: Actions) {
 
     // Shaving boost
     const skin = regrowth(s, now);
-    status.className = boosted ? 'boost' : skin ? skin.state : '';
-    const statusText = boosted
-      ? `${fmtRate(boostMultValue(s))}X Income Boost\n${fmtTime(s.boost_until - now)} left`
-      : skin?.state === 'no' ? `Skin is growing back\n${fmtTime(skin.left)}`
-      : skin?.state === 'maybe' ? `Might be back, try a shave\n${fmtTime(skin.left)}`
-      : skin ? 'Ready to shave' : '';
+    status.className = boosted ? 'boost' : '';
+    const statusText = boosted ? `${fmtRate(boostMultValue(s))}X Income Boost\n${fmtTime(s.boost_until - now)} left` : '';
     potatoImg.parentElement!.classList.toggle('shave-ready', skin?.state === 'ready');
+    setHidden(status, skin !== null);
+    setHidden(regrow, skin === null);
+    if (skin) {
+      if (regrow.className !== skin.state) {
+        regrow.className = skin.state;
+        regrow.setAttribute('aria-label', SKIN_LABELS[skin.state]);
+      }
+      const left = `${(skin.left * 100).toFixed(1)}%`;
+      if (regrow.style.getPropertyValue('--left') !== left) regrow.style.setProperty('--left', left);
+    }
     if (status.innerText !== statusText) status.innerText = statusText;
 
     // One pip per shave needed (fewer with upgrades)
