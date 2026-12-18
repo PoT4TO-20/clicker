@@ -1,8 +1,10 @@
 import type { Canvas } from './canvas.ts';
 import { R } from './palette.ts';
 import { hand, icon, peeler, plant, soil, sparkle, spud } from './parts.ts';
+import { earlyUpgrades } from './upgrades-early.ts';
 
 export const upgradeIcons: Record<string, () => Canvas> = {
+  ...earlyUpgrades,
   // Tapper: a finger tapping a potato
   tapper1: () => {
     const c = icon();

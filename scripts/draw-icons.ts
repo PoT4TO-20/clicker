@@ -61,7 +61,7 @@ const at = process.argv.indexOf('--sheet');
 if (at > 0) {
   const filter = new RegExp(process.argv[at + 2] ?? '');
   const list = drawn.filter(([path]) => filter.test(path));
-  // each cell: the icon at 5x, and at the real sizes (2x) beside it
+  // each cell: the icon at 5x, and at the real size (2x) beside it on the light and the dark tile colour
   const [cols, cw, ch] = [8, 176, 128];
   const rows = Math.ceil(list.length / cols);
   writeFileSync(
@@ -74,6 +74,8 @@ if (at > 0) {
       if (cx >= 0 && cy >= 0 && cx < SIZE * 5 && cy < SIZE * 5) return icon.get(Math.floor(cx / 5), Math.floor(cy / 5)) ?? bg;
       const sx = cx - 122;
       if (sx >= 0 && sx < SIZE * 2 && cy >= 0 && cy < SIZE * 2) return icon.get(Math.floor(sx / 2), Math.floor(cy / 2)) ?? bg;
+      const dy = cy - 60;
+      if (sx >= -2 && sx < SIZE * 2 + 2 && dy >= -2 && dy < SIZE * 2 + 2) return icon.get(Math.floor(sx / 2), Math.floor(dy / 2)) ?? '#3b2c22';
       return bg;
     }),
   );

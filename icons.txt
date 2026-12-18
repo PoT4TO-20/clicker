@@ -1,16 +1,16 @@
 Potato Clicker: icons to draw
-29 of 421 done. [x] = the file exists in public/.
+92 of 421 done. [x] = the file exists in public/.
 Made by `npm run icons` from src/data.ts. Run it again after adding pictures or content.
 Pictures are 192x192 PNG, like the potato. Save each one at the path shown, under public/.
 
 Done per section:
   Buildings                          10 / 10
   Ascension shop                     1 / 4
-  Upgrades: Clicks                   1 / 20
-  Upgrades: Peeler                   1 / 12
-  Upgrades: Potato Patch             1 / 12
-  Upgrades: Spud Farm                1 / 12
-  Upgrades: Fry Factory              1 / 12
+  Upgrades: Clicks                   20 / 20
+  Upgrades: Peeler                   12 / 12
+  Upgrades: Potato Patch             12 / 12
+  Upgrades: Spud Farm                12 / 12
+  Upgrades: Fry Factory              12 / 12
   Upgrades: Potato Planet            0 / 12
   Upgrades: Potato Lab               1 / 12
   Upgrades: Spud Rocket              0 / 12
@@ -74,81 +74,81 @@ UPGRADES
 
   Clicks (20)
   [x] Tapper                           icons/upgrades/tapper1.png                  ×2 potatoes per click
-  [ ] Fast Tapper                      icons/upgrades/tapper2.png                  ×2 potatoes per click
-  [ ] Turbo Peelers                    icons/upgrades/cursorers.png                +1% potatoes per click for every Peeler you own
-  [ ] Really Fast Tapper               icons/upgrades/tapper3.png                  ×2 potatoes per click
-  [ ] Brutal Tapper                    icons/upgrades/tapper4.png                  ×2 potatoes per click
-  [ ] Peeler Party                     icons/upgrades/cursorers2.png               +2% potatoes per click for every Peeler you own
-  [ ] True Tapper                      icons/upgrades/tapper5.png                  ×2 potatoes per click
-  [ ] Peeler Parade                    icons/upgrades/cursorers3.png               +3% potatoes per click for every Peeler you own
-  [ ] Larp Tapper                      icons/upgrades/tapper6.png                  ×2 potatoes per click
-  [ ] Double Tap                       icons/upgrades/tapper7.png                  Every click also gives 1% of your potatoes per second
-  [ ] Peeler Army                      icons/upgrades/cursorers4.png               +4% potatoes per click for every Peeler you own
-  [ ] Finger Gym                       icons/upgrades/tapper8.png                  Every click also gives 1% of your potatoes per second
-  [ ] Carpal Tunnel                    icons/upgrades/tapper9.png                  Every click also gives 1% of your potatoes per second
-  [ ] Peeler Empire                    icons/upgrades/cursorers5.png               +5% potatoes per click for every Peeler you own
-  [ ] Mouse Wizard                     icons/upgrades/tapper10.png                 Every click also gives 1% of your potatoes per second
-  [ ] Click Storm                      icons/upgrades/tapper11.png                 Every click also gives 1% of your potatoes per second
-  [ ] The Golden Finger                icons/upgrades/tapper12.png                 Every click also gives 1% of your potatoes per second
-  [ ] Thunder Thumbs                   icons/upgrades/tapper13.png                 Every click also gives 1% of your potatoes per second
-  [ ] Ten Fingers at Once              icons/upgrades/tapper14.png                 Every click also gives 1% of your potatoes per second
-  [ ] Touch of Creation                icons/upgrades/tapper15.png                 Every click also gives 1% of your potatoes per second
+  [x] Fast Tapper                      icons/upgrades/tapper2.png                  ×2 potatoes per click
+  [x] Turbo Peelers                    icons/upgrades/cursorers.png                +1% potatoes per click for every Peeler you own
+  [x] Really Fast Tapper               icons/upgrades/tapper3.png                  ×2 potatoes per click
+  [x] Brutal Tapper                    icons/upgrades/tapper4.png                  ×2 potatoes per click
+  [x] Peeler Party                     icons/upgrades/cursorers2.png               +2% potatoes per click for every Peeler you own
+  [x] True Tapper                      icons/upgrades/tapper5.png                  ×2 potatoes per click
+  [x] Peeler Parade                    icons/upgrades/cursorers3.png               +3% potatoes per click for every Peeler you own
+  [x] Larp Tapper                      icons/upgrades/tapper6.png                  ×2 potatoes per click
+  [x] Double Tap                       icons/upgrades/tapper7.png                  Every click also gives 1% of your potatoes per second
+  [x] Peeler Army                      icons/upgrades/cursorers4.png               +4% potatoes per click for every Peeler you own
+  [x] Finger Gym                       icons/upgrades/tapper8.png                  Every click also gives 1% of your potatoes per second
+  [x] Carpal Tunnel                    icons/upgrades/tapper9.png                  Every click also gives 1% of your potatoes per second
+  [x] Peeler Empire                    icons/upgrades/cursorers5.png               +5% potatoes per click for every Peeler you own
+  [x] Mouse Wizard                     icons/upgrades/tapper10.png                 Every click also gives 1% of your potatoes per second
+  [x] Click Storm                      icons/upgrades/tapper11.png                 Every click also gives 1% of your potatoes per second
+  [x] The Golden Finger                icons/upgrades/tapper12.png                 Every click also gives 1% of your potatoes per second
+  [x] Thunder Thumbs                   icons/upgrades/tapper13.png                 Every click also gives 1% of your potatoes per second
+  [x] Ten Fingers at Once              icons/upgrades/tapper14.png                 Every click also gives 1% of your potatoes per second
+  [x] Touch of Creation                icons/upgrades/tapper15.png                 Every click also gives 1% of your potatoes per second
 
   Peeler (12)
   [x] Sharp Peeler                     icons/upgrades/cursorer1.png                ×2 potatoes per second from Peelers
-  [ ] Matvey's Peeler                  icons/upgrades/cursorer2.png                ×2 potatoes per second from Peelers
-  [ ] Anton's Peeler                   icons/upgrades/cursorer3.png                ×2 potatoes per second from Peelers
-  [ ] Maxim's Peeler                   icons/upgrades/cursorer4.png                ×2 potatoes per second from Peelers
-  [ ] Dima's Peeler                    icons/upgrades/cursorer5.png                ×2 potatoes per second from Peelers
-  [ ] David's Peeler                   icons/upgrades/cursorer6.png                ×2 potatoes per second from Peelers
-  [ ] Ceramic Blade                    icons/upgrades/click7.png                   ×2 potatoes per second from Peelers
-  [ ] Ergonomic Grip                   icons/upgrades/click8.png                   ×2 potatoes per second from Peelers
-  [ ] Double-edged Peeler              icons/upgrades/click9.png                   ×2 potatoes per second from Peelers
-  [ ] Laser Peeler                     icons/upgrades/click10.png                  ×2 potatoes per second from Peelers
-  [ ] Diamond Peeler                   icons/upgrades/click11.png                  ×2 potatoes per second from Peelers
-  [ ] Peeler of Legends                icons/upgrades/click12.png                  ×2 potatoes per second from Peelers
+  [x] Matvey's Peeler                  icons/upgrades/cursorer2.png                ×2 potatoes per second from Peelers
+  [x] Anton's Peeler                   icons/upgrades/cursorer3.png                ×2 potatoes per second from Peelers
+  [x] Maxim's Peeler                   icons/upgrades/cursorer4.png                ×2 potatoes per second from Peelers
+  [x] Dima's Peeler                    icons/upgrades/cursorer5.png                ×2 potatoes per second from Peelers
+  [x] David's Peeler                   icons/upgrades/cursorer6.png                ×2 potatoes per second from Peelers
+  [x] Ceramic Blade                    icons/upgrades/click7.png                   ×2 potatoes per second from Peelers
+  [x] Ergonomic Grip                   icons/upgrades/click8.png                   ×2 potatoes per second from Peelers
+  [x] Double-edged Peeler              icons/upgrades/click9.png                   ×2 potatoes per second from Peelers
+  [x] Laser Peeler                     icons/upgrades/click10.png                  ×2 potatoes per second from Peelers
+  [x] Diamond Peeler                   icons/upgrades/click11.png                  ×2 potatoes per second from Peelers
+  [x] Peeler of Legends                icons/upgrades/click12.png                  ×2 potatoes per second from Peelers
 
   Potato Patch (12)
-  [ ] Rich Soil                        icons/upgrades/mine1.png                    ×2 potatoes per second from Potato Patches
+  [x] Rich Soil                        icons/upgrades/mine1.png                    ×2 potatoes per second from Potato Patches
   [x] Watering Can                     icons/upgrades/mine2.png                    ×2 potatoes per second from Potato Patches
-  [ ] Compost                          icons/upgrades/mine3.png                    ×2 potatoes per second from Potato Patches
-  [ ] Sprinklers                       icons/upgrades/mine4.png                    ×2 potatoes per second from Potato Patches
-  [ ] Greenhouse                       icons/upgrades/mine5.png                    ×2 potatoes per second from Potato Patches
-  [ ] Golden Seeds                     icons/upgrades/mine6.png                    ×2 potatoes per second from Potato Patches
-  [ ] Earthworm Union                  icons/upgrades/minesweeper7.png             ×2 potatoes per second from Potato Patches
-  [ ] Scarecrow                        icons/upgrades/minesweeper8.png             ×2 potatoes per second from Potato Patches
-  [ ] Raised Beds                      icons/upgrades/minesweeper9.png             ×2 potatoes per second from Potato Patches
-  [ ] Moonlight Planting               icons/upgrades/minesweeper10.png            ×2 potatoes per second from Potato Patches
-  [ ] Enchanted Mulch                  icons/upgrades/minesweeper11.png            ×2 potatoes per second from Potato Patches
-  [ ] Eternal Garden                   icons/upgrades/minesweeper12.png            ×2 potatoes per second from Potato Patches
+  [x] Compost                          icons/upgrades/mine3.png                    ×2 potatoes per second from Potato Patches
+  [x] Sprinklers                       icons/upgrades/mine4.png                    ×2 potatoes per second from Potato Patches
+  [x] Greenhouse                       icons/upgrades/mine5.png                    ×2 potatoes per second from Potato Patches
+  [x] Golden Seeds                     icons/upgrades/mine6.png                    ×2 potatoes per second from Potato Patches
+  [x] Earthworm Union                  icons/upgrades/minesweeper7.png             ×2 potatoes per second from Potato Patches
+  [x] Scarecrow                        icons/upgrades/minesweeper8.png             ×2 potatoes per second from Potato Patches
+  [x] Raised Beds                      icons/upgrades/minesweeper9.png             ×2 potatoes per second from Potato Patches
+  [x] Moonlight Planting               icons/upgrades/minesweeper10.png            ×2 potatoes per second from Potato Patches
+  [x] Enchanted Mulch                  icons/upgrades/minesweeper11.png            ×2 potatoes per second from Potato Patches
+  [x] Eternal Garden                   icons/upgrades/minesweeper12.png            ×2 potatoes per second from Potato Patches
 
   Spud Farm (12)
   [x] Tractor                          icons/upgrades/tetris1.png                  ×2 potatoes per second from Spud Farms
-  [ ] Bigger Fields                    icons/upgrades/tetris2.png                  ×2 potatoes per second from Spud Farms
-  [ ] Crop Rotation                    icons/upgrades/tetris3.png                  ×2 potatoes per second from Spud Farms
-  [ ] Irrigation                       icons/upgrades/tetris4.png                  ×2 potatoes per second from Spud Farms
-  [ ] Combine Harvester                icons/upgrades/tetris5.png                  ×2 potatoes per second from Spud Farms
-  [ ] Farmhands                        icons/upgrades/tetris6.png                  ×2 potatoes per second from Spud Farms
-  [ ] Barn Cats                        icons/upgrades/tetris7.png                  ×2 potatoes per second from Spud Farms
-  [ ] Silo Tower                       icons/upgrades/tetris8.png                  ×2 potatoes per second from Spud Farms
-  [ ] Weather Vane                     icons/upgrades/tetris9.png                  ×2 potatoes per second from Spud Farms
-  [ ] Drone Sprayers                   icons/upgrades/tetris10.png                 ×2 potatoes per second from Spud Farms
-  [ ] Robot Farmhands                  icons/upgrades/tetris11.png                 ×2 potatoes per second from Spud Farms
-  [ ] Infinite Acres                   icons/upgrades/tetris12.png                 ×2 potatoes per second from Spud Farms
+  [x] Bigger Fields                    icons/upgrades/tetris2.png                  ×2 potatoes per second from Spud Farms
+  [x] Crop Rotation                    icons/upgrades/tetris3.png                  ×2 potatoes per second from Spud Farms
+  [x] Irrigation                       icons/upgrades/tetris4.png                  ×2 potatoes per second from Spud Farms
+  [x] Combine Harvester                icons/upgrades/tetris5.png                  ×2 potatoes per second from Spud Farms
+  [x] Farmhands                        icons/upgrades/tetris6.png                  ×2 potatoes per second from Spud Farms
+  [x] Barn Cats                        icons/upgrades/tetris7.png                  ×2 potatoes per second from Spud Farms
+  [x] Silo Tower                       icons/upgrades/tetris8.png                  ×2 potatoes per second from Spud Farms
+  [x] Weather Vane                     icons/upgrades/tetris9.png                  ×2 potatoes per second from Spud Farms
+  [x] Drone Sprayers                   icons/upgrades/tetris10.png                 ×2 potatoes per second from Spud Farms
+  [x] Robot Farmhands                  icons/upgrades/tetris11.png                 ×2 potatoes per second from Spud Farms
+  [x] Infinite Acres                   icons/upgrades/tetris12.png                 ×2 potatoes per second from Spud Farms
 
   Fry Factory (12)
-  [ ] Hotter Oil                       icons/upgrades/faceit1.png                  ×2 potatoes per second from Fry Factories
-  [ ] Crinkle Cutter                   icons/upgrades/faceit2.png                  ×2 potatoes per second from Fry Factories
-  [ ] Conveyor Belts                   icons/upgrades/faceit3.png                  ×2 potatoes per second from Fry Factories
+  [x] Hotter Oil                       icons/upgrades/faceit1.png                  ×2 potatoes per second from Fry Factories
+  [x] Crinkle Cutter                   icons/upgrades/faceit2.png                  ×2 potatoes per second from Fry Factories
+  [x] Conveyor Belts                   icons/upgrades/faceit3.png                  ×2 potatoes per second from Fry Factories
   [x] Sea Salt                         icons/upgrades/faceit4.png                  ×2 potatoes per second from Fry Factories
-  [ ] Double Fry                       icons/upgrades/faceit5.png                  ×2 potatoes per second from Fry Factories
-  [ ] Curly Fries Line                 icons/upgrades/faceit6.png                  ×2 potatoes per second from Fry Factories
-  [ ] Waffle Fries                     icons/upgrades/faceit7.png                  ×2 potatoes per second from Fry Factories
-  [ ] Ketchup Pipeline                 icons/upgrades/faceit8.png                  ×2 potatoes per second from Fry Factories
-  [ ] Night Shift                      icons/upgrades/faceit9.png                  ×2 potatoes per second from Fry Factories
-  [ ] Golden Fryer                     icons/upgrades/faceit10.png                 ×2 potatoes per second from Fry Factories
-  [ ] Fry Robots                       icons/upgrades/faceit11.png                 ×2 potatoes per second from Fry Factories
-  [ ] The Eternal Fryer                icons/upgrades/faceit12.png                 ×2 potatoes per second from Fry Factories
+  [x] Double Fry                       icons/upgrades/faceit5.png                  ×2 potatoes per second from Fry Factories
+  [x] Curly Fries Line                 icons/upgrades/faceit6.png                  ×2 potatoes per second from Fry Factories
+  [x] Waffle Fries                     icons/upgrades/faceit7.png                  ×2 potatoes per second from Fry Factories
+  [x] Ketchup Pipeline                 icons/upgrades/faceit8.png                  ×2 potatoes per second from Fry Factories
+  [x] Night Shift                      icons/upgrades/faceit9.png                  ×2 potatoes per second from Fry Factories
+  [x] Golden Fryer                     icons/upgrades/faceit10.png                 ×2 potatoes per second from Fry Factories
+  [x] Fry Robots                       icons/upgrades/faceit11.png                 ×2 potatoes per second from Fry Factories
+  [x] The Eternal Fryer                icons/upgrades/faceit12.png                 ×2 potatoes per second from Fry Factories
 
   Potato Planet (12)
   [ ] Spud Moon                        icons/upgrades/basket1.png                  ×2 potatoes per second from Potato Planets

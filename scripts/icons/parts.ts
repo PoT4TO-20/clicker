@@ -185,3 +185,261 @@ export function soil(c: Canvas, y: number, ramp: Ramp = R.soil): Canvas {
 export function plant(c: Canvas, x: number, y: number): Canvas {
   return c.art(x - 3, y - 6, `..LL...\n.LLgLL.\nLLgGggL\n.gGGgG.\n..gGG..\n...G...`);
 }
+
+// ── Small things ────────────────────────────────────────────
+
+type Pt = [number, number];
+const INK = '#37333f';
+
+/** A filled rectangle with its corners cut: a backdrop for scenes. */
+export function backdrop(c: Canvas, col: string, x = 0, y = 0, w = 24, h = 24): Canvas {
+  c.rect(x, y, w, h, col);
+  return c.dots(null, [x, y], [x + w - 1, y], [x, y + h - 1], [x + w - 1, y + h - 1]);
+}
+
+/** Scattered little stars; another `seed` gives another sky. */
+export function stars(c: Canvas, n: number, seed = 1, keep: (x: number, y: number) => boolean = () => true): Canvas {
+  const cols = ['#ffffff', '#fff3a3', '#9fd4f5', '#ffffff'];
+  for (let k = 0; k < n; k++) {
+    const x = 1 + Math.floor(noise(seed + k, 3) * 22);
+    const y = 1 + Math.floor(noise(k, seed + 7) * 22);
+    if (keep(x, y)) c.set(x, y, cols[k % 4]);
+  }
+  return c;
+}
+
+/** Night sky backdrop. */
+export const night = (seed = 1, col = '#292f63', n = 12) => stars(backdrop(icon(), col), n, seed);
+
+/** A five-pointed star. */
+export function star(c: Canvas, x: number, y: number, r: number, ramp: Paint = R.gold): Canvas {
+  const pts: Pt[] = [];
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+    const d = k % 2 ? r * 0.48 : r;
+    pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]);
+  }
+  return c.poly(pts, ramp);
+}
+
+export function heart(c: Canvas, x: number, y: number, ramp: Ramp = R.red): Canvas {
+  return c.art(x, y, `.ab.bb.\nabbbbbc\nabbbbbc\n.bbbbc.\n..bbc..\n...c...`, { a: ramp[0], b: ramp[1], c: ramp[2] });
+}
+
+/** A lightning bolt, 7 wide and 11 tall. */
+export function bolt(c: Canvas, x: number, y: number, ramp: Ramp = R.gold): Canvas {
+  return c.art(x, y, `...abb.\n..abb..\n..abb..\n.abb...\nabbbbb.\n.bbbbc.\n...bc..\n..bbc..\n..bc...\n.bc....\n.c.....`, { a: ramp[0], b: ramp[1], c: ramp[2] });
+}
+
+/** A coin; with `mark` there's a potato on it. */
+export function coin(c: Canvas, x: number, y: number, r: number, ramp: Ramp = R.gold, mark = true): Canvas {
+  c.ell(x, y, r, r, ramp[2]).ell(x - 0.4, y - 0.4, r - 0.6, r - 0.6, ramp[1]).ell(x, y, r - 1.6, r - 1.6, ramp[0]);
+  return mark ? spud(c, x, y, r * 0.5, r * 0.4) : c;
+}
+
+/** Coins lying on each other, the lowest one standing on `bottom`. */
+export function coins(c: Canvas, x: number, bottom: number, n: number, w = 7, ramp: Ramp = R.gold): Canvas {
+  for (let k = 0; k < n; k++) c.rect(x, bottom - k * 2, w, 1, ramp[2]).rect(x, bottom - 1 - k * 2, w, 1, ramp[1]).set(x, bottom - 1 - k * 2, ramp[0]);
+  return c.rect(x, bottom - n * 2 + 1, w, 1, ramp[0]);
+}
+
+export function trophy(c: Canvas, x = 12, y = 2, ramp: Ramp = R.gold): Canvas {
+  c.ring(x - 0.5, y + 4, 8, 3.5, 1.5, ramp[2]);
+  c.poly([[x - 5, y], [x + 4, y], [x + 4, y + 6], [x + 1, y + 10], [x - 2, y + 10], [x - 5, y + 6]], ramp);
+  return c.rect(x - 1, y + 10, 2, 4, ramp[2]).rect(x - 4, y + 14, 8, 2, ramp).rect(x - 6, y + 16, 12, 3, R.brown);
+}
+
+/** A round medal on a ribbon. */
+export function medal(c: Canvas, ramp: Ramp = R.gold, ribbon: Ramp = R.red): Canvas {
+  c.poly([[5, 0], [10, 0], [14, 9], [9, 10]], ribbon[1]).poly([[18, 0], [13, 0], [9, 9], [14, 10]], ribbon[2]);
+  return c.ell(11.5, 15, 7.5, 7.5, ramp).ell(11.5, 15, 5.5, 5.5, ramp[2]).ell(11.5, 15.2, 5, 5, ramp[1]);
+}
+
+/** A crown, 11 wide and 7 tall. */
+export function crown(c: Canvas, x: number, y: number, ramp: Ramp = R.gold, gem = '#d94a3a'): Canvas {
+  return c.art(x, y, `a....a....a\nb....b....b\nbb..abb..bb\nabbabbbbabc\nabbbbbbbbbc\nabgbbgbbgbc\nccccccccccc`, { a: ramp[0], b: ramp[1], c: ramp[2], g: gem });
+}
+
+export const halo = (c: Canvas, x: number, y: number, rx = 5, ry = 1.5) => c.ring(x, y, rx, ry, 1, '#fbce3c');
+
+/** Feathered wings on both sides of x, about 8 wide each. */
+export function wings(c: Canvas, x: number, y: number): Canvas {
+  const one = icon().art(0, y, `.ww.....\nwwwww...\nWwwwwww.\nwwwwwwww\nWwwwwwww\n.Wwwwwww\n..Wwwwww\n....Wwww\n......Ww`);
+  c.stamp(one, x - 12);
+  return c.stamp(one.flip(), x - 12);
+}
+
+/** A fluffy cloud around x, y. */
+export function cloud(c: Canvas, x: number, y: number, s = 1, ramp: Ramp = ['#ffffff', '#e9f3fa', '#c3d8e8', '#9db9ce']): Canvas {
+  c.ell(x, y + s, 5 * s, 2 * s, ramp[2]).ell(x - 3 * s, y, 2.5 * s, 2 * s, ramp[1]).ell(x + 3 * s, y, 2.8 * s, 2 * s, ramp[1]);
+  return c.ell(x, y - s, 3 * s, 2.4 * s, ramp[0]).ell(x, y + 0.5 * s, 4.5 * s, 1.3 * s, ramp[1]);
+}
+
+/** A sun with rays. */
+export function sun(c: Canvas, x: number, y: number, r: number, ramp: Ramp = R.gold): Canvas {
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    c.line(x + Math.cos(a) * (r + 1.6), y + Math.sin(a) * (r + 1.6), x + Math.cos(a) * (r + 2.9), y + Math.sin(a) * (r + 2.9), ramp[2]);
+  }
+  return c.ell(x, y, r, r, ramp);
+}
+
+/** A crescent moon. */
+export function moon(c: Canvas, x: number, y: number, r: number, ramp: Ramp = R.gold): Canvas {
+  const m = icon().ell(x, y, r, r, ramp).ell(x + r * 0.55, y - r * 0.25, r * 0.85, r * 0.85, '#000001');
+  return c.stamp(m.swap('#000001', null));
+}
+
+export function gear(c: Canvas, x: number, y: number, r: number, ramp: Ramp = R.steel, hole: string | null = INK): Canvas {
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4 + 0.2;
+    c.ell(x + Math.cos(a) * r, y + Math.sin(a) * r, 1, 1, ramp[k > 0 && k < 4 ? 2 : 1]);
+  }
+  c.ell(x, y, r - 0.6, r - 0.6, ramp);
+  return hole ? c.ell(x, y, r * 0.35, r * 0.35, hole) : c;
+}
+
+/** One fry from x, y down. */
+export function fry(c: Canvas, x: number, y: number, h: number, w = 2, ramp: Ramp = R.gold): Canvas {
+  return c.rect(x, y, w, h, ramp[1]).rect(x, y, w, 1, ramp[0]).rect(x + w - 1, y + 1, 1, h - 1, ramp[2]);
+}
+
+/** A box of fries, 12 wide and 17 tall. */
+export function friesBox(c: Canvas, x: number, y: number, box: Ramp = R.red, fries: Ramp = R.gold): Canvas {
+  [4, 1, 0, 2, 3].forEach((dy, i) => fry(c, x + 1 + i * 2, y + dy, 10, 2, fries));
+  c.poly([[x, y + 7], [x + 11, y + 7], [x + 10, y + 16], [x + 1, y + 16]], box);
+  return c.ell(x + 5.5, y + 6, 3, 1.5, fries[2]).rect(x + 3, y + 10, 6, 3, '#fff8e2');
+}
+
+/** A cone-shaped flask, 10 wide and 12 tall. */
+export function flask(c: Canvas, x: number, y: number, liquid: Ramp = R.green): Canvas {
+  c.rect(x + 3, y, 4, 1, R.steel[1]).rect(x + 3, y + 1, 4, 4, '#d5eef2');
+  c.poly([[x + 3, y + 4], [x + 6, y + 4], [x + 9, y + 10], [x + 9, y + 11], [x, y + 11], [x, y + 10]], '#d5eef2');
+  c.poly([[x + 2, y + 7], [x + 7, y + 7], [x + 9, y + 10], [x + 9, y + 11], [x, y + 11], [x, y + 10]], liquid);
+  return c.line(x + 3, y + 1, x + 3, y + 4, '#ffffff').dots('#ffffff', [x + 4, y + 8], [x + 6, y + 10]);
+}
+
+/** A round-bottomed bowl, w wide, its rim at y. */
+export function bowl(c: Canvas, x: number, y: number, w: number, ramp: Ramp = R.blue): Canvas {
+  const r = w / 2;
+  c.stamp(icon().ell(x + r - 0.5, y, r - 0.5, r * 0.75, ramp).clip((_, py) => py >= y));
+  return c.rect(x, y, w, 1, ramp[0]);
+}
+
+export function crate(c: Canvas, x: number, y: number, w: number, h: number, ramp: Ramp = R.wood): Canvas {
+  c.rect(x, y, w, h, ramp[1]);
+  for (let j = 2; j < h; j += 3) c.rect(x, y + j, w, 1, ramp[3]);
+  return c.rect(x, y, 2, h, ramp[2]).rect(x + w - 2, y, 2, h, ramp[2]).rect(x, y, w, 1, ramp[0]);
+}
+
+/** An open book. */
+export function book(c: Canvas, x: number, y: number, cover: Ramp = R.red): Canvas {
+  c.rect(x, y + 1, 18, 12, cover[2]).rect(x + 1, y, 8, 12, '#fff8e2').rect(x + 9, y, 8, 12, '#f0ebe3').rect(x + 8, y, 2, 12, '#d3cabf');
+  for (let j = 2; j < 11; j += 2) c.rect(x + 2, y + j, 5, 1, '#a89c90').rect(x + 11, y + j, 5, 1, '#a89c90');
+  return c;
+}
+
+/** A flag on a pole; the pole's foot is at x, y. */
+export function flag(c: Canvas, x: number, y: number, h: number, ramp: Ramp = R.red, w = 8): Canvas {
+  c.rect(x, y - h, 1, h, '#8f9eab').set(x, y - h - 1, '#fbce3c');
+  for (let i = 0; i < w; i++) c.rect(x + 1 + i, y - h + (i % 6 > 2 ? 1 : 0), 1, 5, ramp[i % 6 > 2 ? 2 : 1]);
+  return c;
+}
+
+/** Eyes and a mouth. Moods: happy, sad, sleep, wow, cool, angry. */
+export function face(c: Canvas, x: number, y: number, mood = 'happy', col = INK): Canvas {
+  const art: Record<string, string> = {
+    happy: `k...k\nk...k\n.....\nk...k\n.kkk.`,
+    sad: `k...k\nk...k\n.....\n.kkk.\nk...k`,
+    sleep: `.....\nkk.kk\n.....\n..k..\n.....`,
+    wow: `k...k\nk...k\n..k..\n.k.k.\n..k..`,
+    cool: `kkkkk\nkk.kk\n.....\n....k\n.kkk.`,
+    angry: `k...k\n.k.k.\n.....\n.kkk.\nk...k`,
+  };
+  return c.art(x - 2, y - 2, art[mood], { k: col });
+}
+
+/** A potato character with arms and legs; the body's centre is x, y. */
+export function spudman(c: Canvas, x: number, y: number, r = 6, mood = 'happy', ramp: Ramp = R.potato): Canvas {
+  const foot = Math.round(y + r * 1.15 + 2);
+  c.line(x - 2, y + r, x - 2, foot, R.brown[2]).line(x + 2, y + r, x + 2, foot, R.brown[2]);
+  c.rect(x - 4, foot, 3, 1, R.brown[3]).rect(x + 2, foot, 3, 1, R.brown[3]);
+  c.line(x - r, y + 1, x - r - 2, y + 4, R.brown[2]).line(x + r, y + 1, x + r + 2, y + 4, R.brown[2]);
+  spud(c, x, y, r * 0.85, r * 1.15, ramp);
+  return face(c, Math.round(x), Math.round(y - 1), mood);
+}
+
+/** A glowing oval doorway. */
+export function portal(c: Canvas, x: number, y: number, rx: number, ry: number, ramp: Ramp = R.purple): Canvas {
+  c.ell(x, y, rx, ry, ramp[1]).ell(x, y, rx - 1, ry - 1, ramp[0]).ell(x, y, rx - 2, ry - 2, ramp[2]).ell(x, y, rx - 3.2, ry - 3.2, ramp[3]);
+  return c.dots('#ffffff', [x - rx * 0.6, y - ry * 0.6], [x + rx * 0.5, y + ry * 0.7]);
+}
+
+/** An hourglass, 12 wide and 20 tall; `sand` from 0 to 4 is how much is still on top. */
+export function hourglass(c: Canvas, x: number, y: number, sand = 2, frame: Ramp = R.wood, grain: Ramp = R.gold): Canvas {
+  c.poly([[x + 1, y + 2], [x + 10, y + 2], [x + 10, y + 5], [x + 6, y + 9.5], [x + 10, y + 14], [x + 10, y + 17], [x + 1, y + 17], [x + 1, y + 14], [x + 5, y + 9.5], [x + 1, y + 5]], '#d5eef2');
+  for (let k = 0; k < sand; k++) c.rect(x + 5 - k, y + 8 - k, 2 + k * 2, 1, grain[1]);
+  for (let k = 0; k < 5 - sand; k++) c.rect(x + 2 + k, y + 17 - k, 8 - k * 2, 1, grain[k ? 1 : 2]);
+  c.rect(x + 5, y + 9, 2, 6, grain[1]);
+  return c.rect(x, y, 12, 2, frame).rect(x, y + 18, 12, 2, frame).line(x + 2, y + 3, x + 2, y + 5, '#ffffff');
+}
+
+/** A two-armed spiral galaxy. */
+export function spiral(c: Canvas, x: number, y: number, r: number, ramp: Ramp = R.purple, squash = 0.85, turn = 0): Canvas {
+  for (let arm = 0; arm < 2; arm++) {
+    for (let k = 0; k <= 60; k++) {
+      const a = turn + arm * Math.PI + k * 0.075;
+      const d = r * (0.22 + k * 0.0125);
+      const size = (r / 11.7) * (2 - k * 0.025);
+      c.ell(x + Math.cos(a) * d, y + Math.sin(a) * d * squash, size, size, ramp[k < 18 ? 0 : k < 38 ? 1 : 2]);
+    }
+  }
+  return c.ell(x, y, r * 0.28, r * 0.28 * squash, '#fff3a3');
+}
+
+const DIGITS: Record<string, string> = {
+  '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001',
+  '5': '111100111001111', '6': '111100111101111', '7': '111001001010010', '8': '111101111101111', '9': '111101111001111',
+  K: '101101110101101', M: '101111111101101', B: '110101110101110', T: '111010010010010', Q: '111101101111001', S: '111100111001111',
+  X: '101101010101101', V: '101101101101010', I: '111010010010111', '+': '000010111010000', '%': '101001010100101', '?': '111001011000010', '!': '010010010000010', Z: '111001010100111', A: '010101111101101', '/': '001001010100100', E: '111100111100111', '=': '000111000111000',
+};
+/** Tiny text: 3x5 letters. */
+export function text(c: Canvas, x: number, y: number, s: string, col = INK): Canvas {
+  [...s].forEach((ch, i) => {
+    [...DIGITS[ch]].forEach((on, k) => {
+      if (on === '1') c.set(x + i * 4 + (k % 3), y + Math.floor(k / 3), col);
+    });
+  });
+  return c;
+}
+
+/** A curl of potato peel, about 8x8. */
+export function curl(c: Canvas, x: number, y: number, ramp: Ramp = R.potato): Canvas {
+  return c.art(x, y, `.aabb...\naab.bb..\nab...b..\n.bb..bc.\n..bbbbcc\n......bc\n...bbbc.\n..cc....`, { a: ramp[0], b: ramp[1], c: ramp[2] });
+}
+
+/** A signboard on a post. */
+export function sign(c: Canvas, x: number, y: number, w: number, h: number, ramp: Ramp = R.wood): Canvas {
+  return c.rect(x + w / 2 - 1, y + h, 2, 23 - y - h, ramp[3]).rect(x, y, w, h, ramp);
+}
+
+/** A little house; its roof starts at y. */
+export function house(c: Canvas, x: number, y: number, w: number, h: number, wall: Ramp = R.cream, roof: Ramp = R.red): Canvas {
+  const top = Math.ceil(w / 2);
+  c.rect(x, y + top, w, h - top, wall);
+  for (let k = 0; k < top; k++) c.rect(x + top - 1 - k, y + k, w - 2 * (top - 1 - k), 1, k === top - 1 ? roof[2] : roof[1]);
+  return c.rect(x + Math.floor(w / 2) - 1, y + h - 4, 2, 4, R.brown[2]);
+}
+
+/** Grass with blades along the top, from y down to the bottom. */
+export function grass(c: Canvas, y: number, ramp: Ramp = R.green): Canvas {
+  c.rect(0, y, 24, 24 - y, ramp[1]).rect(0, 23, 24, 1, ramp[3]);
+  for (let x = 1; x < 24; x += 3) c.set(x, y - 1, ramp[0]).set(x + 1, y + 1, ramp[2]);
+  return c.dots(null, [0, 23], [23, 23]);
+}
+
+/** A big arrow pointing up. */
+export function arrowUp(c: Canvas, x: number, y: number, h: number, ramp: Ramp = R.green): Canvas {
+  for (let k = 0; k < 4; k++) c.rect(x - k, y + k, 2 + k * 2, 1, ramp[k ? 1 : 0]);
+  return c.rect(x - 1, y + 4, 4, h - 4, ramp[1]).rect(x + 2, y + 4, 1, h - 4, ramp[2]);
+}

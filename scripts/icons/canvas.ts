@@ -7,7 +7,7 @@ import { LETTERS, type Ramp } from './palette.ts';
 export const SIZE = 24;
 export const SCALE = 8; // each drawn pixel becomes 8x8 in the file: 192x192
 
-export type Paint = string | Ramp;
+export type Paint = string | Ramp | null; // null erases
 type Point = [number, number];
 
 export class Canvas {
@@ -34,8 +34,8 @@ export class Canvas {
   rect(x: number, y: number, w: number, h: number, paint: Paint): this {
     for (let j = 0; j < h; j++) {
       for (let i = 0; i < w; i++) {
-        let col = paint as string;
-        if (typeof paint !== 'string') {
+        let col = paint as string | null;
+        if (Array.isArray(paint)) {
           if ((i === w - 1 && w > 2) || (j === h - 1 && h > 2)) col = paint[2];
           else if (i === 0 || j === 0) col = paint[0];
           else col = paint[1];
@@ -53,7 +53,7 @@ export class Canvas {
         const nx = (x - cx) / (rx + 0.25);
         const ny = (y - cy) / (ry + 0.25);
         if (nx * nx + ny * ny > 1) continue;
-        this.set(x, y, typeof paint === 'string' ? paint : ball(nx, ny, paint));
+        this.set(x, y, Array.isArray(paint) ? ball(nx, ny, paint) : paint);
       }
     }
     return this;
@@ -86,7 +86,7 @@ export class Canvas {
         if (!inside(x, y, pts)) continue;
         const nx = ((x - x0) / Math.max(1, x1 - x0)) * 2 - 1;
         const ny = ((y - y0) / Math.max(1, y1 - y0)) * 2 - 1;
-        this.set(x, y, typeof paint === 'string' ? paint : shade(nx * 0.8, ny * 0.8, paint));
+        this.set(x, y, Array.isArray(paint) ? shade(nx * 0.8, ny * 0.8, paint) : paint);
       }
     }
     return this;
