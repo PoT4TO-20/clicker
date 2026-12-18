@@ -256,11 +256,11 @@ describe('ascension', () => {
   it('Heavenly Harvest, Blessed Finger and Bulk Blessing do what they say', () => {
     const s = newState(0);
     s.buildings.minesweeper = 100; // 100 per second
-    s.shop.harvest = 2; // +10%
+    s.shop.harvest = 20; // +10%
     expect(cps(s)).toBeCloseTo(110);
     expect(clickPower(s)).toBeCloseTo(1.1);
     s.shop.harvest = 0;
-    s.shop.finger = 3; // +30%
+    s.shop.finger = 30; // +30%
     expect(cps(s)).toBeCloseTo(100);
     expect(clickPower(s)).toBeCloseTo(1.3);
     s.upgrades.push('tapper7'); // each click also gives 1% of per second

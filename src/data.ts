@@ -365,8 +365,8 @@ for (const [id, name, stat, value, boosts, cost, desc] of SHAVE_UPGRADES) {
 
 export const SHOP_ITEMS: ShopItem[] = [
   { id: 'night-watch', name: 'Night Watch', desc: '+30 minutes of offline time', base_cost: 1, growth: 1.4, effect: 'offline', value: 30 },
-  { id: 'harvest', name: 'Heavenly Harvest', desc: '+5% to all production', base_cost: 4, growth: 1.6, effect: 'all', value: 0.05 },
-  { id: 'finger', name: 'Blessed Finger', desc: '+10% potatoes per click', base_cost: 2, growth: 1.4, effect: 'click', value: 0.1 },
+  { id: 'harvest', name: 'Heavenly Harvest', desc: '+0.5% to all production', base_cost: 4, growth: 1.6, effect: 'all', value: 0.005 },
+  { id: 'finger', name: 'Blessed Finger', desc: '+1% potatoes per click', base_cost: 2, growth: 1.4, effect: 'click', value: 0.01 },
   { id: 'bulk', name: 'Bulk Blessing', desc: 'Buildings cost 2% less', base_cost: 3, growth: 1.8, max: 20, effect: 'cheaper', value: 0.02 },
 ];
 

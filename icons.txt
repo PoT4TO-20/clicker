@@ -64,8 +64,8 @@ ASCENSION SHOP
 
   Ascension shop (4)
   [x] Night Watch                      icons/shop/night-watch.png                  +30 minutes of offline time
-  [x] Heavenly Harvest                 icons/shop/harvest.png                      +5% to all production
-  [x] Blessed Finger                   icons/shop/finger.png                       +10% potatoes per click
+  [x] Heavenly Harvest                 icons/shop/harvest.png                      +0.5% to all production
+  [x] Blessed Finger                   icons/shop/finger.png                       +1% potatoes per click
   [x] Bulk Blessing                    icons/shop/bulk.png                         Buildings cost 2% less
 
 
