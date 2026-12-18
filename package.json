@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "icons": "node --experimental-strip-types --no-warnings scripts/icon-list.ts",
-    "sim": "vite-node scripts/simulate.ts"
+    "sim": "vite-node scripts/simulate.ts",
+    "icons:draw": "node --experimental-strip-types --no-warnings scripts/draw-icons.ts"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

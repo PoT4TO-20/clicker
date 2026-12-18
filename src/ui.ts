@@ -33,12 +33,19 @@ import {
   shaveStages,
   shopLooks,
 } from './game';
+import { ICONS } from './icon-list';
 import type { State } from './state';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string, root: ParentNode = document): T =>
   root.querySelector<T>(selector)!;
 
-const iconOf = (item: { icon: string | null; name: string }) => item.icon ?? item.name[0];
+type IconFolder = 'buildings' | 'upgrades' | 'achievements';
+
+/** The item's picture as HTML, or its first letter while it has none. */
+const iconOf = (folder: IconFolder, item: { id: string; name: string }) =>
+  ICONS.has(`${folder}/${item.id}`)
+    ? `<img src="icons/${folder}/${item.id}.png" alt="" loading="lazy" draggable="false">`
+    : item.name[0];
 
 const priceText = (u: Upgrade) => (u.currency === 'ascended' ? `✨ ${u.cost}` : `🥔 ${fmtNum(u.cost)}`);
 
@@ -99,6 +106,7 @@ export function createUi(state: () => State, actions: Actions) {
     const button = document.createElement('button');
     button.className = 'building';
     button.innerHTML = `
+      <span class="b-icon">${iconOf('buildings', b)}</span>
       <span class="b-name">${b.name}</span>
       <span class="b-owned"></span>
       <span class="b-cost"></span>
@@ -120,7 +128,7 @@ export function createUi(state: () => State, actions: Actions) {
     const button = document.createElement('button');
     button.className = 'upgrade';
     button.innerHTML = `
-      <span class="u-icon">${iconOf(u)}</span>
+      <span class="u-icon">${iconOf('upgrades', u)}</span>
       <span class="u-info">
         <span class="u-name">${u.name}</span>
         <span class="u-desc">${u.desc}</span>
@@ -139,7 +147,7 @@ export function createUi(state: () => State, actions: Actions) {
     const tile = document.createElement('div');
     tile.className = 'owned-up';
     tile.innerHTML = `
-      <span class="a-icon">${iconOf(u)}</span>
+      <span class="a-icon">${iconOf('upgrades', u)}</span>
       <span class="a-info">
         <span class="a-name">${u.name}</span>
         <span class="a-desc">${u.desc}</span>
@@ -240,7 +248,7 @@ export function createUi(state: () => State, actions: Actions) {
       shownUnlocked[a.id] = unlocked;
       const tile = achievementTiles[a.id];
       tile.className = unlocked ? 'achievement' : 'achievement locked';
-      setText($('.a-icon', tile), unlocked ? iconOf(a) : '?');
+      $('.a-icon', tile).innerHTML = unlocked ? iconOf('achievements', a) : '?';
       setText($('.a-name', tile), unlocked ? a.name : '???');
       setText($('.a-desc', tile), unlocked ? a.desc : '???');
     }
@@ -286,7 +294,7 @@ export function createUi(state: () => State, actions: Actions) {
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.innerHTML = `
-      <span class="t-icon">${iconOf(a)}</span>
+      <span class="t-icon">${iconOf('achievements', a)}</span>
       <span class="t-text">
         <span class="t-title">Achievement unlocked</span>
         <span class="t-name">${a.name}</span>

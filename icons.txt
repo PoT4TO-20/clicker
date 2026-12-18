@@ -1,26 +1,26 @@
 Potato Clicker: icons to draw
-7 of 417 done. [x] = the file exists in public/.
+29 of 417 done. [x] = the file exists in public/.
 Made by `npm run icons` from src/data.ts. Run it again after adding pictures or content.
 Pictures are 192x192 PNG, like the potato. Save each one at the path shown, under public/.
 
 Done per section:
-  Buildings                          0 / 10
-  Upgrades: Clicks                   0 / 17
-  Upgrades: Peeler                   0 / 12
-  Upgrades: Potato Patch             0 / 12
-  Upgrades: Spud Farm                0 / 12
-  Upgrades: Fry Factory              0 / 12
+  Buildings                          10 / 10
+  Upgrades: Clicks                   1 / 17
+  Upgrades: Peeler                   1 / 12
+  Upgrades: Potato Patch             1 / 12
+  Upgrades: Spud Farm                1 / 12
+  Upgrades: Fry Factory              1 / 12
   Upgrades: Potato Planet            0 / 12
-  Upgrades: Potato Lab               0 / 12
+  Upgrades: Potato Lab               1 / 12
   Upgrades: Spud Rocket              0 / 12
   Upgrades: Potato Galaxy            0 / 12
   Upgrades: Tater Time Machine       0 / 12
   Upgrades: Mash Multiverse          0 / 12
-  Upgrades: Synergies                0 / 18
-  Upgrades: Global                   0 / 20
-  Upgrades: Shaving                  0 / 15
-  Upgrades: Ascension shop           0 / 10
-  Achievements: Clicks               0 / 22
+  Upgrades: Synergies                1 / 18
+  Upgrades: Global                   1 / 20
+  Upgrades: Shaving                  1 / 15
+  Upgrades: Ascension shop           1 / 10
+  Achievements: Clicks               1 / 22
   Achievements: Peeler               0 / 10
   Achievements: Potato Patch         0 / 10
   Achievements: Spud Farm            0 / 10
@@ -33,7 +33,7 @@ Done per section:
   Achievements: Mash Multiverse      0 / 10
   Achievements: Potatoes earned      0 / 20
   Achievements: Per second           0 / 15
-  Achievements: In the bank          0 / 7
+  Achievements: In the bank          1 / 7
   Achievements: Upgrades             0 / 10
   Achievements: Shaving              0 / 10
   Achievements: Ascension            0 / 16
@@ -44,23 +44,23 @@ SHOP BUILDINGS
 ==============
 
   Buildings (10)
-  [ ] Peeler                           icons/buildings/click.png
-  [ ] Potato Patch                     icons/buildings/minesweeper.png
-  [ ] Spud Farm                        icons/buildings/tetris.png
-  [ ] Fry Factory                      icons/buildings/faceit.png
-  [ ] Potato Planet                    icons/buildings/basket.png
-  [ ] Potato Lab                       icons/buildings/lab.png
-  [ ] Spud Rocket                      icons/buildings/rocket.png
-  [ ] Potato Galaxy                    icons/buildings/galaxy.png
-  [ ] Tater Time Machine               icons/buildings/timemachine.png
-  [ ] Mash Multiverse                  icons/buildings/multiverse.png
+  [x] Peeler                           icons/buildings/click.png
+  [x] Potato Patch                     icons/buildings/minesweeper.png
+  [x] Spud Farm                        icons/buildings/tetris.png
+  [x] Fry Factory                      icons/buildings/faceit.png
+  [x] Potato Planet                    icons/buildings/basket.png
+  [x] Potato Lab                       icons/buildings/lab.png
+  [x] Spud Rocket                      icons/buildings/rocket.png
+  [x] Potato Galaxy                    icons/buildings/galaxy.png
+  [x] Tater Time Machine               icons/buildings/timemachine.png
+  [x] Mash Multiverse                  icons/buildings/multiverse.png
 
 
 UPGRADES
 ========
 
   Clicks (17)
-  [ ] Tapper                           icons/upgrades/tapper1.png                  ×2 potatoes per click
+  [x] Tapper                           icons/upgrades/tapper1.png                  ×2 potatoes per click
   [ ] Fast Tapper                      icons/upgrades/tapper2.png                  ×2 potatoes per click
   [ ] Turbo Peelers                    icons/upgrades/cursorers.png                +1% potatoes per click for every Peeler you own
   [ ] Really Fast Tapper               icons/upgrades/tapper3.png                  ×2 potatoes per click
@@ -79,7 +79,7 @@ UPGRADES
   [ ] The Golden Finger                icons/upgrades/tapper12.png                 Every click also gives 1% of your potatoes per second
 
   Peeler (12)
-  [ ] Sharp Peeler                     icons/upgrades/cursorer1.png                ×2 potatoes per second from Peelers
+  [x] Sharp Peeler                     icons/upgrades/cursorer1.png                ×2 potatoes per second from Peelers
   [ ] Matvey's Peeler                  icons/upgrades/cursorer2.png                ×2 potatoes per second from Peelers
   [ ] Anton's Peeler                   icons/upgrades/cursorer3.png                ×2 potatoes per second from Peelers
   [ ] Maxim's Peeler                   icons/upgrades/cursorer4.png                ×2 potatoes per second from Peelers
@@ -94,7 +94,7 @@ UPGRADES
 
   Potato Patch (12)
   [ ] Rich Soil                        icons/upgrades/mine1.png                    ×2 potatoes per second from Potato Patches
-  [ ] Watering Can                     icons/upgrades/mine2.png                    ×2 potatoes per second from Potato Patches
+  [x] Watering Can                     icons/upgrades/mine2.png                    ×2 potatoes per second from Potato Patches
   [ ] Compost                          icons/upgrades/mine3.png                    ×2 potatoes per second from Potato Patches
   [ ] Sprinklers                       icons/upgrades/mine4.png                    ×2 potatoes per second from Potato Patches
   [ ] Greenhouse                       icons/upgrades/mine5.png                    ×2 potatoes per second from Potato Patches
@@ -107,7 +107,7 @@ UPGRADES
   [ ] Eternal Garden                   icons/upgrades/minesweeper12.png            ×2 potatoes per second from Potato Patches
 
   Spud Farm (12)
-  [ ] Tractor                          icons/upgrades/tetris1.png                  ×2 potatoes per second from Spud Farms
+  [x] Tractor                          icons/upgrades/tetris1.png                  ×2 potatoes per second from Spud Farms
   [ ] Bigger Fields                    icons/upgrades/tetris2.png                  ×2 potatoes per second from Spud Farms
   [ ] Crop Rotation                    icons/upgrades/tetris3.png                  ×2 potatoes per second from Spud Farms
   [ ] Irrigation                       icons/upgrades/tetris4.png                  ×2 potatoes per second from Spud Farms
@@ -124,7 +124,7 @@ UPGRADES
   [ ] Hotter Oil                       icons/upgrades/faceit1.png                  ×2 potatoes per second from Fry Factories
   [ ] Crinkle Cutter                   icons/upgrades/faceit2.png                  ×2 potatoes per second from Fry Factories
   [ ] Conveyor Belts                   icons/upgrades/faceit3.png                  ×2 potatoes per second from Fry Factories
-  [ ] Sea Salt                         icons/upgrades/faceit4.png                  ×2 potatoes per second from Fry Factories
+  [x] Sea Salt                         icons/upgrades/faceit4.png                  ×2 potatoes per second from Fry Factories
   [ ] Double Fry                       icons/upgrades/faceit5.png                  ×2 potatoes per second from Fry Factories
   [ ] Curly Fries Line                 icons/upgrades/faceit6.png                  ×2 potatoes per second from Fry Factories
   [ ] Waffle Fries                     icons/upgrades/faceit7.png                  ×2 potatoes per second from Fry Factories
@@ -149,7 +149,7 @@ UPGRADES
   [ ] Planet of Plenty                 icons/upgrades/basket12.png                 ×2 potatoes per second from Potato Planets
 
   Potato Lab (12)
-  [ ] Microscope                       icons/upgrades/lab1.png                     ×2 potatoes per second from Potato Labs
+  [x] Microscope                       icons/upgrades/lab1.png                     ×2 potatoes per second from Potato Labs
   [ ] Petri Dishes                     icons/upgrades/lab2.png                     ×2 potatoes per second from Potato Labs
   [ ] Gene Splicer                     icons/upgrades/lab3.png                     ×2 potatoes per second from Potato Labs
   [ ] Lab Coats                        icons/upgrades/lab4.png                     ×2 potatoes per second from Potato Labs
@@ -219,7 +219,7 @@ UPGRADES
   [ ] The One True Potato              icons/upgrades/multiverse12.png             ×2 potatoes per second from Mash Multiverses
 
   Synergies (18)
-  [ ] Peeled Seed Potatoes             icons/upgrades/syn-click-minesweeper-1.png  Potato Patches +1% for every Peeler you own. Needs 25 of each.
+  [x] Peeled Seed Potatoes             icons/upgrades/syn-click-minesweeper-1.png  Potato Patches +1% for every Peeler you own. Needs 25 of each.
   [ ] Patch Expansion                  icons/upgrades/syn-minesweeper-tetris-1.png Spud Farms +1% for every Potato Patch you own. Needs 25 of each.
   [ ] Peel Compost                     icons/upgrades/syn-click-minesweeper-2.png  Potato Patches +2% for every Peeler you own. Needs 50 of each.
   [ ] Farm-to-Fryer                    icons/upgrades/syn-tetris-faceit-1.png      Fry Factories +1% for every Spud Farm you own. Needs 25 of each.
@@ -239,7 +239,7 @@ UPGRADES
   [ ] Paradox Portals                  icons/upgrades/syn-timemachine-multiverse-2.pngMash Multiverses +2% for every Tater Time Machine you own. Needs 50 of each.
 
   Global (20)
-  [ ] Potato Sack                      icons/upgrades/global1.png                  +2% to all potato production
+  [x] Potato Sack                      icons/upgrades/global1.png                  +2% to all potato production
   [ ] Root Cellar                      icons/upgrades/global2.png                  +2% to all potato production
   [ ] Farmers' Market                  icons/upgrades/global3.png                  +2% to all potato production
   [ ] Potato Festival                  icons/upgrades/global4.png                  +2% to all potato production
@@ -263,7 +263,7 @@ UPGRADES
   Shaving (15)
   [ ] Slow Peel                        icons/upgrades/shave-time1.png              Boost lasts 15 seconds longer
   [ ] Quick Regrowth                   icons/upgrades/shave-cool1.png              Skin grows back 1 minute sooner
-  [ ] Golden Peel                      icons/upgrades/shave-mult1.png              Boost multiplier +0.5
+  [x] Golden Peel                      icons/upgrades/shave-mult1.png              Boost multiplier +0.5
   [ ] Sharp Knife                      icons/upgrades/shave-stage1.png             One shave fewer to start a boost
   [ ] Lingering Glow                   icons/upgrades/shave-time2.png              Boost lasts 15 seconds longer
   [ ] Fast Skin                        icons/upgrades/shave-cool2.png              Skin grows back 1 minute sooner
@@ -278,7 +278,7 @@ UPGRADES
   [ ] Blinding Tater                   icons/upgrades/shave-mult4.png              Boost multiplier +0.5
 
   Ascension shop (10)
-  [ ] Night Watch                      icons/upgrades/offline1.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
+  [x] Night Watch                      icons/upgrades/offline1.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
   [ ] Sleepy Spuds                     icons/upgrades/offline2.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
   [ ] Dream Harvest                    icons/upgrades/offline3.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
   [ ] Midnight Shift                   icons/upgrades/offline4.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
@@ -294,7 +294,7 @@ ACHIEVEMENTS
 ============
 
   Clicks (22)
-  [ ] First step on the potato field   icons/achievements/clicks1.png              Click the potato 1 time
+  [x] First step on the potato field   icons/achievements/clicks1.png              Click the potato 1 time
   [ ] Getting a hang of it             icons/achievements/clicks2.png              Click the potato 100 times
   [ ] Click Cadet                      icons/achievements/clicks3.png              Click the potato 500 times
   [ ] Thousand Taps                    icons/achievements/clicks4.png              Click the potato 1,000 times
@@ -477,7 +477,7 @@ ACHIEVEMENTS
   [ ] The Big Mash                     icons/achievements/cps15.png                Make 100 trillion potatoes per second
 
   In the bank (7)
-  [ ] Savings Sack                     icons/achievements/held1.png                Have 1,000 potatoes in the bank at once
+  [x] Savings Sack                     icons/achievements/held1.png                Have 1,000 potatoes in the bank at once
   [ ] Potato Piggy Bank                icons/achievements/held2.png                Have 1 million potatoes in the bank at once
   [ ] Spud Vault                       icons/achievements/held3.png                Have 1 billion potatoes in the bank at once
   [ ] Fort Spud                        icons/achievements/held4.png                Have 1 trillion potatoes in the bank at once

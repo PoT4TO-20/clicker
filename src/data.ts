@@ -49,7 +49,6 @@ export interface Upgrade {
   id: string;
   name: string;
   desc: string;
-  icon: string | null;
   cost: number;
   currency: 'potatoes' | 'ascended';
   unlock: Requirement;
@@ -60,7 +59,6 @@ export interface Achievement {
   id: string;
   name: string;
   desc: string;
-  icon: string | null;
   kind: Stat;
   target: string | null;
   amount: number;
@@ -153,8 +151,8 @@ export function achievementSection(a: Achievement): string {
 
 export const UPGRADES: Upgrade[] = [];
 
-const potatoUpgrade = (u: Omit<Upgrade, 'icon' | 'currency'>) =>
-  UPGRADES.push({ icon: null, currency: 'potatoes', ...u });
+const potatoUpgrade = (u: Omit<Upgrade, 'currency'>) =>
+  UPGRADES.push({ currency: 'potatoes', ...u });
 
 // Clicks: tiers 1–6 ×2 per click; tiers 7–12 add 1% of your potatoes per second to every click,
 // so clicking keeps up with the buildings late in the game.
@@ -363,7 +361,6 @@ OFFLINE_NAMES.forEach((name, i) => {
     id: `offline${i + 1}`,
     name,
     desc: 'Offline potatoes count for 30 more minutes. Kept when you ascend.',
-    icon: null,
     cost: FIB[i],
     currency: 'ascended',
     unlock: { stat: 'ascensions', amount: 1 },
@@ -376,7 +373,7 @@ OFFLINE_NAMES.forEach((name, i) => {
 export const ACHIEVEMENTS: Achievement[] = [];
 
 const achievement = (id: string, name: string, desc: string, kind: Stat, amount: number, target: string | null = null) =>
-  ACHIEVEMENTS.push({ id, name, desc, icon: null, kind, target, amount });
+  ACHIEVEMENTS.push({ id, name, desc, kind, target, amount });
 
 const big = (n: number) => (n < 1e6 ? n.toLocaleString('en-US') : formatBig(n));
 function formatBig(n: number): string {

@@ -28,7 +28,7 @@
     }
     .game {
       display: grid;
-      grid-template-columns: 1fr 360px;
+      grid-template-columns: 1fr 400px;
       gap: 24px;
       max-width: 960px;
       margin: 0 auto;
@@ -449,14 +449,21 @@
     .upgrade[hidden] { display: none; }
 
     .u-icon { font-size: 24px; font-weight: 600; line-height: 1; }
+    /* Pictures are drawn on a 24x24 grid. These sizes, times the 1.5 zoom below, are
+       2x and 3x that grid, so every drawn pixel comes out the same size and sharp. */
+    .a-icon img,
+    .t-icon img,
     .u-icon img,
-    .a-icon img {
-      width: 36px;
-      height: 36px;
-      object-fit: contain;
+    .b-icon img {
+      display: block;
+      width: 32px;
+      height: 32px;
       image-rendering: pixelated;
       user-select: none;
     }
+    .u-icon img,
+    .b-icon img { width: 48px; height: 48px; }
+    .u-icon img { margin: 0 auto; }
 
     /* Hover cards */
     .u-info,
@@ -539,7 +546,6 @@
       animation: toast-in 0.3s ease-out, toast-out 0.4s ease-in 3.6s forwards;
     }
     .t-icon { font-size: 28px; line-height: 1; }
-    .t-icon img { width: 36px; height: 36px; image-rendering: pixelated; }
     .t-text { display: flex; flex-direction: column; }
     .t-title { font-size: 12px; color: var(--accent-dark); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
     .t-name  { font-size: 16px; font-weight: 600; }
@@ -559,11 +565,12 @@
 
     .building {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 48px 1fr auto;
       grid-template-areas:
-        "name  owned"
-        "cost  rate";
-      gap: 2px 8px;
+        "icon  name  owned"
+        "icon  cost  rate";
+      align-items: center;
+      gap: 2px 10px;
       width: 100%;
       padding: 10px 14px;
       font-family: inherit;
@@ -582,7 +589,9 @@
     /* Not unlocked yet: a dark teaser with only the price showing */
     .building.mystery { color: var(--muted); background: #f3e9dd; }
     .building.mystery .b-name { letter-spacing: 0.1em; }
+    .building.mystery .b-icon img { filter: brightness(0); opacity: 0.6; }
 
+    .b-icon  { grid-area: icon;  font-size: 28px; font-weight: 600; line-height: 1; text-align: center; }
     .b-name  { grid-area: name;  font-size: 18px; font-weight: 600; }
     .b-owned { grid-area: owned; font-size: 22px; font-weight: 600; color: var(--accent-dark); }
     .b-cost  { grid-area: cost;  font-size: 14px; }
