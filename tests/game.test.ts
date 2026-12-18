@@ -216,10 +216,12 @@ describe('the skin growing back', () => {
       const s = boosted(r);
       expect(s).toMatchObject({ boosts: 1, shave_stage: 0, boost_until: MINUTE, shave_ready_at: (11 + 10 * r) * MINUTE });
       expect(regrowth(s, MINUTE - 1)).toBeNull(); // the boost
-      expect(regrowth(s, MINUTE)).toEqual({ state: 'no', left: 10 * MINUTE });
-      expect(regrowth(s, 11 * MINUTE - 1)).toEqual({ state: 'no', left: 1 });
-      expect(regrowth(s, 11 * MINUTE)).toEqual({ state: 'maybe', left: 10 * MINUTE });
-      expect(regrowth(s, 21 * MINUTE - 1)).toEqual({ state: 'maybe', left: 1 });
+      expect(regrowth(s, MINUTE)).toEqual({ state: 'no', left: 1 });
+      expect(regrowth(s, 3.5 * MINUTE)).toEqual({ state: 'no', left: 0.75 });
+      expect(regrowth(s, 11 * MINUTE - 1)!.state).toBe('no');
+      expect(regrowth(s, 11 * MINUTE)).toEqual({ state: 'maybe', left: 1 });
+      expect(regrowth(s, 16 * MINUTE)).toEqual({ state: 'maybe', left: 0.5 });
+      expect(regrowth(s, 21 * MINUTE - 1)!.state).toBe('maybe');
       expect(regrowth(s, 21 * MINUTE)).toEqual({ state: 'ready', left: 0 });
       expect(shaveReady(s, 11 * MINUTE - 1)).toBe(false); // red is never wrong
       expect(shaveReady(s, 21 * MINUTE)).toBe(true); // nor is ready
@@ -248,6 +250,8 @@ describe('the skin growing back', () => {
     expect(fromSave(JSON.stringify(s), 5)).toMatchObject({ regrow_from: s.regrow_from, regrow_by: s.regrow_by });
     const old = fromSave(JSON.stringify({ boosts: 2, shave_ready_at: 20 * MINUTE }), 0);
     expect(old).toMatchObject({ regrow_from: 15 * MINUTE, regrow_by: 25 * MINUTE });
+    expect(regrowth(old, 0)).toEqual({ state: 'no', left: 1 });
+    expect(regrowth(old, 10 * MINUTE)).toEqual({ state: 'no', left: 0.5 });
     expect(regrowth(fromSave(JSON.stringify({ boosts: 2, shave_ready_at: 5 }), 10), 10)).toEqual({ state: 'ready', left: 0 });
   });
 });

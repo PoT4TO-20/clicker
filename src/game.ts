@@ -241,17 +241,24 @@ export function startBoost(s: State, now: number, r1: number, r2: number): void 
   s.boost_until = now + boostDuration(s, r1);
   s.shave_stage = 0;
   s.shave_ready_at = s.boost_until + shaveCooldown(s, r2);
+  s.regrow_start = s.boost_until;
   s.regrow_from = s.boost_until + shaveCooldown(s, 0);
   s.regrow_by = s.boost_until + shaveCooldown(s, 1);
   s.boosts += 1;
 }
 
-/** What the player may know about the skin: 'no' (can't be back), 'maybe', 'ready'; null when there's nothing to say. */
+/**
+ * What the player may know about the skin: 'no' (can't be back), 'maybe', 'ready'; null when
+ * there's nothing to say. `left` is the share of that stretch still to go, 1 to 0.
+ */
 export function regrowth(s: State, now: number): { state: 'no' | 'maybe' | 'ready'; left: number } | null {
   // shaving stays a secret until the first boost, and once it's begun the pips tell
   if (!s.boosts || s.shave_stage > 0 || boostActive(s, now)) return null;
-  if (now < s.regrow_from) return { state: 'no', left: s.regrow_from - now };
-  if (now < s.regrow_by) return { state: 'maybe', left: s.regrow_by - now };
+  if (now < s.regrow_from) {
+    const length = s.regrow_start ? s.regrow_from - s.regrow_start : COOLDOWN_MIN; // an older save doesn't say
+    return { state: 'no', left: Math.min(1, (s.regrow_from - now) / length) };
+  }
+  if (now < s.regrow_by) return { state: 'maybe', left: (s.regrow_by - now) / (s.regrow_by - s.regrow_from) };
   return { state: 'ready', left: 0 };
 }
 

@@ -414,13 +414,30 @@
       color: var(--muted);
       border-radius: 14px;
     }
-    /* growing back, like Roshan's timer: red while it can't be back, yellow when it might be */
-    #shave-status.no { color: var(--danger-text); background: var(--danger-bg); }
-    #shave-status.maybe { color: var(--gold); background: var(--gold-bg); }
-    #shave-status.ready {
-      font-weight: 600;
-      color: var(--accent-text);
-      animation: shave-pulse 1.2s ease-in-out infinite;
+    /* The skin growing back, like Roshan's timer in Dota 2: a potato silhouette in a circle that
+       empties clockwise. Red: can't be back yet. Yellow: might be. Green: surely is. No text. */
+    #regrow {
+      --left: 100%;
+      position: relative;
+      width: 48px; /* as tall as the status line it stands in for */
+      height: 48px;
+      margin: 0 0 14px;
+      border: 3px solid var(--ring);
+      border-radius: 50%;
+      background: conic-gradient(var(--spent) calc(100% - var(--left)), var(--ring) 0);
+      box-shadow: 0 2px 6px var(--shadow);
+    }
+    #regrow.no { --ring: #d8392f; --spent: #5a1714; }
+    #regrow.maybe { --ring: #f2bd27; --spent: #6b4d08; }
+    #regrow.ready { --ring: #57b04a; --spent: #57b04a; animation: shave-pulse 1.2s ease-in-out infinite; }
+    #regrow[hidden] { display: none; }
+    #regrow img {
+      position: absolute;
+      inset: 5px;
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+      filter: brightness(0) drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)); /* still clear on the dark part */
     }
     #shave-status.boost {
       font-weight: 600;
@@ -720,7 +737,7 @@
       .toast { min-width: 0; max-width: calc(100vw - 32px); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #ascend-btn, #cookie.shave-ready img { animation: none; }
+      #ascend-btn, #cookie.shave-ready img, #regrow { animation: none; }
     }
   </style>
 </head>
@@ -878,8 +895,10 @@
     <section class="bakery">
       <h1 id="count">0 potatoes</h1>
       <p id="cps">potatoes per second: 0.0</p>
-      <!-- The game code sets the text, and the class: "boost", then "no" (skin can't be back), "maybe", "ready" (or none) -->
+      <!-- The game code sets the text, and the class "boost" (or no class) -->
       <p id="shave-status"></p>
+      <!-- Shown instead while the skin grows back: the game code sets the class ("no", "maybe", "ready") and --left -->
+      <div id="regrow" role="img" hidden><img src="icons/cookie0.png" alt="" draggable="false"></div>
       <button id="cookie" oncontextmenu="return false">
         <img src="icons/cookie0.png" alt="Potato" draggable="false">
       </button>
