@@ -22,6 +22,7 @@ import {
   shaveReady,
   shaveStages,
 } from './game';
+import { connectSite } from './site';
 import { load, save, wipeSave } from './state';
 import { createUi } from './ui';
 
@@ -30,6 +31,7 @@ let lastShave = 0;
 
 const ui = createUi(() => state, { buy, buyUpgrade, buyShopItem });
 const render = () => ui.render(Date.now(), lastShave);
+const site = connectSite(() => state);
 
 function buy(building: Building): void {
   const price = cost(state, building);
@@ -54,13 +56,15 @@ function tick(): void {
   addPotatoes(state, cps(state) * seconds * boostMult(state, now));
   for (const a of checkAchievements(state)) ui.showToast(a);
   render();
+  site.tick();
 }
 
-// ── Potato: click for potatoes, right-click to shave ────────
+// ── Potato: click for potatoes, right-click or hold to shave ─
 
 const potato = document.querySelector<HTMLButtonElement>('#cookie')!;
 
 potato.addEventListener('click', (event) => {
+  if (held && event.detail > 0) return; // the end of a long press (detail 0: the keyboard)
   const gained = clickPower(state) * boostMult(state, Date.now());
   addPotatoes(state, gained);
   state.clicks += 1;
@@ -71,7 +75,43 @@ potato.addEventListener('click', (event) => {
 
 potato.addEventListener('contextmenu', (event) => {
   event.preventDefault();
+  if (touching) holdShave(event.clientX, event.clientY);
+  else shave(event.clientX, event.clientY);
+});
 
+// Touch screens: hold the potato to shave it. Android also sends a contextmenu for
+// a long press and iPhones don't, so whichever comes first counts, once per press.
+const HOLD_MS = 500;
+let touching = false;
+let held = false; // this press already shaved
+let holdTimer = 0;
+let holdFrom = { x: 0, y: 0 };
+
+function holdShave(x: number, y: number): void {
+  clearTimeout(holdTimer);
+  if (held) return;
+  held = true;
+  shave(x, y);
+}
+function endHold(): void {
+  clearTimeout(holdTimer);
+  touching = false;
+}
+potato.addEventListener('pointerdown', (event) => {
+  clearTimeout(holdTimer);
+  held = false;
+  touching = event.pointerType === 'touch';
+  if (!touching) return;
+  const { clientX: x, clientY: y } = event;
+  holdFrom = { x, y };
+  holdTimer = window.setTimeout(() => holdShave(x, y), HOLD_MS);
+});
+potato.addEventListener('pointermove', (event) => {
+  if (touching && Math.hypot(event.clientX - holdFrom.x, event.clientY - holdFrom.y) > 12) clearTimeout(holdTimer);
+});
+for (const type of ['pointerup', 'pointercancel']) potato.addEventListener(type, endHold);
+
+function shave(x: number, y: number): void {
   // restart the shake animation
   potato.classList.remove('shake');
   void potato.offsetWidth;
@@ -83,7 +123,7 @@ potato.addEventListener('contextmenu', (event) => {
   lastShave = now;
 
   state.shave_stage += 1;
-  ui.dropPeels(event.clientX, event.clientY);
+  ui.dropPeels(x, y);
 
   if (state.shave_stage >= shaveStages(state)) {
     state.boost_until = now + boostDuration(state, Math.random());
@@ -92,7 +132,7 @@ potato.addEventListener('contextmenu', (event) => {
     state.boosts += 1;
   }
   render();
-});
+}
 
 // ── Menu buttons ────────────────────────────────────────────
 
@@ -105,6 +145,7 @@ document.querySelector('#ascend-yes')!.addEventListener('click', () => {
   if (ascendGain(state) < 1) return;
   ascend(state);
   save(state);
+  site.report(); // before the reload
   location.reload();
 });
 
@@ -177,4 +218,5 @@ if (offline.away > MINUTE && gained > 0) {
 }
 
 render();
+site.report();
 setInterval(tick, 10);
