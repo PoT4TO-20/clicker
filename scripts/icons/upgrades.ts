@@ -7,7 +7,7 @@ export const upgradeIcons: Record<string, () => Canvas> = {
   tapper1: () => {
     const c = icon();
     spud(c, 9, 7, 7.5, 6);
-    c.dots('#fff3a3', [14, 6], [10, 6], [12, 4]);
+    c.line(18, 3, 20, 1, '#dc9a1f').line(19, 6, 22, 5, '#dc9a1f').line(19, 9, 21, 10, '#dc9a1f');
     return hand(c, 8, 9);
   },
   // Sharp Peeler

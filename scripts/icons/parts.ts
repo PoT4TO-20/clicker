@@ -9,6 +9,9 @@ export const icon = () => new Canvas();
 const SKIN = ['#e7d4a5', '#d7b988', '#cca868', '#c8a462', '#c39d5a', '#b9944b', '#af8a4c', '#a17539', '#7f5a2b'];
 const FLESH = ['#fff59c', '#fcf18e', '#f9e987', '#efd976', '#eed471', '#ecd06c', '#e2c260', '#d3ae50', '#b9944b'];
 
+/** Potatoes are matte: the lightest tones (a shiny spot) are never used. */
+const MATTE = 2;
+
 const mix = (a: string, b: string) =>
   '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
 
@@ -19,7 +22,7 @@ function noise(x: number, y: number): number {
 }
 
 /**
- * A potato: a lumpy oval, lit like a round object, with mottled skin and a few eyes.
+ * A potato: a lumpy oval with matte, mottled skin, a curved shadow and a few eyes.
  * Small ones get less detail.
  */
 export function spud(c: Canvas, cx: number, cy: number, rx: number, ry: number, ramp: Ramp = R.potato): Canvas {
@@ -42,17 +45,17 @@ export function spud(c: Canvas, cx: number, cy: number, rx: number, ry: number, 
       const steps = [0.99, 0.9, 0.78, 0.64, 0.5, 0.36, 0.2, 0.02];
       let t = steps.findIndex((s) => v > s);
       if (t < 0) t = steps.length;
-      c.set(x, y, tones[t]);
+      c.set(x, y, tones[Math.max(t, MATTE)]);
     }
   }
   if (ramp === R.peeled) return c;
 
-  // eyes: a dark dent with a lighter lip under it on big potatoes
+  // eyes: small dark dents, a bit wider on big potatoes
   const eye = ramp === R.potato ? '#613f20' : ramp[3];
   const dent = (dx: number, dy: number, lip: boolean) => {
     const [x, y] = [Math.round(cx + rx * dx), Math.round(cy + ry * dy)];
     c.set(x, y, eye);
-    if (lip && size >= 5) c.set(x + 1, y, tones[7]).set(x, y + 1, tones[1]);
+    if (lip && size >= 5) c.set(x + 1, y, tones[7]);
   };
   if (rx >= 2.5) {
     dent(0.35, -0.35, true);
