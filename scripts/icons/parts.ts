@@ -1,17 +1,67 @@
 // Things that appear in more than one icon.
 
-import { Canvas, type Paint } from './canvas.ts';
+import { Canvas, light, type Paint } from './canvas.ts';
 import { R, type Ramp } from './palette.ts';
 
 export const icon = () => new Canvas();
 
-/** A potato with a few eyes. Small ones get fewer eyes. */
+/** Skin tones from light to dark, taken from the big potato's pictures. */
+const SKIN = ['#e7d4a5', '#d7b988', '#cca868', '#c8a462', '#c39d5a', '#b9944b', '#af8a4c', '#a17539', '#7f5a2b'];
+const FLESH = ['#fff59c', '#fcf18e', '#f9e987', '#efd976', '#eed471', '#ecd06c', '#e2c260', '#d3ae50', '#b9944b'];
+
+const mix = (a: string, b: string) =>
+  '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+
+/** Same "random" number from 0 to 1 every time for a pixel, so icons don't change between runs. */
+function noise(x: number, y: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+/**
+ * A potato: a lumpy oval, lit like a round object, with mottled skin and a few eyes.
+ * Small ones get less detail.
+ */
 export function spud(c: Canvas, cx: number, cy: number, rx: number, ry: number, ramp: Ramp = R.potato): Canvas {
-  c.ell(cx, cy, rx, ry, ramp);
-  const eye = ramp === R.potato ? '#613f20' : ramp[3];
+  const tones =
+    ramp === R.potato ? SKIN : ramp === R.peeled ? FLESH : [ramp[0], mix(ramp[0], ramp[1]), ramp[1], ramp[1], mix(ramp[1], ramp[2]), ramp[2], ramp[2], mix(ramp[2], ramp[3]), ramp[3]];
+  const size = Math.min(rx, ry);
+  const lumps = size >= 3 ? 0.05 : 0;
+  const mottle = size >= 4 ? 0.2 : size >= 2.5 ? 0.12 : 0;
+
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 24; x++) {
+      const angle = Math.atan2(y - cy, x - cx);
+      const r = 1 + lumps * (Math.sin(angle * 2 + cx) + 0.7 * Math.sin(angle * 3 + cy));
+      const nx = (x - cx) / ((rx + 0.25) * r);
+      const ny = (y - cy) / ((ry + 0.25) * r);
+      if (nx * nx + ny * ny > 1) continue;
+      // blotches two pixels wide, plus a little single-pixel grain
+      const blotch = noise(Math.floor((x + (y >> 1)) / 2), y >> 1) - 0.5;
+      const v = light(nx, ny) + blotch * mottle + (noise(x, y) - 0.5) * mottle * 0.5;
+      const steps = [0.99, 0.9, 0.78, 0.64, 0.5, 0.36, 0.2, 0.02];
+      let t = steps.findIndex((s) => v > s);
+      if (t < 0) t = steps.length;
+      c.set(x, y, tones[t]);
+    }
+  }
   if (ramp === R.peeled) return c;
-  if (rx >= 2.5) c.dots(eye, [cx + rx * 0.35, cy - ry * 0.3], [cx - rx * 0.4, cy + ry * 0.15]);
-  if (rx >= 4) c.dots(eye, [cx + rx * 0.1, cy + ry * 0.5], [cx - rx * 0.25, cy - ry * 0.5]);
+
+  // eyes: a dark dent with a lighter lip under it on big potatoes
+  const eye = ramp === R.potato ? '#613f20' : ramp[3];
+  const dent = (dx: number, dy: number, lip: boolean) => {
+    const [x, y] = [Math.round(cx + rx * dx), Math.round(cy + ry * dy)];
+    c.set(x, y, eye);
+    if (lip && size >= 5) c.set(x + 1, y, tones[7]).set(x, y + 1, tones[1]);
+  };
+  if (rx >= 2.5) {
+    dent(0.35, -0.35, true);
+    dent(-0.45, 0.1, false);
+  }
+  if (rx >= 4) {
+    dent(0.1, 0.5, true);
+    dent(-0.2, -0.5, false);
+  }
   return c;
 }
 

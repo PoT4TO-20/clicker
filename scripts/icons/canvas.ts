@@ -53,7 +53,7 @@ export class Canvas {
         const nx = (x - cx) / (rx + 0.25);
         const ny = (y - cy) / (ry + 0.25);
         if (nx * nx + ny * ny > 1) continue;
-        this.set(x, y, typeof paint === 'string' ? paint : shade(nx, ny, paint));
+        this.set(x, y, typeof paint === 'string' ? paint : ball(nx, ny, paint));
       }
     }
     return this;
@@ -150,6 +150,17 @@ export class Canvas {
 function shade(nx: number, ny: number, ramp: Ramp): string {
   const v = nx * 0.6 + ny * 0.8;
   return v < -0.5 ? ramp[0] : v < 0.3 ? ramp[1] : v < 0.72 ? ramp[2] : ramp[3];
+}
+
+/** How much light a round surface gets at nx, ny (-1 to 1 from its centre): about 0 to 1. */
+export function light(nx: number, ny: number): number {
+  const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+  return nx * -0.42 + ny * -0.56 + nz * 0.71;
+}
+
+function ball(nx: number, ny: number, ramp: Ramp): string {
+  const v = light(nx, ny);
+  return v > 0.93 ? ramp[0] : v > 0.45 ? ramp[1] : v > 0.08 ? ramp[2] : ramp[3];
 }
 
 function inside(x: number, y: number, pts: Point[]): boolean {
