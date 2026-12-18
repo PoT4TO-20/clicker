@@ -1,8 +1,12 @@
 import type { Canvas } from './canvas.ts';
 import { R } from './palette.ts';
 import { icon, plant, sack, soil, spud } from './parts.ts';
+import { buildingAchievements } from './achievements-buildings.ts';
+import { otherAchievements } from './achievements-other.ts';
 
 export const achievementIcons: Record<string, () => Canvas> = {
+  ...buildingAchievements,
+  ...otherAchievements,
   // First step on the potato field: a boot on the soil
   clicks1: () => {
     const c = soil(icon(), 17);
