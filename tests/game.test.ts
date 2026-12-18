@@ -53,9 +53,19 @@ const upgrade = (id: string) => {
 const shopItem = (id: string) => SHOP_ITEMS.find((x) => x.id === id)!;
 
 describe('content', () => {
-  it('has 10 buildings, about 200 upgrades and about 200 achievements', () => {
+  it('has the same number of things in every section', () => {
+    const perBuilding = new Set(BUILDINGS.map((b) => b.id));
+    for (const sec of UPGRADE_SECTIONS) {
+      const list = UPGRADES.filter((u) => upgradeSection(u) === sec.id);
+      expect(list.length, sec.title).toBe(perBuilding.has(sec.id) ? 12 : 20);
+    }
+    for (const sec of ACHIEVEMENT_SECTIONS) {
+      const list = ACHIEVEMENTS.filter((a) => achievementSection(a) === sec.id);
+      expect(list.length, sec.title).toBe(10);
+      for (let i = 1; i < 10; i++) expect(list[i].amount, list[i].id).toBeGreaterThan(list[i - 1].amount);
+    }
     expect(BUILDINGS).toHaveLength(10);
-    expect(UPGRADES).toHaveLength(190);
+    expect(UPGRADES).toHaveLength(200);
     expect(ACHIEVEMENTS).toHaveLength(200);
   });
 

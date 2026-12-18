@@ -323,6 +323,8 @@ export function statValue(s: State, stat: Stat, target?: string | null): number 
       return s.ascensions;
     case 'ascended':
       return s.ascended;
+    case 'shop':
+      return SHOP_ITEMS.reduce((sum, item) => sum + s.shop[item.id], 0);
   }
 }
 

@@ -25,7 +25,8 @@ export type Stat =
   | 'upgrades'
   | 'boosts'
   | 'ascensions'
-  | 'ascended';
+  | 'ascended'
+  | 'shop'; // ascension shop levels, all items together
 
 export interface Requirement {
   stat: Stat;
@@ -91,7 +92,7 @@ export const BUILDINGS: Building[] = [
   { id: 'rocket', name: 'Spud Rocket', plural: 'Spud Rockets', base_cost: 2.5e7, growth: 1.15, cps: 7000 },
   { id: 'galaxy', name: 'Potato Galaxy', plural: 'Potato Galaxies', base_cost: 2e8, growth: 1.15, cps: 30000 },
   { id: 'timemachine', name: 'Tater Time Machine', plural: 'Tater Time Machines', base_cost: 2.5e10, growth: 1.15, cps: 180000 },
-  { id: 'multiverse', name: 'Mash Multiverse', plural: 'Mash Multiverses', base_cost: 2e13, growth: 1.15, cps: 1.5e6 },
+  { id: 'multiverse', name: 'Mash Multiverse', plural: 'Mash Multiverses', base_cost: 1e14, growth: 1.15, cps: 3e6 },
 ];
 
 const building = (id: string) => BUILDINGS.find((b) => b.id === id)!;
@@ -131,27 +132,19 @@ export function upgradeSection(u: Upgrade): string {
 export const ACHIEVEMENT_SECTIONS: Section[] = [
   { id: 'clicks', title: 'Clicks' },
   ...BUILDINGS.map((b) => ({ id: b.id, title: b.name })),
+  { id: 'click_earned', title: 'Earned by clicking' },
   { id: 'earned', title: 'Potatoes earned' },
   { id: 'cps', title: 'Per second' },
   { id: 'held', title: 'In the bank' },
   { id: 'upgrades', title: 'Upgrades' },
   { id: 'boosts', title: 'Shaving' },
-  { id: 'ascension', title: 'Ascension' },
+  { id: 'ascensions', title: 'Ascensions' },
+  { id: 'ascended', title: 'Ascended potatoes' },
+  { id: 'shop', title: 'Ascension shop' },
 ];
 
 export function achievementSection(a: Achievement): string {
-  switch (a.kind) {
-    case 'clicks':
-    case 'click_earned':
-      return 'clicks';
-    case 'building':
-      return a.target!;
-    case 'ascensions':
-    case 'ascended':
-      return 'ascension';
-    default:
-      return a.kind;
-  }
+  return a.kind === 'building' ? a.target! : a.kind;
 }
 
 // ── Upgrades ────────────────────────────────────────────────
@@ -160,7 +153,7 @@ export const UPGRADES: Upgrade[] = [];
 
 const upgrade = (u: Upgrade) => UPGRADES.push(u);
 
-// Clicks: tiers 1–6 ×2 per click; tiers 7–12 add 1% of your potatoes per second to every click,
+// Clicks: tiers 1–6 ×2 per click; tiers 7–15 add 1% of your potatoes per second to every click,
 // so clicking keeps up with the buildings late in the game.
 const TAPPERS: [string, string, number, number][] = [
   // id, name, clicks needed, cost
@@ -176,6 +169,9 @@ const TAPPERS: [string, string, number, number][] = [
   ['tapper10', 'Mouse Wizard', 10000, 1e16],
   ['tapper11', 'Click Storm', 15000, 1e18],
   ['tapper12', 'The Golden Finger', 20000, 1e20],
+  ['tapper13', 'Thunder Thumbs', 30000, 2e21],
+  ['tapper14', 'Ten Fingers at Once', 40000, 4e22],
+  ['tapper15', 'Touch of Creation', 50000, 3e23],
 ];
 TAPPERS.forEach(([id, name, clicks, cost], i) => {
   const scales = i >= 6;
@@ -273,7 +269,8 @@ for (const b of BUILDINGS) {
   });
 }
 
-// Synergies: each building gets a bonus for every one of the building before it.
+// Synergies: each building gets a bonus for every one of the building before it,
+// and the last one closes the circle by helping the first.
 const SYNERGY_NAMES: [string, string][] = [
   ['Peeled Seed Potatoes', 'Peel Compost'],
   ['Patch Expansion', 'Seedling Exchange'],
@@ -284,19 +281,22 @@ const SYNERGY_NAMES: [string, string][] = [
   ['Interstellar Freight', 'Galactic Supply Lines'],
   ['Starlight Clocks', 'Cosmic Calendar'],
   ['Timeline Branching', 'Paradox Portals'],
+  ['Peelers from Beyond', 'Infinite Peeling'],
 ];
 SYNERGY_NAMES.forEach((names, i) => {
-  const low = BUILDINGS[i];
-  const high = BUILDINGS[i + 1];
+  const low = BUILDINGS[i]; // owning these…
+  const high = BUILDINGS[(i + 1) % BUILDINGS.length]; // …helps these
+  const circle = i + 1 === BUILDINGS.length; // Peelers make so little that they need a far bigger bonus
+  const price = (circle ? low : high).base_cost;
   const tiers = [
-    { owned: 25, bonus: 0.01, cost: high.base_cost * 1000 },
-    { owned: 50, bonus: 0.02, cost: high.base_cost * 1e5 },
+    { owned: 25, bonus: circle ? 1 : 0.01, cost: price * 1000 },
+    { owned: 50, bonus: circle ? 2 : 0.02, cost: price * 1e5 },
   ];
   tiers.forEach((t, j) => {
     upgrade({
       id: `syn-${low.id}-${high.id}-${j + 1}`,
       name: names[j],
-      desc: `${high.plural} +${pct(t.bonus)} for every ${low.name} you own. Needs ${t.owned} of each.`,
+      desc: `${high.plural} +${pct(t.bonus)} for every ${low.name} you own`,
       cost: tidy(t.cost),
       unlock: { stat: 'building', target: low.id, amount: t.owned },
       effect: { type: 'synergy', target: high.id, per: low.id, bonus: t.bonus },
@@ -333,10 +333,14 @@ const SHAVE_UPGRADES: [string, string, ShaveStat, number, number, number, string
   ['shave-time2', 'Lingering Glow', 'boost_time', 15, 3, 5e5, 'Boost lasts 15 seconds longer'],
   ['shave-time3', 'Golden Hour', 'boost_time', 15, 10, 5e7, 'Boost lasts 15 seconds longer'],
   ['shave-time4', 'Endless Shine', 'boost_time', 15, 25, 5e9, 'Boost lasts 15 seconds longer'],
+  ['shave-time5', 'Sunlit Skin', 'boost_time', 15, 60, 5e11, 'Boost lasts 15 seconds longer'],
+  ['shave-time6', 'Never-ending Peel', 'boost_time', 15, 150, 5e14, 'Boost lasts 15 seconds longer'],
   ['shave-cool1', 'Quick Regrowth', 'cooldown', 60, 2, 10000, 'Skin grows back 1 minute sooner'],
   ['shave-cool2', 'Fast Skin', 'cooldown', 60, 5, 1e6, 'Skin grows back 1 minute sooner'],
   ['shave-cool3', 'Spud Recovery', 'cooldown', 60, 15, 1e8, 'Skin grows back 1 minute sooner'],
   ['shave-cool4', 'Instant Skin', 'cooldown', 60, 40, 1e10, 'Skin grows back 1 minute sooner'],
+  ['shave-cool5', 'Overnight Skin', 'cooldown', 60, 80, 1e12, 'Skin grows back 1 minute sooner'],
+  ['shave-cool6', 'Skin on Demand', 'cooldown', 60, 200, 1e15, 'Skin grows back 1 minute sooner'],
   ['shave-stage1', 'Sharp Knife', 'stages', 1, 5, 100000, 'One shave fewer to start a boost'],
   ['shave-stage2', 'Swift Strokes', 'stages', 1, 20, 5e7, 'One shave fewer to start a boost'],
   ['shave-stage3', 'One-Two-Three Peel', 'stages', 1, 50, 5e10, 'One shave fewer to start a boost'],
@@ -344,6 +348,7 @@ const SHAVE_UPGRADES: [string, string, ShaveStat, number, number, number, string
   ['shave-mult2', 'Shiny Spud', 'boost_mult', 0.5, 10, 5e6, 'Boost multiplier +0.5'],
   ['shave-mult3', 'Radiant Potato', 'boost_mult', 0.5, 30, 5e8, 'Boost multiplier +0.5'],
   ['shave-mult4', 'Blinding Tater', 'boost_mult', 0.5, 75, 5e10, 'Boost multiplier +0.5'],
+  ['shave-mult5', 'Naked Truth', 'boost_mult', 0.5, 250, 5e16, 'Boost multiplier +0.5'],
 ];
 for (const [id, name, stat, value, boosts, cost, desc] of SHAVE_UPGRADES) {
   upgrade({
@@ -360,9 +365,9 @@ for (const [id, name, stat, value, boosts, cost, desc] of SHAVE_UPGRADES) {
 
 export const SHOP_ITEMS: ShopItem[] = [
   { id: 'night-watch', name: 'Night Watch', desc: '+30 minutes of offline time', base_cost: 1, growth: 1.4, effect: 'offline', value: 30 },
-  { id: 'harvest', name: 'Heavenly Harvest', desc: '+5% to all production', base_cost: 2, growth: 1.25, effect: 'all', value: 0.05 },
-  { id: 'finger', name: 'Blessed Finger', desc: '+10% potatoes per click', base_cost: 1, growth: 1.25, effect: 'click', value: 0.1 },
-  { id: 'bulk', name: 'Bulk Blessing', desc: 'Buildings cost 2% less', base_cost: 1, growth: 1.4, max: 20, effect: 'cheaper', value: 0.02 },
+  { id: 'harvest', name: 'Heavenly Harvest', desc: '+5% to all production', base_cost: 4, growth: 1.6, effect: 'all', value: 0.05 },
+  { id: 'finger', name: 'Blessed Finger', desc: '+10% potatoes per click', base_cost: 2, growth: 1.4, effect: 'click', value: 0.1 },
+  { id: 'bulk', name: 'Bulk Blessing', desc: 'Buildings cost 2% less', base_cost: 3, growth: 1.8, max: 20, effect: 'cheaper', value: 0.02 },
 ];
 
 // ── Achievements ────────────────────────────────────────────
@@ -421,9 +426,7 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
     items: [
       ['clicks1', 'First step on the potato field', 1],
       ['clicks2', 'Getting a hang of it', 100],
-      ['clicks3', 'Click Cadet', 500],
       ['clicks4', 'Thousand Taps', 1000],
-      ['clicks5', 'Finger Workout', 2500],
       ['clicks6', 'Click Machine', 5000],
       ['clicks7', 'Ten Thousand Taps', 10000],
       ['clicks8', 'Tendon Trouble', 25000],
@@ -455,23 +458,13 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
     items: [
       ['potato1', 'A small potato drawer', 10],
       ['potato2', 'A small potato shop', 1000],
-      ['potato3', 'Potato Pantry', 1e4],
       ['potato4', 'Potato Cellar', 1e5],
       ['potato5', 'Spud Millionaire', 1e6],
-      ['potato6', 'Potato Warehouse', 1e7],
       ['potato7', 'Tater Tycoon', 1e8],
       ['potato8', 'Spud Billionaire', 1e9],
-      ['potato9', 'Potato Mountain', 1e10],
-      ['potato10', 'Starch Empire', 1e11],
       ['potato11', 'Spud Trillionaire', 1e12],
-      ['potato12', 'Potato Continent', 1e13],
-      ['potato13', 'Tuber Titan', 1e14],
       ['potato14', 'Quadrillion Spuds', 1e15],
-      ['potato15', 'Mash Ocean', 1e16],
-      ['potato16', 'Potato Planetoid', 1e17],
       ['potato17', 'Quintillion Spuds', 1e18],
-      ['potato18', 'Spud Star', 1e19],
-      ['potato19', 'Potato Nebula', 1e20],
       ['potato20', 'Sextillion Spuds', 1e21],
     ],
   },
@@ -480,19 +473,14 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
     desc: (n) => `Make ${big(n)} ${n === 1 ? 'potato' : 'potatoes'} per second`,
     items: [
       ['cps1', 'One extra every second', 1],
-      ['cps3', 'Ten a second', 10],
       ['cps2', 'A hundred per second?!', 100],
       ['cps4', 'Spud Stream', 1e3],
       ['cps5', 'Potato River', 1e4],
       ['cps6', 'Tater Torrent', 1e5],
       ['cps7', 'Million a Second', 1e6],
-      ['cps8', 'Potato Flood', 1e7],
       ['cps9', 'Spud Tsunami', 1e8],
       ['cps10', 'Billion a Second', 1e9],
-      ['cps11', 'Starch Storm', 1e10],
-      ['cps12', 'Potato Hurricane', 1e11],
       ['cps13', 'Trillion a Second', 1e12],
-      ['cps14', 'Spud Singularity', 1e13],
       ['cps15', 'The Big Mash', 1e14],
     ],
   },
@@ -500,9 +488,12 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
     kind: 'held',
     desc: (n) => `Have ${big(n)} potatoes in the bank at once`,
     items: [
+      ['held8', 'Pocket Potatoes', 100],
       ['held1', 'Savings Sack', 1e3],
+      ['held9', 'Spud Safe', 1e5],
       ['held2', 'Potato Piggy Bank', 1e6],
       ['held3', 'Spud Vault', 1e9],
+      ['held10', 'Tater Trust Fund', 1e10],
       ['held4', 'Fort Spud', 1e12],
       ['held5', 'Tater Treasury', 1e15],
       ['held6', 'Starch Reserve', 1e18],
@@ -550,14 +541,16 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
       ['asc3', 'Third Time Lucky', 3],
       ['asc4', 'High Five', 5],
       ['asc5', 'Ten Lives', 10],
+      ['asc9', 'Fifteen Farewells', 15],
       ['asc6', 'Reincarnated Root', 25],
       ['asc7', 'Eternal Spud', 50],
+      ['asc10', 'Circle of Spud', 75],
       ['asc8', 'Hundred Lives', 100],
     ],
   },
   {
     kind: 'ascended',
-    desc: (n) => `Collect ${n} ascended ${n === 1 ? 'potato' : 'potatoes'}`,
+    desc: (n) => `Collect ${big(n)} ascended ${n === 1 ? 'potato' : 'potatoes'}`,
     items: [
       ['holy1', 'Holy Potato', 1],
       ['holy2', 'Halo Harvest', 5],
@@ -567,6 +560,24 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
       ['holy6', 'Celestial Crop', 100],
       ['holy7', 'Angelic Acre', 250],
       ['holy8', 'Spud Nirvana', 500],
+      ['holy9', 'Pearly Potato Gates', 5000],
+      ['holy10', 'Potato Pantheon', 100000],
+    ],
+  },
+  {
+    kind: 'shop',
+    desc: (n) => `Buy ${n} ${n === 1 ? 'level' : 'levels'} in the ascension shop`,
+    items: [
+      ['bless1', 'First Blessing', 1],
+      ['bless2', 'Small Offering', 3],
+      ['bless3', 'Regular Pilgrim', 5],
+      ['bless4', 'Temple Garden', 10],
+      ['bless5', 'Choir of Spuds', 20],
+      ['bless6', 'Stairway to Starch', 30],
+      ['bless7', 'Cloud Nine', 45],
+      ['bless8', 'Saint Tuber', 60],
+      ['bless9', 'Seventh Heaven', 80],
+      ['bless10', 'Divine Dividend', 100],
     ],
   },
 ];
