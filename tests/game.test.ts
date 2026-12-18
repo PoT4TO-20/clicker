@@ -245,6 +245,20 @@ describe('ascension', () => {
     expect(s.shop['night-watch']).toBe(2);
   });
 
+  it('empties the upgrade shop, bought or not, until the new run earns enough', () => {
+    const s = newState(0);
+    s.clicks = 1e6;
+    s.boosts = 1000;
+    s.earned = s.run_earned = s.cookies = 1e24;
+    for (const b of BUILDINGS) s.buildings[b.id] = 300;
+    s.upgrades = ['tapper1'];
+    expect(UPGRADES.every((u) => isUnlocked(s, u))).toBe(true);
+    ascend(s);
+    expect(UPGRADES.filter((u) => isUnlocked(s, u))).toEqual([]);
+    s.run_earned = 100; // enough for everything that costs up to 1000
+    expect(UPGRADES.filter((u) => isUnlocked(s, u)).map((u) => u.id)).toEqual(['tapper1', 'tapper2', 'global1', 'global2']);
+  });
+
   it('opens the shop only after the first ascension', () => {
     const s = newState(0);
     s.ascended = 5;
@@ -302,6 +316,7 @@ describe('unlocks', () => {
     const s = newState(0);
     expect(isUnlocked(s, upgrade('tapper1'))).toBe(false);
     s.clicks = 10;
+    s.run_earned = 10; // a tenth of its price
     expect(isUnlocked(s, upgrade('tapper1'))).toBe(true);
     expect(isUnlocked(s, upgrade('mine2'))).toBe(false);
     s.buildings.minesweeper = 5;

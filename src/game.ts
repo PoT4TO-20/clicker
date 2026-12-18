@@ -332,8 +332,17 @@ export function meets(s: State, req: Requirement): boolean {
   return statValue(s, req.stat, req.target) >= req.amount;
 }
 
+/** An upgrade shows up once you've earned this share of its price since the last ascension. */
+export const UPGRADE_REVEAL = 0.1;
+
+/**
+ * Whether the shop shows an upgrade. Clicks, potatoes earned and shaves are all-time
+ * numbers, so those upgrades also wait for this run's earnings: the shop starts empty
+ * after an ascension. Building upgrades already do, because the buildings are gone.
+ */
 export function isUnlocked(s: State, u: Upgrade): boolean {
-  return meets(s, u.unlock);
+  if (!meets(s, u.unlock)) return false;
+  return u.unlock.stat === 'building' || Math.max(s.run_earned, s.cookies) >= u.cost * UPGRADE_REVEAL;
 }
 
 export function isAchieved(s: State, a: Achievement): boolean {
