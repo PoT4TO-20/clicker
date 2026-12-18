@@ -4,21 +4,67 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Potato Clicker</title>
+  <!-- Light or dark: the saved choice, else the device setting. Runs before the page is drawn,
+       so it never flashes the wrong colours. Same key as the portfolio site ("theme"). -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
   <link rel="icon" href="icons/cookie0.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
   <style>
     :root {
+      color-scheme: light;
       --bg: #fdf3e7;
       --panel: #fffaf3;
+      --card: #ffffff;        /* shop buttons, hover cards, toasts */
+      --tile: #fff7e6;        /* upgrade and achievement tiles */
+      --tile-hover: #ffeccc;
+      --locked: #f3e9dd;
       --text: #4a2c17;
-      --muted: #9b7b62;
-      --accent: #d9822b;
-      --accent-dark: #b5651d;
+      --muted: #80624b;
+      --accent: #d9822b;      /* borders and highlights */
+      --accent-text: #9f5410; /* accent-coloured text */
+      --button: #a85a15;      /* filled buttons, with white text */
+      --button-hover: #8c4a0c;
       --border: #ecd9c3;
+      --gold: #8a6100;
+      --gold-bg: #fff3c4;
       --danger: #c62828;
+      --danger-text: #c62828;
+      --danger-bg: #fdecea;
+      --shadow: rgba(74, 44, 23, 0.2);
+      --halo: #ffffff;        /* glow behind the floating +N */
+      --silhouette: brightness(0);        /* pictures of "???" buildings */
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #1c1410;
+      --panel: #281d17;
+      --card: #33261e;
+      --tile: #3b2c22;
+      --tile-hover: #4d3a2c;
+      --locked: #2c2019;
+      --text: #f6e8d8;
+      --muted: #bda48f;
+      --accent: #d9822b;
+      --accent-text: #f5ab5c;
+      --button: #a85a15;
+      --button-hover: #8c4a0c;
+      --border: #4c392c;
+      --gold: #f5c84a;
+      --gold-bg: #4a3810;
+      --danger-text: #ff9d93;
+      --danger-bg: #4b211d;
+      --shadow: rgba(0, 0, 0, 0.5);
+      --halo: #1c1410;
+      --silhouette: brightness(0) invert(0.65);
     }
     * { box-sizing: border-box; }
-    html { scrollbar-gutter: stable; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -26,49 +72,71 @@
       background: var(--bg);
       color: var(--text);
     }
+    button:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+
+    /* Upgrades | potato | shop. On computers this fills the window exactly: the page
+       never scrolls, only the two lists do, inside their own boxes. */
     .game {
       display: grid;
-      grid-template-columns: 1fr 400px;
-      gap: 24px;
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 32px 16px;
+      grid-template-columns: minmax(250px, 304px) minmax(0, 1fr) minmax(300px, 372px);
+      grid-template-rows: minmax(0, 1fr); /* never taller than the window */
+      gap: 16px;
+      height: 100vh;
+      height: 100dvh;
+      padding: 16px;
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 64px;
+      padding: 10px 14px;
+      border-bottom: 2px solid var(--border);
+    }
+    .panel-head h2 { margin: 0; font-size: 22px; }
+    .panel-list {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 14px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
 
-    /* Top-left toolbar */
-    .toolbar {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 50;
-      display: flex;
-      gap: 10px;
-    }
+    /* Menu button, in the header of the upgrades column */
     .tool-btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 66px;
-      height: 66px;
+      width: 44px;
+      height: 44px;
       padding: 0;
       font-family: inherit;
-      font-size: 33px;
+      font-size: 22px;
       color: var(--text);
       background: var(--panel);
       border: 2px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
-    .tool-btn:hover { border-color: var(--accent); background: #fff7e6; }
-    .tool-btn svg { width: 33px; height: 33px; transition: transform 0.3s; }
+    .tool-btn:hover { border-color: var(--accent); background: var(--tile-hover); }
+    .tool-btn svg { width: 24px; height: 24px; transition: transform 0.3s; }
 
     /* Menu button: highlighted and rotated while the menu is open */
     .menu-toggle svg { transition: transform 0.2s; }
     .toolbar:has(#menu:popover-open) .menu-toggle {
       color: white;
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--button);
+      border-color: var(--button);
     }
     .toolbar:has(#menu:popover-open) .menu-toggle svg { transform: rotate(90deg); }
 
@@ -76,8 +144,8 @@
     #menu {
       position: fixed;
       inset: auto;
-      top: 92px;
-      left: 16px;
+      top: 84px;
+      left: 32px;
       margin: 0;
       padding: 0;
       overflow: visible;
@@ -88,26 +156,27 @@
     #menu:popover-open {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       animation: menu-in 0.15s ease-out;
     }
     @keyframes menu-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 
     /* Ascend button: hidden until the player can ascend, golden on hover */
     .tool-btn[hidden] { display: none; }
+    #menu .tool-btn { box-shadow: 0 4px 12px var(--shadow); }
     #ascend-btn { animation: ascend-glow 2s ease-in-out infinite; }
-    #ascend-btn:hover { background: #fff3c4; border-color: #e0a800; }
+    #ascend-btn:hover { background: var(--gold-bg); border-color: #e0a800; }
     @keyframes ascend-glow {
       50% { box-shadow: 0 0 0 4px rgba(224, 168, 0, 0.35), 0 0 18px rgba(255, 200, 40, 0.6); }
     }
-    .confirm-icon.ascend-icon { color: #b07d00; background: #fff3c4; font-size: 30px; }
+    .confirm-icon.ascend-icon { color: var(--gold); background: var(--gold-bg); font-size: 30px; }
     .btn-ascend {
       color: white;
-      background: #d99a00;
-      border: 2px solid #d99a00;
+      background: #8f6700;
+      border: 2px solid #8f6700;
     }
-    .btn-ascend:hover { background: #b07d00; border-color: #b07d00; }
-    .ascend-gain { color: #b07d00; font-weight: 600; }
+    .btn-ascend:hover { background: #a87a00; border-color: #a87a00; }
+    .ascend-gain { color: var(--gold); font-weight: 600; }
 
     #reset { color: var(--muted); }
     #reset:hover {
@@ -119,20 +188,20 @@
 
     /* Reset confirmation window (centered, with blurred background) */
     .confirm {
-      width: min(360px, calc(100vw - 32px));
-      padding: 24px;
+      width: min(400px, calc(100vw - 32px));
+      padding: 28px;
       color: var(--text);
       text-align: center;
       background: var(--panel);
       border: 2px solid var(--border);
       border-radius: 18px;
-      box-shadow: 0 20px 50px rgba(74, 44, 23, 0.3);
+      box-shadow: 0 20px 50px var(--shadow);
     }
     .confirm:popover-open,
     dialog.confirm[open] { animation: pop-in 0.18s ease-out; }
     dialog.confirm { outline: none; }
     .confirm::backdrop {
-      background: rgba(74, 44, 23, 0.35);
+      background: rgba(40, 24, 12, 0.5);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
     }
@@ -143,8 +212,8 @@
       width: 56px;
       height: 56px;
       margin: 0 auto 12px;
-      color: var(--danger);
-      background: #fdecea;
+      color: var(--danger-text);
+      background: var(--danger-bg);
       border-radius: 50%;
     }
     .confirm-icon svg { width: 28px; height: 28px; }
@@ -164,7 +233,7 @@
     }
     .btn-cancel {
       color: var(--text);
-      background: white;
+      background: var(--card);
       border: 2px solid var(--border);
     }
     .btn-cancel:hover { border-color: var(--accent); }
@@ -175,20 +244,20 @@
     }
     .btn-danger:hover { background: #a31f1f; border-color: #a31f1f; }
     /* Welcome back window (uses the centered .confirm style) */
-    .welcome-icon { color: var(--accent-dark); background: #fff1dc; font-size: 30px; }
+    .welcome-icon { color: var(--accent-text); background: var(--tile-hover); font-size: 30px; }
     .welcome-amount {
       margin: 4px 0 6px;
       font-size: 34px;
       font-weight: 600;
-      color: var(--accent-dark);
+      color: var(--accent-text);
     }
     .confirm p.welcome-note { margin: 0 0 20px; font-size: 13px; }
     .btn-ok {
       color: white;
-      background: var(--accent);
-      border: 2px solid var(--accent);
+      background: var(--button);
+      border: 2px solid var(--button);
     }
-    .btn-ok:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+    .btn-ok:hover { background: var(--button-hover); border-color: var(--button-hover); }
     @keyframes pop-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 
     /* Popup windows (achievements, bought upgrades) */
@@ -196,9 +265,9 @@
       position: fixed;
       inset: auto;
       top: 16px;
-      left: 98px;
+      left: 92px;
       margin: 0;
-      width: min(420px, calc(100vw - 114px));
+      width: min(676px, calc(100vw - 108px)); /* 10 tiles in a row */
       max-height: calc(100vh - 32px);
       overflow-y: auto;
       padding: 14px 16px 80px;
@@ -206,8 +275,11 @@
       background: var(--panel);
       border: 2px solid var(--border);
       border-radius: 16px;
-      box-shadow: 0 12px 32px rgba(74, 44, 23, 0.2);
+      box-shadow: 0 12px 32px var(--shadow);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
+    #bought-popup { width: min(800px, calc(100vw - 108px)); } /* 12 tiles in a row */
     .popup h2 {
       display: flex;
       justify-content: space-between;
@@ -219,7 +291,7 @@
     .popup-empty { margin: 0; font-size: 14px; color: var(--muted); }
 
     /* Stats window (no hover cards, so no extra space needed at the bottom) */
-    #stats-popup { padding-bottom: 16px; }
+    #stats-popup { width: min(440px, calc(100vw - 108px)); padding-bottom: 16px; }
     .stats {
       display: flex;
       flex-direction: column;
@@ -232,20 +304,19 @@
       align-items: baseline;
       gap: 16px;
       padding: 10px 12px;
-      background: white;
+      background: var(--card);
       border: 2px solid var(--border);
       border-radius: 10px;
     }
     .stat dt { font-size: 14px; color: var(--muted); }
-    .stat dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--accent-dark); }
+    .stat dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--accent-text); }
     .stat[hidden] { display: none; }
 
-    /* Tiles in headed sections (upgrades to buy, bought upgrades, achievements).
+    /* Tiles in headed sections (bought upgrades, achievements).
        The game code makes:
        <div class="tile-section"><h3>Title <span class="section-count"></span></h3><div class="tile-row">tiles</div></div> */
     #achievements,
-    #bought,
-    #upgrades {
+    #bought {
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -279,29 +350,32 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 48px;
-      height: 48px;
-      background: #fff7e6;
+      width: 56px;
+      height: 56px;
+      background: var(--tile);
       border: 2px solid var(--accent);
       border-radius: 10px;
     }
     .achievement.locked {
-      background: #f3e9dd;
+      background: var(--locked);
       border-color: var(--border);
     }
     .achievement.locked .a-icon { color: var(--muted); opacity: 0.6; }
     .owned-up[hidden] { display: none; }
     .a-icon { font-size: 22px; font-weight: 600; line-height: 1; }
 
-    /* Left side: counter, potato, upgrades */
+    /* Middle: counter, potato, shaving */
     .bakery {
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
       text-align: center;
     }
-    #count { font-size: 44px; font-weight: 600; margin: 0; }
-    #cps   { font-size: 18px; color: var(--muted); margin: 4px 0 24px; }
+    #count { margin: 0; font-size: clamp(30px, 3.6vw, 52px); font-weight: 600; line-height: 1.1; }
+    #cps   { margin: 6px 0 10px; font-size: 18px; color: var(--muted); }
     #cookie {
       background: none;
       border: none;
@@ -313,36 +387,40 @@
     #cookie:hover  { transform: scale(1.04); }
     #cookie:active { transform: scale(0.94); }
     #cookie img {
-      width: 240px;
-      height: 240px;
-      object-fit: cover;
+      display: block;
+      width: 288px;
+      /* as big as the space allows, in steps of the 24x24 grid so its pixels stay even */
+      width: clamp(144px, round(down, min(100vw - 724px, 100dvh - 290px), 24px), 480px);
+      aspect-ratio: 1;
+      image-rendering: pixelated;
       border-radius: 50%;
       user-select: none;
-      filter: drop-shadow(0 8px 16px rgba(74, 44, 23, 0.25));
+      filter: drop-shadow(0 8px 16px var(--shadow));
     }
 
     /* Shaving: status line, stage pips, ready wobble and boost glow */
     #shave-status {
-      min-height: 1.4em;
-      margin: -14px 0 18px;
-      padding: 2px 12px;
+      min-height: 48px; /* room for its two lines, so the potato doesn't jump */
+      margin: 0 0 14px;
+      padding: 4px 18px;
       font-size: 16px;
+      line-height: 20px;
       color: var(--muted);
-      border-radius: 999px;
+      border-radius: 14px;
     }
     #shave-status.ready {
       font-weight: 600;
-      color: var(--accent-dark);
+      color: var(--accent-text);
       animation: shave-pulse 1.2s ease-in-out infinite;
     }
     #shave-status.boost {
       font-weight: 600;
       color: white;
-      background: var(--accent);
+      background: var(--button);
     }
     @keyframes shave-pulse { 50% { opacity: 0.45; } }
 
-    #shave-pips { display: flex; gap: 6px; margin-top: 14px; }
+    #shave-pips { display: flex; gap: 6px; min-height: 8px; margin-top: 18px; }
     .pip {
       width: 22px;
       height: 8px;
@@ -412,61 +490,61 @@
     body.boosted #cookie img {
       filter: drop-shadow(0 0 14px rgba(255, 170, 40, 0.95)) drop-shadow(0 0 30px rgba(255, 140, 0, 0.6));
     }
-    body.boosted #count { color: var(--accent-dark); }
+    body.boosted #count { color: var(--accent-text); }
 
-    .upgrade-panel {
-      width: 100%;
-      max-width: 420px;
-      margin-top: 28px;
-      padding: 14px 16px;
-      background: var(--panel);
-      border: 2px solid var(--border);
-      border-radius: 16px;
-      text-align: left;
-    }
-    .upgrade-panel h2 { margin: 0 0 12px; font-size: 22px; }
-
-    #upgrades { min-height: 64px; }
     #upgrades .tile-row { gap: 8px; }
+
+    /* What the upgrade under the mouse does: a fixed spot under the list, so nothing covers it */
+    #upgrade-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      height: 128px;
+      padding: 12px 14px;
+      overflow-y: auto;
+      border-top: 2px solid var(--border);
+    }
+    .card-name { font-size: 17px; font-weight: 600; }
+    .card-desc { font-size: 14px; color: var(--muted); }
+    .card-cost { margin-top: auto; font-size: 15px; font-weight: 600; color: var(--accent-text); }
+    .upgrades-empty { margin: 0; font-size: 14px; color: var(--muted); }
+
     .upgrade {
-      width: 64px;
-      height: 64px;
+      width: 56px;
+      height: 56px;
       padding: 0;
       font-family: inherit;
       color: var(--text);
-      background: #fff7e6;
+      background: var(--tile);
       border: 2px solid var(--accent);
       border-radius: 12px;
       cursor: pointer;
       transition: background 0.1s, box-shadow 0.1s;
     }
-    .upgrade:hover:not(:disabled) {
-      background: #ffeccc;
+    .upgrade:hover:not([aria-disabled="true"]) {
+      background: var(--tile-hover);
       box-shadow: 0 0 0 3px rgba(217, 130, 43, 0.25);
     }
-    .upgrade:disabled { cursor: default; border-color: var(--border); }
-    .upgrade:disabled .u-icon { opacity: 0.35; }
+    .upgrade[aria-disabled="true"] { cursor: default; border-color: var(--border); }
+    .upgrade[aria-disabled="true"] .u-icon { opacity: 0.35; }
     .upgrade[hidden] { display: none; }
 
     .u-icon { font-size: 24px; font-weight: 600; line-height: 1; }
-    /* Pictures are drawn on a 24x24 grid. These sizes, times the 1.5 zoom below, are
-       2x and 3x that grid, so every drawn pixel comes out the same size and sharp. */
+    /* Pictures are drawn on a 24x24 grid and shown at exactly twice that,
+       so every drawn pixel comes out the same size and sharp. */
     .a-icon img,
     .t-icon img,
     .u-icon img,
     .b-icon img {
       display: block;
-      width: 32px;
-      height: 32px;
+      width: 48px;
+      height: 48px;
       image-rendering: pixelated;
       user-select: none;
     }
-    .u-icon img,
-    .b-icon img { width: 48px; height: 48px; }
     .u-icon img { margin: 0 auto; }
 
-    /* Hover cards */
-    .u-info,
+    /* Hover cards in the popups */
     .a-info {
       position: absolute;
       top: calc(100% + 6px);
@@ -478,25 +556,17 @@
       gap: 4px;
       padding: 10px 12px;
       text-align: left;
-      background: white;
+      background: var(--card);
       border: 2px solid var(--accent);
       border-radius: 10px;
-      box-shadow: 0 6px 18px rgba(74, 44, 23, 0.18);
+      box-shadow: 0 6px 18px var(--shadow);
       pointer-events: none;
     }
-    .upgrade:hover .u-info,
     .achievement:hover .a-info,
     .owned-up:hover .a-info { display: flex; }
 
-    /* Upgrade cards open ABOVE the tiles, so they never make the page taller */
-    .u-info {
-      top: auto;
-      bottom: calc(100% + 6px);
-    }
-
-    .u-name, .a-name { font-size: 14px; font-weight: 600; }
-    .u-desc, .a-desc { font-size: 12px; color: var(--muted); }
-    .u-cost { font-size: 12px; }
+    .a-name { font-size: 15px; font-weight: 600; }
+    .a-desc { font-size: 13px; color: var(--muted); }
 
     /* Floating "+N" text when clicking the potato.
        The game code adds <span class="float-text">+2</span> to the <body>,
@@ -507,8 +577,8 @@
       font-family: "Fredoka", sans-serif;
       font-size: 34px;
       font-weight: 600;
-      color: var(--accent-dark);
-      text-shadow: 0 2px 0 white, 0 0 8px rgba(255, 255, 255, 0.9);
+      color: var(--accent-text);
+      text-shadow: 0 2px 0 var(--halo), 0 0 8px var(--halo);
       pointer-events: none;
       user-select: none;
       white-space: nowrap;
@@ -539,29 +609,21 @@
       gap: 12px;
       min-width: 240px;
       padding: 10px 14px;
-      background: white;
+      background: var(--card);
       border: 2px solid var(--accent);
       border-radius: 12px;
-      box-shadow: 0 8px 24px rgba(74, 44, 23, 0.2);
+      box-shadow: 0 8px 24px var(--shadow);
       animation: toast-in 0.3s ease-out, toast-out 0.4s ease-in 3.6s forwards;
     }
     .t-icon { font-size: 28px; line-height: 1; }
     .t-text { display: flex; flex-direction: column; }
-    .t-title { font-size: 12px; color: var(--accent-dark); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .t-title { font-size: 12px; color: var(--accent-text); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
     .t-name  { font-size: 16px; font-weight: 600; }
     @keyframes toast-in  { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
     @keyframes toast-out { to { opacity: 0; transform: translateY(10px); } }
 
     /* Right side: shop */
-    .shop-panel {
-      align-self: start;
-      background: var(--panel);
-      border: 2px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-    }
-    .shop-panel h2 { margin: 0 0 12px; font-size: 22px; }
-    #shop { display: flex; flex-direction: column; gap: 8px; }
+    #shop { display: flex; flex-direction: column; gap: 6px; }
 
     .building {
       display: grid;
@@ -572,11 +634,11 @@
       align-items: center;
       gap: 2px 10px;
       width: 100%;
-      padding: 10px 14px;
+      padding: 6px 12px 6px 8px;
       font-family: inherit;
       color: var(--text);
       text-align: left;
-      background: white;
+      background: var(--card);
       border: 2px solid var(--border);
       border-radius: 12px;
       cursor: pointer;
@@ -584,77 +646,38 @@
     }
     .building:hover:not(:disabled) { border-color: var(--accent); }
     .building:active:not(:disabled) { transform: scale(0.98); }
-    .building:disabled { opacity: 0.45; cursor: default; }
+    .building:disabled { opacity: 0.6; cursor: default; }
     .building[hidden] { display: none; }
     /* Not unlocked yet: a dark teaser with only the price showing */
-    .building.mystery { color: var(--muted); background: #f3e9dd; }
+    .building.mystery { color: var(--muted); background: var(--locked); }
     .building.mystery .b-name { letter-spacing: 0.1em; }
-    .building.mystery .b-icon img { filter: brightness(0); opacity: 0.6; }
+    .building.mystery .b-icon img { filter: var(--silhouette); opacity: 0.6; }
 
     .b-icon  { grid-area: icon;  font-size: 28px; font-weight: 600; line-height: 1; text-align: center; }
-    .b-name  { grid-area: name;  font-size: 18px; font-weight: 600; }
-    .b-owned { grid-area: owned; font-size: 22px; font-weight: 600; color: var(--accent-dark); }
+    .b-name  { grid-area: name;  font-size: 17px; font-weight: 600; }
+    .b-owned { grid-area: owned; font-size: 20px; font-weight: 600; text-align: right; color: var(--accent-text); }
     .b-cost  { grid-area: cost;  font-size: 14px; }
-    .b-rate  { grid-area: rate;  font-size: 14px; color: var(--muted); }
+    .b-rate  { grid-area: rate;  font-size: 14px; text-align: right; color: var(--muted); }
 
-    /* Everything except the toolbar buttons at 1.5x size.
-       Only on screens wider than phones, where 1.5x wouldn't fit.
-       Change the 1.5 values to scale it differently. */
-    @media (min-width: 701px) {
-      .game,
-      .popup-inner,
-      #toasts { zoom: 1.5; }
-      .popup {
-        width: min(630px, calc(100vw - 114px));
-        padding-bottom: 120px;
-      }
-      .confirm { width: min(540px, calc(100vw - 32px)); padding: 32px; }
-    }
-
-    @media (max-width: 700px) {
-      .game { grid-template-columns: 1fr; padding-top: 98px; }
-      #cookie img { width: 180px; height: 180px; }
+    /* Phones and narrow windows: one column (potato, upgrades, shop) and the page scrolls */
+    @media (max-width: 900px) {
+      .game { display: flex; flex-direction: column; height: auto; }
+      .bakery { order: -1; padding: 56px 0 8px; }
+      #cookie img { width: 240px; }
+      .panel-list { overflow: visible; }
+      #upgrade-card { height: auto; min-height: 112px; }
+      .toolbar { position: fixed; top: 12px; left: 12px; z-index: 50; }
+      #menu { top: 64px; left: 12px; }
+      .popup { top: 12px; left: 64px; max-height: calc(100vh - 24px); }
+      .popup, #bought-popup, #stats-popup { width: min(676px, calc(100vw - 76px)); }
       .toast { min-width: 0; max-width: calc(100vw - 32px); }
     }
-
-    /* Small phones: slightly smaller toolbar buttons so the open menu fits */
-    @media (max-width: 420px) {
-      .tool-btn { width: 52px; height: 52px; font-size: 26px; border-radius: 12px; }
-      .tool-btn svg { width: 26px; height: 26px; }
-      .toolbar, #menu { gap: 8px; }
-      #menu { top: 76px; }
-      .popup { left: 76px; width: calc(100vw - 92px); }
-      .game { padding-top: 84px; }
+    @media (prefers-reduced-motion: reduce) {
+      #ascend-btn, #cookie.shave-ready img { animation: none; }
     }
   </style>
 </head>
 <body>
-  <!-- Top-left toolbar -->
-  <div class="toolbar">
-    <button class="tool-btn menu-toggle" popovertarget="menu" title="Menu">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-        <path d="M4 7h16"/>
-        <path d="M4 12h16"/>
-        <path d="M4 17h16"/>
-      </svg>
-    </button>
-
-    <!-- Menu (opens from the button above): click outside or press Esc to close -->
-    <div id="menu" popover>
-      <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
-      <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
-      <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
-      <!-- Hidden until the player can ascend: The game code sets .hidden -->
-      <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
-      <button class="tool-btn" id="reset" popovertarget="reset-confirm" title="Reset game">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 12a9 9 0 1 0 3-6.7"/>
-          <path d="M3 4v5h5"/>
-        </svg>
-      </button>
-    </div>
-  </div>
-
   <!-- Reset confirmation (opens from the reset button) -->
   <div id="reset-confirm" class="confirm" popover>
     <div class="popup-inner">
@@ -753,27 +776,64 @@
   </div>
 
   <main class="game">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="toolbar">
+          <button class="tool-btn menu-toggle" popovertarget="menu" title="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M4 7h16"/>
+              <path d="M4 12h16"/>
+              <path d="M4 17h16"/>
+            </svg>
+          </button>
+
+          <!-- Menu (opens from the button above): click outside or press Esc to close -->
+          <div id="menu" popover>
+            <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
+            <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
+            <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
+            <button class="tool-btn" id="theme-btn" title="Dark mode">🌙</button>
+            <!-- Hidden until the player can ascend: The game code sets .hidden -->
+            <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
+            <button class="tool-btn" id="reset" popovertarget="reset-confirm" title="Reset game">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7"/>
+                <path d="M3 4v5h5"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <h2>Upgrades</h2>
+      </div>
+      <div class="panel-list">
+        <div id="upgrades"><!-- The game code fills this with one .tile-row of upgrades to buy, cheapest first --></div>
+        <p class="upgrades-empty" id="upgrades-empty">New upgrades show up here as you click and buy buildings.</p>
+      </div>
+      <!-- The upgrade under the mouse (or keyboard focus): filled by the game code -->
+      <div id="upgrade-card">
+        <span class="card-name"></span>
+        <span class="card-desc"></span>
+        <span class="card-cost"></span>
+      </div>
+    </section>
+
     <section class="bakery">
       <h1 id="count">0 potatoes</h1>
       <p id="cps">potatoes per second: 0.0</p>
-      <!-- The game code sets the text, and the class "ready" or "boost" (or no class) -->
+      <!-- The game code sets the text, and the class "boost" (or no class) -->
       <p id="shave-status"></p>
-      <!-- The game code adds the class "shave-ready" here while shaving is available -->
       <button id="cookie" oncontextmenu="return false">
         <img src="icons/cookie0.png" alt="Potato" draggable="false">
       </button>
       <!-- One pip per shaving stage: the game code adds them, and gives the first N the class "pip done" -->
       <div id="shave-pips"></div>
-
-      <div class="upgrade-panel">
-        <h2>Upgrades</h2>
-        <div id="upgrades"><!-- The game code fills this with one .tile-row of upgrades to buy, cheapest first --></div>
-      </div>
     </section>
 
-    <aside class="shop-panel">
-      <h2>Shop</h2>
-      <div id="shop"></div>
+    <aside class="panel">
+      <div class="panel-head"><h2>Shop</h2></div>
+      <div class="panel-list">
+        <div id="shop"></div>
+      </div>
     </aside>
   </main>
 

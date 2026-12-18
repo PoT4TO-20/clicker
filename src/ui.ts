@@ -17,7 +17,6 @@ import {
 import {
   SHAVE_STAGES,
   ascendGain,
-  ascendedBalance,
   boostActive,
   boostMult,
   boostMultValue,
@@ -118,25 +117,22 @@ export function createUi(state: () => State, actions: Actions) {
 
   const byCost = [...UPGRADES].sort((a, b) => a.cost - b.cost);
 
-  // Upgrades to buy: one row, cheapest first (like Cookie Clicker); ✨-priced ones after the potato-priced ones
+  // Upgrades to buy: one row, cheapest first; ✨-priced ones after the potato-priced ones
   const shopRow = document.createElement('div');
   shopRow.className = 'tile-row';
   $('#upgrades').appendChild(shopRow);
   const shopOrder = [...byCost.filter((u) => u.currency === 'potatoes'), ...byCost.filter((u) => u.currency === 'ascended')];
-  const balanceTexts: HTMLElement[] = [];
+  let cardFor: Upgrade | null = null; // the upgrade the card under the list describes
   for (const u of shopOrder) {
     const button = document.createElement('button');
     button.className = 'upgrade';
-    button.innerHTML = `
-      <span class="u-icon">${iconOf('upgrades', u)}</span>
-      <span class="u-info">
-        <span class="u-name">${u.name}</span>
-        <span class="u-desc">${u.desc}</span>
-        <span class="u-cost">${priceText(u)}</span>
-        ${u.currency === 'ascended' ? '<span class="u-desc u-balance"></span>' : ''}
-      </span>`;
+    button.innerHTML = `<span class="u-icon">${iconOf('upgrades', u)}</span>`;
+    button.setAttribute('aria-label', `${u.name}: ${u.desc}. ${priceText(u)}`);
     button.addEventListener('click', () => actions.buyUpgrade(u));
-    if (u.currency === 'ascended') balanceTexts.push($('.u-balance', button));
+    button.addEventListener('mouseenter', () => (cardFor = u));
+    button.addEventListener('focus', () => (cardFor = u));
+    button.addEventListener('mouseleave', () => (cardFor = null));
+    button.addEventListener('blur', () => (cardFor = null));
     shopRow.appendChild(button);
     upgradeButtons[u.id] = button;
   }
@@ -203,12 +199,16 @@ export function createUi(state: () => State, actions: Actions) {
 
     // Upgrades: shown once unlocked and not bought yet
     const boughtCount: Record<string, number> = {};
+    let anyUpgrade = false;
     for (const u of UPGRADES) {
       const sec = upgradeSection(u);
       const owned = s.upgrades.includes(u.id);
       const show = !owned && isUnlocked(s, u);
       setHidden(upgradeButtons[u.id], !show);
-      upgradeButtons[u.id].disabled = !canAfford(s, u);
+      if (show) anyUpgrade = true;
+      // not .disabled: a disabled button gets no hover or focus, so its card couldn't show
+      const tooDear = String(!canAfford(s, u));
+      if (upgradeButtons[u.id].ariaDisabled !== tooDear) upgradeButtons[u.id].ariaDisabled = tooDear;
       setHidden(boughtTiles[u.id], !owned);
       if (owned) boughtCount[sec] = (boughtCount[sec] ?? 0) + 1;
     }
@@ -216,7 +216,11 @@ export function createUi(state: () => State, actions: Actions) {
       setHidden(boughtSections[sec.id].box, !boughtCount[sec.id]);
       setText(boughtSections[sec.id].count, `${boughtCount[sec.id] ?? 0} / ${upgradesPerSection[sec.id] ?? 0}`);
     }
-    for (const el of balanceTexts) setText(el, `You have ✨ ${ascendedBalance(s)} to spend`);
+    setHidden($('#upgrades-empty'), anyUpgrade);
+    if (cardFor && s.upgrades.includes(cardFor.id)) cardFor = null; // just bought
+    setText($('#upgrade-card .card-name'), cardFor ? cardFor.name : '');
+    setText($('#upgrade-card .card-desc'), cardFor ? cardFor.desc : anyUpgrade ? 'Point at an upgrade to see what it does.' : '');
+    setText($('#upgrade-card .card-cost'), cardFor ? priceText(cardFor) : '');
     setText($('#bought-count'), `${s.upgrades.length} / ${UPGRADES.length}`);
 
     // Stats

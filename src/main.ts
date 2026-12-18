@@ -113,6 +113,29 @@ document.querySelector('#welcome-ok')!.addEventListener('click', () => {
   render();
 });
 
+// ── Dark mode ───────────────────────────────────────────────
+// index.html sets the first value before the page is drawn. The portfolio site
+// uses the same "theme" key, so the game follows it when it's hosted there.
+
+const root = document.documentElement;
+const themeButton = document.querySelector<HTMLButtonElement>('#theme-btn')!;
+
+function setTheme(theme: string): void {
+  root.dataset.theme = theme;
+  themeButton.textContent = theme === 'dark' ? '☀️' : '🌙';
+  themeButton.title = theme === 'dark' ? 'Light mode' : 'Dark mode';
+}
+setTheme(root.dataset.theme ?? 'light');
+
+themeButton.addEventListener('click', () => {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  localStorage.setItem('theme', next);
+});
+window.addEventListener('storage', (event) => {
+  if (event.key === 'theme' && (event.newValue === 'dark' || event.newValue === 'light')) setTheme(event.newValue);
+});
+
 // ── Saving ──────────────────────────────────────────────────
 
 setInterval(() => save(state), 5000);
