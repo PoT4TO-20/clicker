@@ -1,5 +1,6 @@
 // The portfolio site (demo-site), when the game runs inside it: reports the player's
-// ascensions and total potatoes for the leaderboard, and shows that leaderboard in the game.
+// ascensions and total potatoes for the leaderboard and their achievements for their profile,
+// and shows that leaderboard in the game.
 // On its own (npm run dev, or opened directly) none of this does anything.
 
 import type { State } from './state';
@@ -30,6 +31,24 @@ export function createReporter(post: (message: string) => void) {
   return { now, every };
 }
 
+export const ACHIEVEMENTS_EVERY = 10_000;
+
+/** Sends all unlocked achievements when there are new ones: now(), or every() which waits ACHIEVEMENTS_EVERY. */
+export function createAchievementReporter(post: (message: string) => void) {
+  let sent = 0;
+  let lastAt = -Infinity;
+  const now = (s: State, time: number): void => {
+    if (s.achievements.length <= sent) return; // they are never lost
+    sent = s.achievements.length;
+    lastAt = time;
+    post(JSON.stringify({ type: 'achievements', ids: s.achievements }));
+  };
+  const every = (s: State, time: number): void => {
+    if (time - lastAt >= ACHIEVEMENTS_EVERY) now(s, time);
+  };
+  return { now, every };
+}
+
 interface GameBoards {
   available: boolean;
   open(el: HTMLElement, tabs: { label: string; id: string; shared: boolean }[]): void;
@@ -47,8 +66,18 @@ function sitePage(): Window | null {
 
 export function connectSite(state: () => State) {
   const page = sitePage();
-  const reporter = createReporter((message) => page?.postMessage(message, location.origin));
-  const report = () => reporter.now(state(), Date.now());
+  const post = (message: string) => page?.postMessage(message, location.origin);
+  const reporter = createReporter(post);
+  const achievements = createAchievementReporter(post);
+  const report = () => {
+    reporter.now(state(), Date.now());
+    achievements.now(state(), Date.now());
+  };
+  const tick = () => {
+    if (!page) return;
+    reporter.every(state(), Date.now());
+    achievements.every(state(), Date.now());
+  };
 
   if (page) {
     document.documentElement.classList.add('on-site'); // room for the site's Exit fullscreen button
@@ -77,5 +106,5 @@ export function connectSite(state: () => State) {
     document.head.appendChild(script);
   }
 
-  return { report, tick: () => page && reporter.every(state(), Date.now()) };
+  return { report, tick };
 }

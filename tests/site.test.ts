@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REPORT_EVERY, createReporter } from '../src/site';
+import { ACHIEVEMENTS_EVERY, REPORT_EVERY, createAchievementReporter, createReporter } from '../src/site';
 import { ascend } from '../src/game';
 import { newState } from '../src/state';
 
@@ -43,5 +43,23 @@ describe('leaderboard reports', () => {
     ascend(s);
     reporter.now(s, 1);
     expect(sent.at(-1)).toMatchObject({ value: 1, extra: { potatoes: 5_000_000 } });
+  });
+});
+
+describe('achievement reports', () => {
+  it('sends all of them, only when there are new ones, at most every few seconds', () => {
+    const sent: any[] = [];
+    const reporter = createAchievementReporter((m) => sent.push(JSON.parse(m)));
+    const s = newState(0);
+    reporter.now(s, 0);
+    expect(sent).toEqual([]);
+    s.achievements.push('clicks1');
+    reporter.every(s, 1);
+    s.achievements.push('potato1');
+    reporter.every(s, ACHIEVEMENTS_EVERY);
+    expect(sent).toEqual([{ type: 'achievements', ids: ['clicks1'] }]);
+    reporter.every(s, 1 + ACHIEVEMENTS_EVERY);
+    reporter.now(s, 2 + ACHIEVEMENTS_EVERY);
+    expect(sent.slice(1)).toEqual([{ type: 'achievements', ids: ['clicks1', 'potato1'] }]);
   });
 });
