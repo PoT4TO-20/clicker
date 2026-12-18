@@ -1,7 +1,7 @@
 // The player's progress, and saving / loading it in localStorage.
 // The JSON shape matches the old Python version, so old saves still load.
 
-import { BUILDINGS } from './data';
+import { ACHIEVEMENTS, BUILDINGS, SHOP_ITEMS, UPGRADES } from './data';
 
 export const SAVE_KEY = 'potato_save';
 
@@ -20,6 +20,7 @@ export interface State {
   run_earned: number; // since the last ascension
   ascended: number; // ascended potatoes, all ever earned (the production bonus uses these)
   ascended_spent: number; // spent in the ascension shop
+  shop: Record<string, number>; // ascension shop item id -> level
   ascensions: number;
   pending: number; // offline potatoes not collected yet
   last_save: number; // ms timestamp
@@ -28,6 +29,8 @@ export interface State {
 export function newState(now: number): State {
   const buildings: Record<string, number> = {};
   for (const b of BUILDINGS) buildings[b.id] = 0;
+  const shop: Record<string, number> = {};
+  for (const item of SHOP_ITEMS) shop[item.id] = 0;
   return {
     cookies: 0,
     clicks: 0,
@@ -43,6 +46,7 @@ export function newState(now: number): State {
     run_earned: 0,
     ascended: 0,
     ascended_spent: 0,
+    shop,
     ascensions: 0,
     pending: 0,
     last_save: now,
@@ -61,13 +65,25 @@ export function fromSave(text: string | null, now: number): State {
     return state;
   }
 
-  const { buildings, ...rest } = data;
+  const { buildings, shop, ...rest } = data;
   for (const key of Object.keys(state) as (keyof State)[]) {
-    if (key !== 'buildings' && key in rest && rest[key] !== undefined) {
+    if (key !== 'buildings' && key !== 'shop' && key in rest && rest[key] !== undefined) {
       (state as any)[key] = rest[key];
     }
   }
   for (const b of BUILDINGS) state.buildings[b.id] = buildings?.[b.id] ?? 0;
+  for (const item of SHOP_ITEMS) state.shop[item.id] = shop?.[item.id] ?? 0;
+
+  // Night Watch used to be ten one-time upgrades, offline1 to offline10: each becomes a level
+  state.shop['night-watch'] += state.upgrades.filter((id) => /^offline\d+$/.test(id)).length;
+
+  // Drop things that are no longer in the game, so the counters stay right
+  const known = (list: { id: string }[]) => {
+    const ids = new Set(list.map((x) => x.id));
+    return (id: string) => ids.has(id);
+  };
+  state.upgrades = state.upgrades.filter(known(UPGRADES));
+  state.achievements = state.achievements.filter(known(ACHIEVEMENTS));
   return state;
 }
 

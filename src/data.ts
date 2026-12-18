@@ -42,15 +42,13 @@ export type Effect =
   | { type: 'building'; target: string; multi: number } // that building ×multi
   | { type: 'synergy'; target: string; per: string; bonus: number } // target +bonus for each owned `per`
   | { type: 'global'; bonus: number } // all production ×(1 + bonus)
-  | { type: 'shave'; stat: ShaveStat; value: number }
-  | { type: 'offline'; minutes: number }; // offline cap +minutes (ascension shop)
+  | { type: 'shave'; stat: ShaveStat; value: number };
 
 export interface Upgrade {
   id: string;
   name: string;
   desc: string;
   cost: number;
-  currency: 'potatoes' | 'ascended';
   unlock: Requirement;
   effect: Effect;
 }
@@ -62,6 +60,18 @@ export interface Achievement {
   kind: Stat;
   target: string | null;
   amount: number;
+}
+
+/** Sold for ascended potatoes, again and again; each level adds the effect once more. Kept when you ascend. */
+export interface ShopItem {
+  id: string;
+  name: string;
+  desc: string; // what one level does
+  base_cost: number; // ascended potatoes for the first level
+  growth: number; // each level costs this many times the one before
+  max?: number; // highest level, if there is one
+  effect: 'offline' | 'all' | 'click' | 'cheaper';
+  value: number; // per level: minutes (offline) or a share, 0.05 = 5%
 }
 
 export interface Section {
@@ -99,7 +109,6 @@ export const UPGRADE_SECTIONS: Section[] = [
   { id: 'synergy', title: 'Synergies' },
   { id: 'global', title: 'Global' },
   { id: 'shave', title: 'Shaving' },
-  { id: 'ascension', title: 'Ascension shop' },
 ];
 
 export function upgradeSection(u: Upgrade): string {
@@ -116,8 +125,6 @@ export function upgradeSection(u: Upgrade): string {
       return 'global';
     case 'shave':
       return 'shave';
-    case 'offline':
-      return 'ascension';
   }
 }
 
@@ -151,8 +158,7 @@ export function achievementSection(a: Achievement): string {
 
 export const UPGRADES: Upgrade[] = [];
 
-const potatoUpgrade = (u: Omit<Upgrade, 'currency'>) =>
-  UPGRADES.push({ currency: 'potatoes', ...u });
+const upgrade = (u: Upgrade) => UPGRADES.push(u);
 
 // Clicks: tiers 1–6 ×2 per click; tiers 7–12 add 1% of your potatoes per second to every click,
 // so clicking keeps up with the buildings late in the game.
@@ -173,7 +179,7 @@ const TAPPERS: [string, string, number, number][] = [
 ];
 TAPPERS.forEach(([id, name, clicks, cost], i) => {
   const scales = i >= 6;
-  potatoUpgrade({
+  upgrade({
     id,
     name,
     desc: scales ? 'Every click also gives 1% of your potatoes per second' : '×2 potatoes per click',
@@ -193,7 +199,7 @@ const PEELER_CLICKS: [string, string, number, number, number][] = [
   ['cursorers5', 'Peeler Empire', 300, 0.05, 2e14],
 ];
 for (const [id, name, peelers, bonus, cost] of PEELER_CLICKS) {
-  potatoUpgrade({
+  upgrade({
     id,
     name,
     desc: `+${pct(bonus)} potatoes per click for every Peeler you own`,
@@ -256,7 +262,7 @@ for (const b of BUILDINGS) {
   const { ids, names } = TIERS[b.id];
   names.forEach((name, i) => {
     const owned = TIER_OWNED[i];
-    potatoUpgrade({
+    upgrade({
       id: ids?.[i] ?? `${b.id}${i + 1}`,
       name,
       desc: `×2 potatoes per second from ${b.plural}`,
@@ -287,7 +293,7 @@ SYNERGY_NAMES.forEach((names, i) => {
     { owned: 50, bonus: 0.02, cost: high.base_cost * 1e5 },
   ];
   tiers.forEach((t, j) => {
-    potatoUpgrade({
+    upgrade({
       id: `syn-${low.id}-${high.id}-${j + 1}`,
       name: names[j],
       desc: `${high.plural} +${pct(t.bonus)} for every ${low.name} you own. Needs ${t.owned} of each.`,
@@ -310,7 +316,7 @@ const GLOBAL_BONUS = [0.02, 0.05, 0.1, 0.15]; // for tiers 1–5, 6–10, 11–1
 GLOBAL_NAMES.forEach((name, i) => {
   const earned = 10 ** (i + 3);
   const bonus = GLOBAL_BONUS[Math.floor(i / 5)];
-  potatoUpgrade({
+  upgrade({
     id: `global${i + 1}`,
     name,
     desc: `+${pct(bonus)} to all potato production`,
@@ -340,7 +346,7 @@ const SHAVE_UPGRADES: [string, string, ShaveStat, number, number, number, string
   ['shave-mult4', 'Blinding Tater', 'boost_mult', 0.5, 75, 5e10, 'Boost multiplier +0.5'],
 ];
 for (const [id, name, stat, value, boosts, cost, desc] of SHAVE_UPGRADES) {
-  potatoUpgrade({
+  upgrade({
     id,
     name,
     desc,
@@ -350,23 +356,14 @@ for (const [id, name, stat, value, boosts, cost, desc] of SHAVE_UPGRADES) {
   });
 }
 
-// Ascension shop: paid with ascended potatoes, kept when you ascend.
-const OFFLINE_NAMES = [
-  'Night Watch', 'Sleepy Spuds', 'Dream Harvest', 'Midnight Shift', 'Moon Farming',
-  'Hibernation', 'Long Nap', 'Weekend Away', 'Vacation Mode', 'Eternal Slumber',
+// ── Ascension shop ──────────────────────────────────────────
+
+export const SHOP_ITEMS: ShopItem[] = [
+  { id: 'night-watch', name: 'Night Watch', desc: '+30 minutes of offline time', base_cost: 1, growth: 1.4, effect: 'offline', value: 30 },
+  { id: 'harvest', name: 'Heavenly Harvest', desc: '+5% to all production', base_cost: 2, growth: 1.25, effect: 'all', value: 0.05 },
+  { id: 'finger', name: 'Blessed Finger', desc: '+10% potatoes per click', base_cost: 1, growth: 1.25, effect: 'click', value: 0.1 },
+  { id: 'bulk', name: 'Bulk Blessing', desc: 'Buildings cost 2% less', base_cost: 1, growth: 1.4, max: 20, effect: 'cheaper', value: 0.02 },
 ];
-const FIB = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
-OFFLINE_NAMES.forEach((name, i) => {
-  UPGRADES.push({
-    id: `offline${i + 1}`,
-    name,
-    desc: 'Offline potatoes count for 30 more minutes. Kept when you ascend.',
-    cost: FIB[i],
-    currency: 'ascended',
-    unlock: { stat: 'ascensions', amount: 1 },
-    effect: { type: 'offline', minutes: 30 },
-  });
-});
 
 // ── Achievements ────────────────────────────────────────────
 

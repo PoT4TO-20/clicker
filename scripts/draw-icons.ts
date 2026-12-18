@@ -3,15 +3,17 @@
 // With --sheet <file.png> [text]: also writes a preview of all icons (or those whose path contains the text).
 // Pictures you drew yourself (files without our hidden note) are never overwritten.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from '../src/data.ts';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { ACHIEVEMENTS, BUILDINGS, SHOP_ITEMS, UPGRADES } from '../src/data.ts';
 import { achievementIcons } from './icons/achievements.ts';
 import { buildingIcons } from './icons/buildings.ts';
 import { Canvas, NOTE, SIZE, iconPng, png } from './icons/canvas.ts';
+import { shopIcons } from './icons/shop.ts';
 import { upgradeIcons } from './icons/upgrades.ts';
 
 const groups: [string, { id: string }[], Record<string, () => Canvas>][] = [
   ['buildings', BUILDINGS, buildingIcons],
+  ['shop', SHOP_ITEMS, shopIcons],
   ['upgrades', UPGRADES, upgradeIcons],
   ['achievements', ACHIEVEMENTS, achievementIcons],
 ];
@@ -25,6 +27,12 @@ for (const [folder, items, icons] of groups) {
   const known = new Set(items.map((x) => x.id));
   for (const id of Object.keys(icons)) if (!known.has(id)) throw new Error(`${folder}: no "${id}" in src/data.ts`);
   mkdirSync(`public/icons/${folder}`, { recursive: true });
+
+  // our own pictures of things that are no longer in the game
+  for (const name of readdirSync(`public/icons/${folder}`)) {
+    const file = `public/icons/${folder}/${name}`;
+    if (name.endsWith('.png') && !known.has(name.slice(0, -4)) && readFileSync(file).includes(NOTE)) rmSync(file);
+  }
 
   for (const { id } of items) {
     const path = `${folder}/${id}`;

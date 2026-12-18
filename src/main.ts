@@ -1,6 +1,6 @@
 // Starts the game: loads the save, builds the page, and handles clicks and timers.
 
-import type { Building, Upgrade } from './data';
+import type { Building, ShopItem, Upgrade } from './data';
 import {
   MINUTE,
   addPotatoes,
@@ -9,6 +9,7 @@ import {
   ascendGain,
   boostDuration,
   boostMult,
+  buyShopItem as buyShopItemRule,
   buyUpgrade as buyUpgradeRule,
   checkAchievements,
   clickPower,
@@ -27,7 +28,7 @@ import { createUi } from './ui';
 const state = load();
 let lastShave = 0;
 
-const ui = createUi(() => state, { buy, buyUpgrade });
+const ui = createUi(() => state, { buy, buyUpgrade, buyShopItem });
 const render = () => ui.render(Date.now(), lastShave);
 
 function buy(building: Building): void {
@@ -40,6 +41,10 @@ function buy(building: Building): void {
 
 function buyUpgrade(upgrade: Upgrade): void {
   if (buyUpgradeRule(state, upgrade)) render();
+}
+
+function buyShopItem(item: ShopItem): void {
+  if (buyShopItemRule(state, item)) render();
 }
 
 function tick(): void {

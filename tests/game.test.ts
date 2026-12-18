@@ -3,6 +3,7 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_SECTIONS,
   BUILDINGS,
+  SHOP_ITEMS,
   UPGRADES,
   UPGRADE_SECTIONS,
   achievementSection,
@@ -18,7 +19,9 @@ import {
   boostDuration,
   boostMultValue,
   buildingPower,
+  buyShopItem,
   buyUpgrade,
+  canBuyShopItem,
   checkAchievements,
   clickPower,
   cost,
@@ -34,6 +37,8 @@ import {
   shaveCooldown,
   shaveReady,
   shaveStages,
+  shopCost,
+  shopEffectText,
   shopLooks,
 } from '../src/game';
 import { fromSave, newState } from '../src/state';
@@ -45,16 +50,17 @@ const upgrade = (id: string) => {
   if (!u) throw new Error(`no upgrade ${id}`);
   return u;
 };
+const shopItem = (id: string) => SHOP_ITEMS.find((x) => x.id === id)!;
 
 describe('content', () => {
   it('has 10 buildings, about 200 upgrades and about 200 achievements', () => {
     expect(BUILDINGS).toHaveLength(10);
-    expect(UPGRADES).toHaveLength(200);
+    expect(UPGRADES).toHaveLength(190);
     expect(ACHIEVEMENTS).toHaveLength(200);
   });
 
   it('uses every id once', () => {
-    for (const list of [BUILDINGS, UPGRADES, ACHIEVEMENTS]) {
+    for (const list of [BUILDINGS, SHOP_ITEMS, UPGRADES, ACHIEVEMENTS]) {
       const ids = list.map((x) => x.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
@@ -192,41 +198,79 @@ describe('ascension', () => {
     expect(ascendGain(s)).toBe(2);
   });
 
-  it('resets the run but keeps ascended potatoes, achievements and shop upgrades', () => {
+  it('resets the run but keeps ascended potatoes, achievements and shop levels', () => {
     const s = newState(0);
     s.run_earned = 8_000_000;
     s.cookies = 500;
     s.buildings.click = 3;
-    s.upgrades = ['tapper1', 'offline1'];
+    s.upgrades = ['tapper1'];
+    s.shop.harvest = 4;
     s.achievements = ['clicks1'];
     ascend(s);
     expect(s.ascended).toBe(2);
     expect(s.ascensions).toBe(1);
     expect(s.cookies).toBe(0);
     expect(s.buildings.click).toBe(0);
-    expect(s.upgrades).toEqual(['offline1']);
+    expect(s.upgrades).toEqual([]);
+    expect(s.shop.harvest).toBe(4);
     expect(s.achievements).toEqual(['clicks1']);
   });
 
-  it('spends ascended potatoes in the shop without lowering the bonus', () => {
+  it('spends ascended potatoes on levels that get dearer, without lowering the bonus', () => {
     const s = newState(0);
-    s.ascended = 3;
+    s.ascended = 100;
     s.ascensions = 1;
+    const watch = shopItem('night-watch');
     const before = offlineLimit(s);
-    expect(buyUpgrade(s, upgrade('offline1'))).toBe(true); // costs 1
-    expect(buyUpgrade(s, upgrade('offline2'))).toBe(true); // costs 2
-    expect(buyUpgrade(s, upgrade('offline3'))).toBe(false); // costs 3, 0 left
-    expect(ascendedBalance(s)).toBe(0);
-    expect(ascendMult(s)).toBeCloseTo(1.03);
+    const first = shopCost(s, watch);
+    expect(buyShopItem(s, watch)).toBe(true);
+    const second = shopCost(s, watch);
+    expect(second).toBeGreaterThan(first);
+    expect(buyShopItem(s, watch)).toBe(true);
+    expect(ascendedBalance(s)).toBe(100 - first - second);
+    expect(ascendMult(s)).toBeCloseTo(2);
     expect(offlineLimit(s)).toBe(before + 60 * MINUTE);
+    s.ascended_spent = 100; // nothing left
+    expect(buyShopItem(s, watch)).toBe(false);
+    expect(s.shop['night-watch']).toBe(2);
   });
 
   it('opens the shop only after the first ascension', () => {
     const s = newState(0);
     s.ascended = 5;
-    expect(isUnlocked(s, upgrade('offline1'))).toBe(false);
+    expect(canBuyShopItem(s, shopItem('night-watch'))).toBe(false);
     s.ascensions = 1;
-    expect(isUnlocked(s, upgrade('offline1'))).toBe(true);
+    expect(canBuyShopItem(s, shopItem('night-watch'))).toBe(true);
+  });
+
+  it('Heavenly Harvest, Blessed Finger and Bulk Blessing do what they say', () => {
+    const s = newState(0);
+    s.buildings.minesweeper = 100; // 100 per second
+    s.shop.harvest = 2; // +10%
+    expect(cps(s)).toBeCloseTo(110);
+    expect(clickPower(s)).toBeCloseTo(1.1);
+    s.shop.harvest = 0;
+    s.shop.finger = 3; // +30%
+    expect(cps(s)).toBeCloseTo(100);
+    expect(clickPower(s)).toBeCloseTo(1.3);
+    s.upgrades.push('tapper7'); // each click also gives 1% of per second
+    expect(clickPower(s)).toBeCloseTo((1 + 1) * 1.3);
+
+    const farm = BUILDINGS.find((b) => b.id === 'tetris')!; // 1100
+    s.shop.bulk = 1;
+    expect(cost(s, farm)).toBe(1078); // 2% less
+    s.shop.bulk = 2;
+    expect(cost(s, farm)).toBe(1057); // and 2% less again: 1056.44
+    expect(shopEffectText(s, shopItem('bulk'))).toBe('-4%');
+    expect(shopEffectText(s, shopItem('finger'))).toBe('+30%');
+  });
+
+  it('stops Bulk Blessing at level 20', () => {
+    const s = newState(0);
+    s.ascended = 1e9;
+    s.ascensions = 1;
+    for (let i = 0; i < 25; i++) buyShopItem(s, shopItem('bulk'));
+    expect(s.shop.bulk).toBe(20);
   });
 });
 
@@ -282,6 +326,21 @@ describe('saves', () => {
     expect(s.upgrades).toEqual(['tapper1']);
     expect(s.ascended_spent).toBe(0);
     expect(s.last_save).toBe(5);
+  });
+
+  it('turns the old offline upgrades into Night Watch levels', () => {
+    const s = fromSave(JSON.stringify({ upgrades: ['tapper1', 'offline1', 'offline2', 'offline3'], ascended: 9, ascended_spent: 6 }), 5);
+    expect(s.upgrades).toEqual(['tapper1']);
+    expect(s.shop['night-watch']).toBe(3);
+    expect(ascendedBalance(s)).toBe(3);
+    const again = fromSave(JSON.stringify(s), 5); // and only once
+    expect(again.shop['night-watch']).toBe(3);
+  });
+
+  it('drops upgrades and achievements that are no longer in the game', () => {
+    const s = fromSave(JSON.stringify({ upgrades: ['tapper1', 'gone'], achievements: ['clicks1', 'gone'] }), 5);
+    expect(s.upgrades).toEqual(['tapper1']);
+    expect(s.achievements).toEqual(['clicks1']);
   });
 
   it('starts fresh without a save or with a broken one', () => {

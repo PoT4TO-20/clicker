@@ -623,7 +623,27 @@
     @keyframes toast-out { to { opacity: 0; transform: translateY(10px); } }
 
     /* Right side: shop */
-    #shop { display: flex; flex-direction: column; gap: 6px; }
+    #shop,
+    #blessings { display: flex; flex-direction: column; gap: 6px; }
+    #shop[hidden],
+    #ascension-shop[hidden] { display: none; }
+    .shop-note { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+
+    .tabs { display: flex; gap: 6px; margin-left: auto; }
+    .tab {
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+      background: none;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .tab:hover { color: var(--text); background: var(--tile-hover); }
+    .tab[aria-selected="true"] { color: var(--accent-text); background: var(--card); border-color: var(--accent); }
+    .tab[hidden] { display: none; }
 
     .building {
       display: grid;
@@ -648,6 +668,19 @@
     .building:active:not(:disabled) { transform: scale(0.98); }
     .building:disabled { opacity: 0.6; cursor: default; }
     .building[hidden] { display: none; }
+    /* Ascension shop buttons also say what one level does */
+    .building.blessing {
+      grid-template-areas:
+        "icon  name  owned"
+        "icon  desc  desc"
+        "icon  cost  rate";
+    }
+    .building.blessing:hover:not(:disabled) { border-color: #e0a800; background: var(--gold-bg); }
+    .blessing .b-owned { font-size: 16px; }
+    .blessing .b-owned,
+    .blessing .b-cost { color: var(--gold); }
+    .blessing .b-cost { font-weight: 600; }
+    .b-desc { grid-area: desc; font-size: 14px; color: var(--muted); }
     /* Not unlocked yet: a dark teaser with only the price showing */
     .building.mystery { color: var(--muted); background: var(--locked); }
     .building.mystery .b-name { letter-spacing: 0.1em; }
@@ -714,7 +747,7 @@
     <div class="popup-inner">
       <div class="confirm-icon ascend-icon">✨</div>
       <h2>Ascend?</h2>
-      <p>Your potatoes, buildings and upgrades start over. Achievements and stats stay. Each ascended potato boosts all production by 1%, forever.</p>
+      <p>Your potatoes, buildings and upgrades start over. Achievements, stats and the ascension shop stay. Each ascended potato boosts all production by 1%, forever.</p>
       <p>You will gain <span class="ascend-gain"><span id="ascend-gain">1</span> ascended potato(es)</span>.</p>
       <p>Production bonus: <span id="ascend-bonus-now">+0%</span> → <span class="ascend-gain" id="ascend-bonus-next">+1%</span></p>
       <div class="confirm-actions">
@@ -830,9 +863,20 @@
     </section>
 
     <aside class="panel">
-      <div class="panel-head"><h2>Shop</h2></div>
+      <div class="panel-head">
+        <h2>Shop</h2>
+        <!-- The second tab shows the ascended potatoes left to spend; hidden until the first ascension -->
+        <div class="tabs" role="tablist" aria-label="Shop">
+          <button class="tab" role="tab" id="tab-buildings" aria-controls="shop" aria-selected="true">Buildings</button>
+          <button class="tab" role="tab" id="tab-blessings" aria-controls="ascension-shop" aria-selected="false" tabindex="-1" title="Ascension shop" hidden>✨ 0</button>
+        </div>
+      </div>
       <div class="panel-list">
-        <div id="shop"></div>
+        <div id="shop" role="tabpanel" aria-labelledby="tab-buildings"></div>
+        <div id="ascension-shop" role="tabpanel" aria-labelledby="tab-blessings" hidden>
+          <p class="shop-note">Paid with ascended potatoes and kept when you ascend. Spending them doesn't lower your production bonus.</p>
+          <div id="blessings"></div>
+        </div>
       </div>
     </aside>
   </main>

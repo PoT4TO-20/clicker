@@ -8,6 +8,7 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_SECTIONS,
   BUILDINGS,
+  SHOP_ITEMS,
   UPGRADES,
   UPGRADE_SECTIONS,
   achievementSection,
@@ -53,6 +54,9 @@ function sections<T extends { id: string }>(
 
 heading('Shop buildings');
 group('Buildings', BUILDINGS, (b) => item(b.name, `icons/buildings/${b.id}.png`), '');
+
+heading('Ascension shop');
+group('Ascension shop', SHOP_ITEMS, (x) => item(x.name, `icons/shop/${x.id}.png`, x.desc), '');
 
 heading('Upgrades');
 const byCost = [...UPGRADES].sort((a, b) => a.cost - b.cost);

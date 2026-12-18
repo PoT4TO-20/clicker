@@ -10,6 +10,7 @@ export const ICONS = new Set<string>([
   'buildings/galaxy',
   'buildings/timemachine',
   'buildings/multiverse',
+  'shop/night-watch',
   'upgrades/tapper1',
   'upgrades/cursorer1',
   'upgrades/mine2',
@@ -19,7 +20,6 @@ export const ICONS = new Set<string>([
   'upgrades/syn-click-minesweeper-1',
   'upgrades/global1',
   'upgrades/shave-mult1',
-  'upgrades/offline1',
   'achievements/clicks1',
   'achievements/held1',
 ]);

@@ -5,6 +5,7 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_SECTIONS,
   BUILDINGS,
+  SHOP_ITEMS,
   UPGRADES,
   UPGRADE_SECTIONS,
   achievementSection,
@@ -12,16 +13,19 @@ import {
   type Achievement,
   type Building,
   type Section,
+  type ShopItem,
   type Upgrade,
 } from './data';
 import {
   SHAVE_STAGES,
   ascendGain,
+  ascendedBalance,
   boostActive,
   boostMult,
   boostMultValue,
   buildingRate,
   canAfford,
+  canBuyShopItem,
   cost,
   cps,
   fmtBonus,
@@ -30,7 +34,10 @@ import {
   fmtTime,
   isUnlocked,
   shaveStages,
+  shopCost,
+  shopEffectText,
   shopLooks,
+  shopMaxed,
 } from './game';
 import { ICONS } from './icon-list';
 import type { State } from './state';
@@ -38,7 +45,7 @@ import type { State } from './state';
 const $ = <T extends HTMLElement = HTMLElement>(selector: string, root: ParentNode = document): T =>
   root.querySelector<T>(selector)!;
 
-type IconFolder = 'buildings' | 'upgrades' | 'achievements';
+type IconFolder = 'buildings' | 'shop' | 'upgrades' | 'achievements';
 
 /** The item's picture as HTML, or its first letter while it has none. */
 const iconOf = (folder: IconFolder, item: { id: string; name: string }) =>
@@ -46,7 +53,7 @@ const iconOf = (folder: IconFolder, item: { id: string; name: string }) =>
     ? `<img src="icons/${folder}/${item.id}.png" alt="" loading="lazy" draggable="false">`
     : item.name[0];
 
-const priceText = (u: Upgrade) => (u.currency === 'ascended' ? `✨ ${u.cost}` : `🥔 ${fmtNum(u.cost)}`);
+const priceText = (u: Upgrade) => `🥔 ${fmtNum(u.cost)}`;
 
 /** Set text only when it changed (render runs every 10 ms). */
 function setText(el: HTMLElement, text: string): void {
@@ -79,6 +86,7 @@ function makeSections(container: HTMLElement, sections: Section[]): Record<strin
 export interface Actions {
   buy(building: Building): void;
   buyUpgrade(upgrade: Upgrade): void;
+  buyShopItem(item: ShopItem): void;
 }
 
 export function createUi(state: () => State, actions: Actions) {
@@ -115,15 +123,49 @@ export function createUi(state: () => State, actions: Actions) {
     shopButtons[b.id] = button;
   }
 
+  // Ascension shop: the same kind of buttons, behind the ✨ tab
+  const itemButtons: Record<string, HTMLButtonElement> = {};
+  for (const item of SHOP_ITEMS) {
+    const button = document.createElement('button');
+    button.className = 'building blessing';
+    button.innerHTML = `
+      <span class="b-icon">${iconOf('shop', item)}</span>
+      <span class="b-name">${item.name}</span>
+      <span class="b-owned"></span>
+      <span class="b-desc">${item.desc}</span>
+      <span class="b-cost"></span>
+      <span class="b-rate"></span>`;
+    button.addEventListener('click', () => actions.buyShopItem(item));
+    $('#blessings').appendChild(button);
+    itemButtons[item.id] = button;
+  }
+
+  const tabs = [$<HTMLButtonElement>('#tab-buildings'), $<HTMLButtonElement>('#tab-blessings')];
+  const openTab = (open: HTMLButtonElement) => {
+    for (const tab of tabs) {
+      tab.ariaSelected = String(tab === open);
+      tab.tabIndex = tab === open ? 0 : -1;
+      setHidden($(`#${tab.getAttribute('aria-controls')}`), tab !== open);
+    }
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => openTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      const other = tabs[1 - i];
+      if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || other.hidden) return;
+      openTab(other);
+      other.focus();
+    });
+  });
+
   const byCost = [...UPGRADES].sort((a, b) => a.cost - b.cost);
 
-  // Upgrades to buy: one row, cheapest first; ✨-priced ones after the potato-priced ones
+  // Upgrades to buy: one row, cheapest first
   const shopRow = document.createElement('div');
   shopRow.className = 'tile-row';
   $('#upgrades').appendChild(shopRow);
-  const shopOrder = [...byCost.filter((u) => u.currency === 'potatoes'), ...byCost.filter((u) => u.currency === 'ascended')];
   let cardFor: Upgrade | null = null; // the upgrade the card under the list describes
-  for (const u of shopOrder) {
+  for (const u of byCost) {
     const button = document.createElement('button');
     button.className = 'upgrade';
     button.innerHTML = `<span class="u-icon">${iconOf('upgrades', u)}</span>`;
@@ -196,6 +238,18 @@ export function createUi(state: () => State, actions: Actions) {
       setText($('.b-rate', button), mystery ? '??? per second' : `${fmtRate(buildingRate(s, b))} per second`);
       button.disabled = mystery || s.cookies < price;
     });
+
+    // Ascension shop
+    setHidden(tabs[1], s.ascensions === 0);
+    setText(tabs[1], `✨ ${fmtNum(ascendedBalance(s))}`);
+    for (const item of SHOP_ITEMS) {
+      const button = itemButtons[item.id];
+      const maxed = shopMaxed(s, item);
+      setText($('.b-owned', button), `Level ${s.shop[item.id]}`);
+      setText($('.b-cost', button), maxed ? 'Highest level' : `✨ ${fmtNum(shopCost(s, item))}`);
+      setText($('.b-rate', button), s.shop[item.id] > 0 ? `Now ${shopEffectText(s, item)}` : '');
+      button.disabled = !canBuyShopItem(s, item);
+    }
 
     // Upgrades: shown once unlocked and not bought yet
     const boughtCount: Record<string, number> = {};

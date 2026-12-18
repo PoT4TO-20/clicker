@@ -5,23 +5,30 @@
 // then leaves the game running. Shaving is counted as its average uplift
 // (the boost is on for duration / (duration + cooldown) of the time).
 // It ascends when that at least doubles its ascended potatoes (and gives 10 or more).
-// It ignores the ascension shop.
+// After each ascension it spends its ascended potatoes in the ascension shop on
+// whatever speeds it up most for the price, with a fifth of them on Night Watch
+// (the simulation never closes the game, so offline time has no value in it).
+// With --no-shop it never buys there, to see what the shop is worth.
 // Each step it buys whatever unlocked thing has the lowest
 // "time to afford + time to pay itself back".
 
-import { ACHIEVEMENTS, ACHIEVEMENT_SECTIONS, BUILDINGS, UPGRADES, UPGRADE_SECTIONS, achievementSection, upgradeSection, type Upgrade } from '../src/data';
+import { ACHIEVEMENTS, ACHIEVEMENT_SECTIONS, BUILDINGS, SHOP_ITEMS, UPGRADES, UPGRADE_SECTIONS, achievementSection, upgradeSection, type ShopItem, type Upgrade } from '../src/data';
 import {
   ascend,
   ascendGain,
+  ascendedBalance,
   boostDuration,
   boostMultValue,
   buildingRate,
+  buyShopItem,
+  canBuyShopItem,
   checkAchievements,
   clickPower,
   cost,
   cps,
   isUnlocked,
   shaveCooldown,
+  shopCost,
   shopLooks,
 } from '../src/game';
 import { newState, type State } from '../src/state';
@@ -67,6 +74,7 @@ const boughtAt: Record<string, number> = {};
 const achievedAt: Record<string, number> = {};
 let ascendAt = -1;
 const ascensions: string[] = [];
+const shopLines: string[] = [];
 const checkpoints = [HOUR, 2 * HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY, 14 * DAY, 28 * DAY];
 const checkpointLines: string[] = [];
 
@@ -108,11 +116,37 @@ function gainOf(p: Pick): number {
   return Math.max(gain, 1e-12);
 }
 
+/** Roughly how much faster one more level makes the next run, per ascended potato. */
+function shopValue(item: ShopItem, clickShare: number): number {
+  const level = s.shop[item.id];
+  const more = item.value / (1 + item.value * level);
+  const faster = { all: more, click: more * clickShare, cheaper: item.value * 0.7, offline: 0 }[item.effect]; // ~70% of spending is on buildings
+  return faster / shopCost(s, item);
+}
+
+function spendAscended(clickShare: number): void {
+  const watch = SHOP_ITEMS.find((x) => x.effect === 'offline')!;
+  let forWatch = ascendedBalance(s) / 5;
+  while (canBuyShopItem(s, watch) && shopCost(s, watch) <= forWatch) {
+    forWatch -= shopCost(s, watch);
+    buyShopItem(s, watch);
+  }
+  for (;;) {
+    const open = SHOP_ITEMS.filter((x) => x !== watch && canBuyShopItem(s, x));
+    if (!open.length) return;
+    buyShopItem(s, open.sort((a, b) => shopValue(b, clickShare) - shopValue(a, clickShare))[0]);
+  }
+}
+
 while (t < HORIZON) {
   const gain = ascendGain(s);
   if (gain >= 10 && gain >= s.ascended) {
     ascensions.push(`${fmt(t)} (+${gain}, total ${s.ascended + gain})`);
+    const clicking = (t < ACTIVE ? CLICK_RATE : IDLE_CLICK_RATE) * clickPower(s);
+    const clickShare = clicking / (clicking + cps(s));
     ascend(s);
+    if (!process.argv.includes('--no-shop')) spendAscended(clickShare);
+    shopLines.push(`  ${fmt(t).padEnd(8)} ${SHOP_ITEMS.map((x) => `${x.name} ${s.shop[x.id]}`).join(', ')}   left ✨ ${num(ascendedBalance(s))}`);
     continue;
   }
   for (const a of checkAchievements(s)) achievedAt[a.id] = t;
@@ -124,7 +158,7 @@ while (t < HORIZON) {
     if (looks[i] === 'unlocked') picks.push({ kind: 'building', id: b.id, cost: cost(s, b) });
   });
   for (const u of UPGRADES) {
-    if (u.currency === 'potatoes' && !s.upgrades.includes(u.id) && isUnlocked(s, u)) picks.push({ kind: 'upgrade', u, cost: u.cost });
+    if (!s.upgrades.includes(u.id) && isUnlocked(s, u)) picks.push({ kind: 'upgrade', u, cost: u.cost });
   }
 
   const inc = Math.max(income(s, t), 1e-9);
@@ -171,6 +205,9 @@ console.log(checkpointLines.join('\n'));
 console.log(`\nFirst ascended potato (1M earned): ${ascendAt < 0 ? 'never' : fmt(ascendAt)}`);
 console.log(`Ascensions (${ascensions.length}): ${ascensions.join(', ')}`);
 
+console.log('\nAscension shop after each ascension');
+console.log(shopLines.join('\n'));
+
 console.log('\nFirst of each building');
 let prev = 0;
 for (const b of BUILDINGS) {
@@ -182,7 +219,6 @@ for (const b of BUILDINGS) {
 
 console.log('\nUpgrades bought by: 1 day / 1 week / 4 weeks (of total)   slow ones = waited over 30% of their unlock time');
 for (const sec of UPGRADE_SECTIONS) {
-  if (sec.id === 'ascension') continue;
   const list = UPGRADES.filter((u) => upgradeSection(u) === sec.id);
   const by = (lim: number) => list.filter((u) => boughtAt[u.id] !== undefined && boughtAt[u.id] <= lim).length;
   const slow = list
@@ -203,7 +239,6 @@ if (process.argv.includes('--upgrades')) {
 
 console.log('\nAchievements by: 1 day / 1 week / 4 weeks (of total)');
 for (const sec of ACHIEVEMENT_SECTIONS) {
-  if (sec.id === 'ascension') continue;
   const list = ACHIEVEMENTS.filter((a) => achievementSection(a) === sec.id);
   const by = (lim: number) => list.filter((a) => achievedAt[a.id] !== undefined && achievedAt[a.id] <= lim).length;
   const missing = list.filter((a) => achievedAt[a.id] === undefined).map((a) => a.name);

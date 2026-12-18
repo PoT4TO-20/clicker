@@ -1,10 +1,11 @@
 Potato Clicker: icons to draw
-29 of 417 done. [x] = the file exists in public/.
+29 of 411 done. [x] = the file exists in public/.
 Made by `npm run icons` from src/data.ts. Run it again after adding pictures or content.
 Pictures are 192x192 PNG, like the potato. Save each one at the path shown, under public/.
 
 Done per section:
   Buildings                          10 / 10
+  Ascension shop                     1 / 4
   Upgrades: Clicks                   1 / 17
   Upgrades: Peeler                   1 / 12
   Upgrades: Potato Patch             1 / 12
@@ -19,7 +20,6 @@ Done per section:
   Upgrades: Synergies                1 / 18
   Upgrades: Global                   1 / 20
   Upgrades: Shaving                  1 / 15
-  Upgrades: Ascension shop           1 / 10
   Achievements: Clicks               1 / 22
   Achievements: Peeler               0 / 10
   Achievements: Potato Patch         0 / 10
@@ -54,6 +54,16 @@ SHOP BUILDINGS
   [x] Potato Galaxy                    icons/buildings/galaxy.png
   [x] Tater Time Machine               icons/buildings/timemachine.png
   [x] Mash Multiverse                  icons/buildings/multiverse.png
+
+
+ASCENSION SHOP
+==============
+
+  Ascension shop (4)
+  [x] Night Watch                      icons/shop/night-watch.png                  +30 minutes of offline time
+  [ ] Heavenly Harvest                 icons/shop/harvest.png                      +5% to all production
+  [ ] Blessed Finger                   icons/shop/finger.png                       +10% potatoes per click
+  [ ] Bulk Blessing                    icons/shop/bulk.png                         Buildings cost 2% less
 
 
 UPGRADES
@@ -276,18 +286,6 @@ UPGRADES
   [ ] Instant Skin                     icons/upgrades/shave-cool4.png              Skin grows back 1 minute sooner
   [ ] One-Two-Three Peel               icons/upgrades/shave-stage3.png             One shave fewer to start a boost
   [ ] Blinding Tater                   icons/upgrades/shave-mult4.png              Boost multiplier +0.5
-
-  Ascension shop (10)
-  [x] Night Watch                      icons/upgrades/offline1.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Sleepy Spuds                     icons/upgrades/offline2.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Dream Harvest                    icons/upgrades/offline3.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Midnight Shift                   icons/upgrades/offline4.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Moon Farming                     icons/upgrades/offline5.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Hibernation                      icons/upgrades/offline6.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Long Nap                         icons/upgrades/offline7.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Weekend Away                     icons/upgrades/offline8.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Vacation Mode                    icons/upgrades/offline9.png                 Offline potatoes count for 30 more minutes. Kept when you ascend.
-  [ ] Eternal Slumber                  icons/upgrades/offline10.png                Offline potatoes count for 30 more minutes. Kept when you ascend.
 
 
 ACHIEVEMENTS

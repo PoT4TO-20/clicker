@@ -1,6 +1,17 @@
 // Game rules. No DOM here, so everything can be tested with plain numbers.
 
-import { ACHIEVEMENTS, BUILDINGS, UPGRADES, type Achievement, type Building, type Requirement, type Stat, type Upgrade } from './data';
+import {
+  ACHIEVEMENTS,
+  BUILDINGS,
+  SHOP_ITEMS,
+  UPGRADES,
+  type Achievement,
+  type Building,
+  type Requirement,
+  type ShopItem,
+  type Stat,
+  type Upgrade,
+} from './data';
 import type { State } from './state';
 
 export const MINUTE = 60 * 1000;
@@ -70,10 +81,55 @@ function owned(s: State): Upgrade[] {
   return ownedList;
 }
 
+// ── Ascension shop ──────────────────────────────────────────
+
+/** Total effect of an ascension shop item: its value per level × levels bought. */
+function shopTotal(s: State, effect: ShopItem['effect']): number {
+  let total = 0;
+  for (const item of SHOP_ITEMS) if (item.effect === effect) total += item.value * s.shop[item.id];
+  return total;
+}
+
+/** Buildings cost this share of their normal price (each level takes 2% off what's left). */
+function priceMult(s: State): number {
+  let m = 1;
+  for (const item of SHOP_ITEMS) if (item.effect === 'cheaper') m *= (1 - item.value) ** s.shop[item.id];
+  return m;
+}
+
+/** Ascended potatoes for the next level. */
+export function shopCost(s: State, item: ShopItem): number {
+  return Math.ceil(Math.round(item.base_cost * item.growth ** s.shop[item.id] * 1e6) / 1e6);
+}
+
+export function shopMaxed(s: State, item: ShopItem): boolean {
+  return item.max !== undefined && s.shop[item.id] >= item.max;
+}
+
+export function canBuyShopItem(s: State, item: ShopItem): boolean {
+  return s.ascensions > 0 && !shopMaxed(s, item) && ascendedBalance(s) >= shopCost(s, item);
+}
+
+/** Buy one level if possible. Returns whether it was bought. */
+export function buyShopItem(s: State, item: ShopItem): boolean {
+  if (!canBuyShopItem(s, item)) return false;
+  s.ascended_spent += shopCost(s, item);
+  s.shop[item.id] += 1;
+  return true;
+}
+
+/** What all levels of an item do together: "+1h 30m", "+15%", "-18.3%". */
+export function shopEffectText(s: State, item: ShopItem): string {
+  const percent = (x: number) => `${Math.round(x * 1000) / 10}%`;
+  if (item.effect === 'offline') return `+${fmtDuration(shopTotal(s, 'offline') * MINUTE)}`;
+  if (item.effect === 'cheaper') return `-${percent(1 - priceMult(s))}`;
+  return `+${percent(item.value * s.shop[item.id])}`;
+}
+
 // ── Production ──────────────────────────────────────────────
 
 export function cost(s: State, building: Building): number {
-  const price = building.base_cost * building.growth ** s.buildings[building.id];
+  const price = building.base_cost * building.growth ** s.buildings[building.id] * priceMult(s);
   return Math.ceil(Math.round(price * 1e6) / 1e6);
 }
 
@@ -81,9 +137,9 @@ export function ascendMult(s: State): number {
   return 1 + ASCEND_BONUS * s.ascended;
 }
 
-/** Global upgrades: each multiplies all production. */
+/** Heavenly Harvest and the global upgrades: each multiplies all production. */
 export function globalMult(s: State): number {
-  let m = 1;
+  let m = 1 + shopTotal(s, 'all');
   for (const u of owned(s)) if (u.effect.type === 'global') m *= 1 + u.effect.bonus;
   return m;
 }
@@ -98,7 +154,8 @@ export function clickPower(s: State): number {
     if (e.type === 'click_per') power *= 1 + e.bonus * s.buildings[e.per];
     if (e.type === 'click_cps') ofCps += e.percent;
   }
-  return power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? cps(s) * ofCps : 0);
+  const base = power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? cps(s) * ofCps : 0);
+  return base * (1 + shopTotal(s, 'click'));
 }
 
 /** Building tiers and synergies for one building (not global / ascension). */
@@ -190,9 +247,7 @@ export function boostMult(s: State, now: number): number {
 // ── Offline and ascension ───────────────────────────────────
 
 export function offlineLimit(s: State): number {
-  let extra = 0;
-  for (const u of owned(s)) if (u.effect.type === 'offline') extra += u.effect.minutes * MINUTE;
-  return OFFLINE_BASE + OFFLINE_PER_ASCENSION * s.ascensions + extra;
+  return OFFLINE_BASE + OFFLINE_PER_ASCENSION * s.ascensions + shopTotal(s, 'offline') * MINUTE;
 }
 
 /** Potatoes made while away (capped). Moves last_save to now. */
@@ -215,7 +270,7 @@ export function ascendedBalance(s: State): number {
   return s.ascended - s.ascended_spent;
 }
 
-/** Start a new run, keeping achievements, stats, ascended potatoes and ascension-shop upgrades. */
+/** Start a new run, keeping achievements, stats, ascended potatoes and ascension shop levels. */
 export function ascend(s: State): void {
   const gain = ascendGain(s);
   if (gain < 1) return;
@@ -223,7 +278,7 @@ export function ascend(s: State): void {
   s.ascensions += 1;
   s.cookies = 0;
   for (const b of BUILDINGS) s.buildings[b.id] = 0;
-  s.upgrades = s.upgrades.filter((id) => UPGRADES.find((u) => u.id === id)?.currency === 'ascended');
+  s.upgrades = [];
   s.run_earned = 0;
   s.shave_stage = 0;
   s.boost_until = 0;
@@ -232,14 +287,13 @@ export function ascend(s: State): void {
 // ── Buying upgrades ─────────────────────────────────────────
 
 export function canAfford(s: State, u: Upgrade): boolean {
-  return u.currency === 'ascended' ? ascendedBalance(s) >= u.cost : s.cookies >= u.cost;
+  return s.cookies >= u.cost;
 }
 
 /** Buy an upgrade if it's unlocked, not owned and affordable. Returns whether it was bought. */
 export function buyUpgrade(s: State, u: Upgrade): boolean {
   if (s.upgrades.includes(u.id) || !isUnlocked(s, u) || !canAfford(s, u)) return false;
-  if (u.currency === 'ascended') s.ascended_spent += u.cost;
-  else s.cookies -= u.cost;
+  s.cookies -= u.cost;
   s.upgrades.push(u.id);
   return true;
 }
