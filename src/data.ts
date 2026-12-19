@@ -116,11 +116,11 @@ export const UPGRADE_SECTIONS: Section[] = [
 export function upgradeSection(u: Upgrade): string {
   switch (u.effect.type) {
     case 'click':
-    case 'click_per':
     case 'click_cps':
       return 'clicks';
     case 'building':
       return u.effect.target;
+    case 'click_per': // clicks, for every Peeler: a synergy too
     case 'synergy':
       return 'synergy';
     case 'global':
