@@ -2,9 +2,12 @@
 // The JSON shape matches the old Python version, so old saves still load.
 
 import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from './data';
-import { cleanAccount, cleanSkills, skillsCost, type Account } from './skills';
+import { cleanAccount, cleanSkills, cleanSwitched, skillsCost, takeBackAscended, type Account } from './skills';
 
 export const SAVE_KEY = 'potato_save';
+
+/** Goes up when the ascended tree changes so much that everyone chooses again (renewTree). */
+export const TREE_VERSION = 2;
 
 export interface State {
   cookies: number;
@@ -27,8 +30,11 @@ export interface State {
   ascended: number; // ascended potatoes, all ever earned (the production bonus uses these)
   ascended_spent: number; // spent in the ascended skill tree
   skills: Record<string, number>; // ascended skill id -> phases; replaced, never changed in place (skills.ts)
+  switched: string[]; // the sacrifices switched on; replaced too
+  tree_version: number; // the ascended tree the skills were bought in
   account: Account | null; // the achievement tree as the account last had it, or null signed out; replaced too
-  refunded: number; // ascended potatoes the old ascension shop gave back, until the player has been told
+  refunded: number; // ascended potatoes given back because the tree changed, until the player has been told
+  points_back: boolean; // the site gave the skill points back too; until the player has been told
   ascensions: number;
   pending: number; // offline potatoes not collected yet
   last_save: number; // ms timestamp
@@ -58,8 +64,11 @@ export function newState(now: number): State {
     ascended: 0,
     ascended_spent: 0,
     skills: {},
+    switched: [],
+    tree_version: TREE_VERSION,
     account: null,
     refunded: 0,
+    points_back: false,
     ascensions: 0,
     pending: 0,
     last_save: now,
@@ -78,7 +87,7 @@ export function fromSave(text: string | null, now: number): State {
     return state;
   }
 
-  const { buildings, skills, account, ...rest } = data;
+  const { buildings, skills, switched, tree_version, account, ...rest } = data;
   for (const key of Object.keys(state) as (keyof State)[]) {
     if (key in rest && (rest as any)[key] !== undefined) {
       (state as any)[key] = (rest as any)[key];
@@ -93,7 +102,12 @@ export function fromSave(text: string | null, now: number): State {
     state.ascended_spent = 0;
   } else {
     state.skills = cleanSkills(skills);
-    state.ascended_spent = skillsCost(state.skills);
+    state.switched = cleanSwitched(switched, state.skills);
+    state.tree_version = tree_version ?? 1;
+    // the site gives the achievement skills back at the same time (demo-site server/stats.js)
+    if (state.tree_version !== TREE_VERSION) state.points_back = !!state.account?.skills.length;
+    // an older tree had other prices: what was really spent stays until renewTree()
+    if (state.tree_version === TREE_VERSION) state.ascended_spent = skillsCost(state.skills);
   }
 
   // A save from before the timer, with the skin still growing back: a window around its time
@@ -110,6 +124,17 @@ export function fromSave(text: string | null, now: number): State {
   state.upgrades = state.upgrades.filter(known(UPGRADES));
   state.achievements = state.achievements.filter(known(ACHIEVEMENTS));
   return state;
+}
+
+/**
+ * The ascended tree isn't the one these skills were bought in: every ascended potato back.
+ * Not in fromSave(): the old skills still count for the time the game was closed.
+ */
+export function renewTree(s: State): void {
+  if (s.tree_version === TREE_VERSION) return;
+  s.refunded += s.ascended_spent;
+  takeBackAscended(s);
+  s.tree_version = TREE_VERSION;
 }
 
 let resetting = false; // the page is about to reload, with another farm or none

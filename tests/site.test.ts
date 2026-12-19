@@ -16,11 +16,11 @@ describe('leaderboard reports', () => {
     expect(sent).toEqual([]);
   });
 
-  it('sends ascensions and whole potatoes', () => {
+  it('sends ascended and whole potatoes', () => {
     const { sent, reporter, s } = setup();
     s.earned = 12.7;
     reporter.now(s, 0);
-    expect(sent).toEqual([{ type: 'score', board: 'clicker-ascensions', value: 0, extra: { potatoes: 12 } }]);
+    expect(sent).toEqual([{ type: 'score', board: 'clicker-ascended', value: 0, extra: { potatoes: 12 } }]);
   });
 
   it('waits a minute between regular reports, and skips unchanged ones', () => {
@@ -38,11 +38,11 @@ describe('leaderboard reports', () => {
 
   it('reports an ascension at once, with the total kept', () => {
     const { sent, reporter, s } = setup();
-    s.earned = s.run_earned = 5_000_000;
+    s.earned = s.run_earned = 30_000_000;
     reporter.now(s, 0);
     ascend(s);
     reporter.now(s, 1);
-    expect(sent.at(-1)).toMatchObject({ value: 1, extra: { potatoes: 5_000_000 } });
+    expect(sent.at(-1)).toMatchObject({ value: 3, extra: { potatoes: 30_000_000 } });
   });
 });
 

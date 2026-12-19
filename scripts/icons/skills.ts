@@ -187,7 +187,37 @@ export const skillIcons: Record<string, () => Canvas> = {
     return spud(cloud(c, 12, 3, 1.3), 11.5, 20, 4, 2.6);
   },
 
+  'neglected-farm': () => {
+    // a crooked house with a boarded window, weeds in front
+    const c = house(icon(), 4, 4, 15, 16, R.grey, R.brown);
+    c.rect(8, 11, 7, 6, INK).line(7, 11, 15, 16, '#b8935a', 2).line(15, 11, 7, 16, '#85522a', 2).rect(0, 20, 24, 4, R.soil);
+    for (const [x, h] of [[1, 5], [4, 8], [17, 7], [21, 9]]) c.line(x, 20, x + 1, 20 - h, '#6bb03f').line(x + 1, 20, x - 1, 22 - h, '#4c8a2e');
+    return c;
+  },
+  'all-or-nothing': () => {
+    // a die: one half on fire, the other one frozen
+    const c = icon().poly([[1, 12], [2, 5], [4, 8], [7, 0], [9, 7], [11, 4], [12, 12]], R.red).poly([[3, 12], [4, 9], [7, 5], [9, 10], [10, 12]], R.orange[1]);
+    c.rect(1, 10, 11, 13, R.red).rect(12, 10, 11, 13, R.blue);
+    for (const [x, y] of [[3, 12], [8, 12], [3, 19], [8, 19], [16, 16]]) c.rect(x, y, 2, 2, '#ffffff');
+    return sparkle(sparkle(c, 16, 5, '#9fd4f5', true), 21, 8, '#9fd4f5');
+  },
+  'unplugged-robot': () =>
+    robot(icon(), 1, 1, R.grey).rect(3, 6, 3, 3, INK).rect(8, 6, 3, 3, INK).line(7, 14, 7, 20, '#37333f', 2).line(7, 20, 13, 20, '#37333f', 2)
+      .rect(13, 17, 5, 6, R.red).rect(18, 18, 4, 1, R.steel[1]).rect(18, 21, 4, 1, R.steel[1]).stamp(bolt(icon(), 15, 4)),
+
   // ── Ascended tree: buildings and upgrades ──
+  'hands-off': () => hand(icon(), 6, 4, R.blue).ring(11.5, 11.5, 11.5, 11.5, 2.5, R.red).line(4, 4, 19, 19, '#d94a3a', 3),
+  'quiet-fields': () => {
+    const c = backdrop(icon(), '#9fd4f5');
+    c.rect(0, 11, 24, 13, R.green);
+    for (const y of [14, 18, 22]) c.rect(0, y, 24, 1, R.soil[2]);
+    return text(text(moon(c, 6, 5, 4), 13, 2, 'Z'), 18, 6, 'Z').dots(null, [0, 0], [23, 0], [0, 23], [23, 23]);
+  },
+  'night-shift': () => {
+    const c = night(7);
+    moon(c, 18, 5, 4);
+    return spudman(c.poly([[14, 14], [23, 8], [23, 22], [14, 17]], '#fff3a3'), 9, 15, 6, 'happy').rect(4, 7, 10, 3, R.gold).rect(6, 5, 6, 2, R.gold).rect(13, 14, 3, 3, R.steel);
+  },
   'strong-foundations': () => bricks(house(icon(), 4, 0, 16, 13, R.cream, R.teal), 1, 13, 22, 3, R.grey),
   'field-hands': () => spudman(icon().rect(19, 3, 1, 19, R.wood[2]).rect(17, 2, 5, 1, R.steel[2]).rect(17, 3, 1, 3, R.steel[2]).rect(21, 3, 1, 3, R.steel[2]), 9, 12, 6, 'happy').rect(2, 5, 15, 2, R.gold).rect(6, 1, 7, 4, R.gold),
   'bargain-hunter': () => coin(icon().line(15, 15, 21, 21, '#85522a', 3).ell(9.5, 9.5, 9, 9, R.steel).ell(9.5, 9.5, 7, 7, '#d5eef2'), 9.5, 9.5, 5, R.gold, false).stamp(text(icon(), 8, 7, '%')),

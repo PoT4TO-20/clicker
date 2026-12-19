@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyOffline } from '../src/game';
 import { newState, type State } from '../src/state';
-import { decide, progressMark, takenOver, type AccountSave, type SyncRecord } from '../src/sync';
+import { decide, keepIds, progressMark, takenOver, type AccountSave, type SyncRecord } from '../src/sync';
 
 const farm = (over: Partial<State> = {}): State => ({ ...newState(1000), earned: 500, clicks: 10, ...over });
 const acc = (id: string, past: Record<string, string> = {}, save = '{}'): AccountSave => ({ id, save, at: 0, past });
@@ -36,6 +36,13 @@ describe('which farm goes on', () => {
       expect(decide(farm(change), rec({ ids: [sent('a', s)] }), 'me', acc('x'))).toBe('ask');
     }
     expect(decide(s, rec({ uid: null }), 'me', acc('x'))).toBe('ask');
+  });
+  it('never forgets the last save the account had, however many fail after it', () => {
+    const s = farm();
+    let ids = [sent('a', s)];
+    for (let i = 0; i < 40; i++) ids = keepIds([...ids, sent(`failed${i}`, s, false)]);
+    expect(ids).toHaveLength(12);
+    expect(decide(farm({ clicks: 99 }), rec({ ids }), 'me', acc('a'))).toBe('keep');
   });
   it('asks before someone else’s farm in this browser goes to an account', () => {
     const s = farm();

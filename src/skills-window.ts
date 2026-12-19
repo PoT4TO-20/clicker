@@ -8,16 +8,20 @@ import {
   ASCENDED_SKILLS,
   BRANCHES,
   OPEN_SKILLS,
+  OTHER_SIDE,
+  SACRIFICES,
+  SECOND_SIDE,
   TREE_COST,
   ascendedLeft,
   choosesSide,
   effectText,
-  halfOf,
-  mainSide,
+  isOn,
   nextCost,
   phaseOf,
   pointsLeft,
   sideBought,
+  sideFull,
+  sideOpen,
   sidePhases,
   whyNotAscended,
   whyNotOpen,
@@ -40,6 +44,8 @@ const setText = (el: HTMLElement, text: string) => {
 export interface SkillActions {
   buyPoints(skill: AchievementSkill): void;
   buyAscended(skill: AscendedSkill): void;
+  /** Turn a sacrifice on or off. */
+  toggle(skill: AscendedSkill): void;
   openTree(): void;
   /** The window opened: the account may have changed on another device. */
   opened(): void;
@@ -49,7 +55,6 @@ export interface SkillActions {
 
 type Kind = 'points' | 'ascended';
 const SIDE_TITLES: Record<Side, string> = { clicks: 'Clicks', buildings: 'Buildings', middle: 'For everyone' };
-const OTHER = { clicks: 'buildings', buildings: 'clicks' } as const;
 
 const iconOf = (k: Skill) => {
   const path = [`skills/${k.id}`, `shop/${k.id}`].find((p) => ICONS.has(p));
@@ -63,6 +68,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
   const stages: Record<Kind, HTMLElement> = { points: $('#tree-points'), ascended: $('#tree-ascended') };
   const detail = $('#skill-detail');
   const buyButton = $<HTMLButtonElement>('#skill-buy');
+  const switchButton = $<HTMLButtonElement>('#skill-switch');
   const gate = $('#tree-gate');
   const gateButton = $<HTMLButtonElement>('#tree-open');
 
@@ -99,8 +105,8 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
       nodes(ASCENDED_SKILLS),
       menuPic('ascend'),
       [
-        { x: -4.4, y: -2.1, el: sideLabels.clicks },
-        { x: 4.4, y: -2.1, el: sideLabels.buildings },
+        { x: -4.4, y: -3, el: sideLabels.clicks },
+        { x: 4.4, y: -3, el: sideLabels.buildings },
       ],
       events('ascended'),
     ),
@@ -153,6 +159,23 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     else actions.buyAscended(ASCENDED_SKILLS.find((k) => k.id === id)!);
     render();
   });
+  switchButton.addEventListener('click', () => {
+    const k = SACRIFICES.find((x) => x.id === (pointed ?? selected.ascended));
+    if (k) actions.toggle(k);
+  });
+
+  // The sacrifices owned, by the potato: one tap turns them on or off
+  const quick = SACRIFICES.map((k) => {
+    const button = document.createElement('button');
+    button.className = 'switch';
+    button.innerHTML = iconOf(k);
+    button.hidden = true;
+    button.setAttribute('role', 'switch');
+    button.addEventListener('click', () => actions.toggle(k));
+    $('#switches').append(button);
+    return { k, button };
+  });
+
   gateButton.addEventListener('click', () => {
     if (gateButton.ariaDisabled === 'true') return;
     actions.openTree();
@@ -171,9 +194,9 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
       case 'signed-out': return { known: 'Sign in to use your skill points.', waiting: 'Loading your skill points…', failed: 'Your skill points couldn’t be loaded.', away: 'Skill points work on potato-me.com.' }[actions.accountAnswer()];
       case 'closed': return `Open this tree first, for ${points(TREE_COST)}.`;
       case 'needs': return `Needs ${k.needs.map(nameOf).join(' or ')} first.`;
-      case 'half': {
-        const side = (k as AscendedSkill).side as 'clicks' | 'buildings';
-        return `${SIDE_TITLES[OTHER[side]]} is your main side, so this one stops at ${halfOf(side)} phases. You can take your skills back when you ascend.`;
+      case 'locked': {
+        const other = OTHER_SIDE[(k as AscendedSkill).side as 'clicks' | 'buildings'];
+        return `Finish ${SIDE_TITLES[other]} first: ${sideBought(s, other)} / ${sidePhases(other)}. Or take your skills back when you ascend, and choose again.`;
       }
       case 'price': {
         const cost = nextCost(s, k)!;
@@ -188,7 +211,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     const s = state();
     const left = ascendedLeft(s);
     const balance = { points: s.account ? `${pointsLeft(s.account)}` : '', ascended: fmtNum(left) };
-    const key = JSON.stringify([balance, left, s.account, s.account ? '' : actions.accountAnswer(), s.skills, kind, selected, pointed, s.ascensions > 0]);
+    const key = JSON.stringify([balance, left, s.account, s.account ? '' : actions.accountAnswer(), s.skills, s.switched, kind, selected, pointed, s.ascensions > 0]);
     if (key === drawn) return;
     drawn = key;
 
@@ -198,13 +221,21 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     }
     $('#skills-btn').setAttribute('aria-label', `Skills: ${s.account ? `${points(pointsLeft(s.account))}, ` : ''}${fmtNum(left)} ascended potatoes to spend`);
 
+    for (const { k, button } of quick) {
+      button.hidden = !phaseOf(s, k);
+      const on = isOn(s, k);
+      button.ariaChecked = String(on);
+      button.title = `${k.name}: ${on ? 'on' : 'off'}. ${k.about}`;
+      button.setAttribute('aria-label', `${k.name}. ${k.about}`);
+    }
+
     const bought = (id: string) => phaseOf(s, [...ACHIEVEMENT_SKILLS, ...ASCENDED_SKILLS].find((k) => k.id === id)!) > 0;
     const look = (k: Skill, why: Why | null) => {
       const n = phaseOf(s, k);
       const all = k.costs.length;
-      const cls = [n === all ? 'full' : n ? 'some' : '', why === null ? 'can' : '', !n && why !== 'price' && why !== null ? 'shut' : ''].filter(Boolean).join(' ');
-      const says = `${k.name}: ${effectText(k, Math.min(all, n + 1))}. ${n === all ? 'Bought' : all > 1 ? `${n} of ${all} phases` : 'Not bought'}`;
-      return [cls, all > 1 ? `${n}/${all}` : '', says] as const;
+      const cls = [k.effect === 'sacrifice' ? `swap${isOn(s, k) ? ' on' : ''}` : '', n === all ? 'full' : n ? 'some' : '', why === null ? 'can' : '', !n && why !== 'price' && why !== null ? 'shut' : ''].filter(Boolean).join(' ');
+      const says = `${k.name}: ${effectText(k, Math.min(all, n + 1))}. ${n === all ? (k.effect === 'sacrifice' ? `Bought, switched ${isOn(s, k) ? 'on' : 'off'}` : 'Bought') : all > 1 ? `${n} of ${all} phases` : 'Not bought'}`;
+      return [cls, all > 1 ? `${n}/${all}` : k.effect === 'sacrifice' && n ? (isOn(s, k) ? 'On' : 'Off') : '', says] as const;
     };
     if (kind === 'points') {
       for (const k of ACHIEVEMENT_SKILLS) trees.points.draw(k.id, ...look(k, whyNotPoints(s, k)));
@@ -212,10 +243,9 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     } else {
       for (const k of ASCENDED_SKILLS) trees.ascended.draw(k.id, ...look(k, whyNotAscended(s, k)));
       trees.ascended.drawLines(bought);
-      const main = mainSide(s);
       for (const side of ['clicks', 'buildings'] as const) {
-        const limit = main && main !== side ? halfOf(side) : sidePhases(side);
-        sideLabels[side].innerHTML = `${SIDE_TITLES[side]} <b>${sideBought(s, side)} / ${limit}</b>${main === side ? ' <i>main side</i>' : ''}`;
+        const note = sideFull(s, side) ? 'full' : !sideOpen(s, side) ? 'locked' : sideFull(s, OTHER_SIDE[side]) ? `price ×${SECOND_SIDE}` : '';
+        sideLabels[side].innerHTML = `${SIDE_TITLES[side]} <b>${sideBought(s, side)} / ${sidePhases(side)}</b>${note ? ` <i${note === 'locked' ? ' class="locked"' : ''}>${note}</i>` : ''}`;
       }
     }
 
@@ -253,7 +283,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
         $('#skill-none-about'),
         kind === 'points'
           ? 'Every achievement gives one skill point. There are just enough of them for everything.'
-          : `Paid with ascended potatoes, which keep their bonus when you spend them. Only one side can be filled: once Clicks or Buildings goes past half (${halfOf('clicks')} phases), it’s your main side and the other stops at half.`,
+          : `Paid with ascended potatoes, which keep their bonus when you spend them. Clicks and Buildings go one after the other: the first skill you buy in one locks the other until it’s full (${sidePhases('clicks')} phases). The second one costs ${SECOND_SIDE} times as much. The round ones are sacrifices: you can switch them on and off, and they aren’t needed to fill a side.`,
       );
       return;
     }
@@ -266,17 +296,26 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     }
     setText($('#skill-name'), k.name);
     const group = kind === 'points' ? BRANCHES.find((b) => b.id === (k as AchievementSkill).branch)!.title : OPEN_SKILLS.includes(k.id) ? SIDE_TITLES.middle : (k as AscendedSkill).side === 'middle' ? 'Middle' : SIDE_TITLES[(k as AscendedSkill).side];
-    setText($('#skill-group'), k.costs.length > 1 ? `${group} · phase ${n} of ${k.costs.length}` : group);
+    const swap = k.effect === 'sacrifice';
+    setText($('#skill-group'), swap ? `${group} · sacrifice` : k.costs.length > 1 ? `${group} · phase ${n} of ${k.costs.length}` : group);
     const next = n < k.costs.length;
     setText($('#skill-now'), n ? `${next || k.costs.length > 1 ? 'Now: ' : ''}${effectText(k, n)}` : '');
     setText($('#skill-next'), next ? `${n ? 'Next: ' : ''}${effectText(k, n + 1)}` : '');
     const chooses = kind === 'ascended' && not === null && choosesSide(s, k as AscendedSkill);
     const side = (k as AscendedSkill).side as 'clicks' | 'buildings';
     const reasonText = chooses
-      ? `This makes ${SIDE_TITLES[side]} your main side: ${SIDE_TITLES[OTHER[side]]} then stops at ${halfOf(OTHER[side])} phases, until you take your skills back.`
-      : reason(s, k, not);
+      ? `This chooses ${SIDE_TITLES[side]}: ${SIDE_TITLES[OTHER_SIDE[side]]} stays locked until ${SIDE_TITLES[side]} is full, or until you take your skills back when you ascend.`
+      : swap && n
+        ? (k as AscendedSkill).swap!.buildings! < 1 && isOn(s, k) ? 'It counts while the game is closed too: switch it off before you leave.' : 'Switch it on and off whenever you like.'
+        : swap && not === null ? 'You can switch it on and off whenever you like.' : reason(s, k, not);
     setText($('#skill-why'), reasonText);
     $('#skill-why').classList.toggle('warn', chooses);
+    switchButton.hidden = !swap || !n;
+    if (swap) {
+      switchButton.ariaChecked = String(isOn(s, k));
+      setText(switchButton, isOn(s, k) ? 'On' : 'Off');
+      switchButton.setAttribute('aria-label', k.name);
+    }
     const cost = nextCost(s, k);
     buyButton.hidden = cost === null;
     buyButton.className = kind === 'points' ? 'price-points' : 'price-ascended';

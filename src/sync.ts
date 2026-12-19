@@ -40,6 +40,8 @@ export interface AccountSave {
 /** What the player did, without what grows by itself: the same mark means nothing to lose. */
 export const progressMark = (s: State): string =>
   [s.clicks, Object.values(s.buildings).reduce((a, b) => a + b, 0), s.upgrades.length, s.ascensions, Object.values(s.skills).reduce((a, b) => a + b, 0), s.boosts].join();
+/** Worth sending soon: also what was switched, which is never a reason to ask. */
+const sendMark = (s: State): string => `${progressMark(s)} ${s.switched.join()}`;
 export const hasFarm = (s: State): boolean => s.earned >= 1 || s.ascensions > 0;
 
 /** keep: this farm goes on. take: the account's replaces it. ask: the player chooses. */
@@ -75,7 +77,13 @@ function readRecord(): SyncRecord {
   }
   return { dev: newId(), uid: null, ids: [], taken: 0 };
 }
-const writeRecord = (r: SyncRecord): void => localStorage.setItem(SYNC_KEY, JSON.stringify({ ...r, ids: r.ids.slice(-KEEP_IDS) }));
+/** The last ones, and always the last one the account surely had: many saves in a row may have failed. */
+export function keepIds(ids: SentSave[]): SentSave[] {
+  const last = ids.slice(-KEEP_IDS);
+  const sure = ids.filter((x) => x.ok).at(-1);
+  return !sure || last.includes(sure) ? last : [sure, ...last.slice(1)];
+}
+const writeRecord = (r: SyncRecord): void => localStorage.setItem(SYNC_KEY, JSON.stringify({ ...r, ids: keepIds(r.ids) }));
 
 export type SyncStatus = 'off' | 'signed-out' | 'on' | 'failed';
 export interface SyncActions {
@@ -88,8 +96,9 @@ export interface SyncActions {
 /**
  * `page`: the site's page around the game, or null without one. It sends the requests: the game's
  * own frame is gone at once when the player presses Stop, and its last save would be lost with it.
+ * `playing`: false while the game is paused. What it has then may be older than another tab's farm.
  */
-export function createSync(state: () => State, page: Window | null, actions: SyncActions) {
+export function createSync(state: () => State, page: Window | null, playing: () => boolean, actions: SyncActions) {
   let status: SyncStatus = 'off';
   let uid: string | null = null;
   let asking = false;
@@ -132,7 +141,7 @@ export function createSync(state: () => State, page: Window | null, actions: Syn
         }
         const now = readRecord();
         const before = JSON.stringify(now);
-        writeRecord({ ...now, uid: to, ids: account ? [{ id: account.id, mark: '', ok: false }] : [] });
+        writeRecord({ ...now, uid: to, ids: [...(now.uid === to ? now.ids : []), ...(account ? [{ id: account.id, mark: '', ok: false }] : [])] });
         const done = await send();
         if (done && account?.save) localStorage.setItem(OLD_KEY, account.save);
         if (done === false) localStorage.setItem(SYNC_KEY, before); // still undecided
@@ -153,7 +162,7 @@ export function createSync(state: () => State, page: Window | null, actions: Syn
   async function query(): Promise<void> {
     askedAt = Date.now();
     try {
-      const r = await page!.fetch(`${URL}?save=1`);
+      const r = await page!.fetch(`${URL}?save=1`, { cache: 'no-store' });
       if (!r.ok) throw new Error(String(r.status));
       const answer = await r.json();
       heard(answer.uid, answer.save ?? null);
@@ -172,7 +181,7 @@ export function createSync(state: () => State, page: Window | null, actions: Syn
     // remembered before it's sent: the page may be gone when the answer comes
     writeRecord({ ...rec, ids: [...rec.ids, { id, mark, ok: false }] });
     sentAt = Date.now();
-    sentMark = mark;
+    sentMark = sendMark(s);
     try {
       const r = await page!.fetch(URL, {
         method: 'POST',
@@ -207,23 +216,22 @@ export function createSync(state: () => State, page: Window | null, actions: Syn
     if (status === 'failed') {
       if (now - Math.max(askedAt, sentAt) >= RETRY_EVERY && document.visibilityState === 'visible') void query();
     } else if (status === 'on' && hasFarm(state())) {
-      const wait = progressMark(state()) === sentMark ? IDLE_EVERY : ACTIVE_EVERY;
+      const wait = sendMark(state()) === sentMark ? IDLE_EVERY : ACTIVE_EVERY;
       if (now - sentAt >= wait) void send();
     }
   }
 
   function leaving(): void {
     if (over || status !== 'on' || !hasFarm(state())) return;
-    if (progressMark(state()) !== sentMark || Date.now() - sentAt >= ACTIVE_EVERY) void send();
+    if (sendMark(state()) !== sentMark || Date.now() - sentAt >= ACTIVE_EVERY) void send();
   }
 
   if (page) {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') leaving();
-      else if (!over && !asking && Date.now() - askedAt > 5000) void query(); // another device may have played on
+      if (document.visibilityState === 'hidden' && playing()) leaving();
     });
     // the first is early enough for the request to surely get away, but phones don't have it
-    for (const type of ['beforeunload', 'pagehide']) window.addEventListener(type, leaving);
+    for (const type of ['beforeunload', 'pagehide']) window.addEventListener(type, () => playing() && leaving());
     // another tab took over the account's farm: this one would save the old farm again
     window.addEventListener('storage', (event) => {
       if (event.key !== SYNC_KEY || !event.newValue || over) return;
@@ -237,6 +245,12 @@ export function createSync(state: () => State, page: Window | null, actions: Syn
 
   return {
     tick,
+    /** The player left the game. */
+    leaving,
+    /** And is back: another device may have played on. */
+    back(): void {
+      if (page && !over && !asking && Date.now() - askedAt > 5000) void query();
+    },
     status: (): SyncStatus => status,
     /** Nobody knows yet whose farm this is: nothing of it may go to the leaderboard or profile. */
     undecided: (): boolean => asking || over,

@@ -596,6 +596,22 @@
     }
     @keyframes shave-pulse { 50% { opacity: 0.45; } }
 
+    /* Over the game while the player is somewhere else */
+    #paused { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(30, 18, 8, 0.45); cursor: pointer; }
+    #paused[hidden] { display: none; }
+    #paused p { margin: 0; padding: 16px 20px; max-width: 290px; line-height: 1.4; text-align: center; color: var(--muted); background: var(--panel); border: 2px solid var(--border); border-radius: 14px; }
+    #paused b { display: block; font-size: 22px; color: var(--text); }
+
+    /* The sacrifices owned, at the right edge beside the potato: lit while they're on */
+    #switches { position: absolute; right: 8px; top: 50%; display: flex; flex-direction: column; gap: 6px; translate: 0 -50%; }
+    #switches:not(:has(.switch:not([hidden]))) { display: none; }
+    .switch { position: relative; width: 40px; height: 40px; padding: 4px; background: var(--card); border: 2px solid var(--border); border-radius: 50%; cursor: pointer; }
+    .switch[hidden] { display: none; }
+    .switch img { display: block; width: 100%; image-rendering: pixelated; opacity: 0.45; filter: grayscale(1); }
+    .switch:hover, .switch:focus-visible { border-color: var(--accent); }
+    .switch[aria-checked="true"] { background: var(--gold-bg); border-color: #57b04a; box-shadow: 0 0 0 3px rgba(87, 176, 74, 0.35); }
+    .switch[aria-checked="true"] img { opacity: 1; filter: none; }
+
     #shave-pips { display: flex; gap: 6px; min-height: 8px; margin-top: 18px; }
     .pip {
       width: 22px;
@@ -894,6 +910,7 @@
     .tree-middle { position: absolute; left: -26px; top: -26px; display: grid; place-items: center; width: 52px; height: 52px; font-size: 24px; background: var(--gold-bg); border: 3px solid #e0a800; border-radius: 50%; }
     .tree-label { position: absolute; translate: -50% -50%; font-size: 18px; font-weight: 600; white-space: nowrap; color: var(--muted); }
     .tree-label b { color: var(--text); }
+    .tree-label i.locked { color: var(--muted); background: var(--locked); }
     .tree-label i { padding: 2px 8px; font-size: 13px; font-style: normal; color: var(--gold); background: var(--gold-bg); border-radius: 8px; }
     .skill {
       position: absolute;
@@ -915,6 +932,8 @@
     .skill.can { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(217, 130, 43, 0.3); }
     .skill.some { background: var(--gold-bg); }
     .skill.full { background: var(--gold-bg); border-color: #e0a800; }
+    .skill.swap { border-radius: 50%; }
+    .skill.swap.full:not(.on) { background: var(--card); border-color: var(--border); }
     .skill.shut { background: var(--locked); }
     .skill.shut .s-icon { opacity: 0.5; }
     .skill.selected { outline: 3px solid var(--accent-text); outline-offset: 3px; }
@@ -948,6 +967,24 @@
       white-space: nowrap;
     }
     #skill-buy { width: 100%; }
+    #skill-switch {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%;
+      padding: 7px 16px;
+      font-family: inherit; font-size: 16px; font-weight: 600;
+      color: var(--text); background: var(--panel);
+      border: 2px solid var(--border); border-radius: 10px;
+      cursor: pointer;
+    }
+    #skill-switch[hidden] { display: none; }
+    #skill-switch::before {
+      content: '';
+      width: 40px; height: 22px;
+      background: radial-gradient(circle at 11px 50%, white 8px, transparent 8.5px) var(--muted);
+      border-radius: 11px;
+    }
+    #skill-switch[aria-checked="true"]::before { background: radial-gradient(circle at 29px 50%, white 8px, transparent 8.5px) #57b04a; }
+    #skill-switch:hover { border-color: var(--accent); }
     #skill-buy[hidden] { display: none; }
     #skill-buy:hover, #tree-open:hover { background: var(--button-hover); }
     #skill-buy[aria-disabled="true"], #tree-open[aria-disabled="true"] { color: var(--muted); background: var(--locked); border-color: var(--border); cursor: default; }
@@ -1051,12 +1088,27 @@
       .tool-btn { flex-basis: 44px; height: 44px; font-size: 22px; }
       .bakery { --potato: clamp(120px, round(down, 100dvh - 290px, 24px), 192px); }
     }
+    /* No room beside the potato: the sacrifices go in a row above it, and it gets smaller for them */
+    @media (min-width: 901px) and (max-width: 1200px), (min-width: 901px) and (max-height: 500px) {
+      #switches { position: static; flex-direction: row; justify-content: center; gap: 4px; margin-bottom: 8px; translate: none; }
+      .switch { width: 30px; height: 30px; padding: 2px; }
+      .bakery:has(.switch:not([hidden])) { --potato: clamp(96px, round(down, min(100vw - 724px, 100dvh - 394px), 24px), 480px); }
+    }
+    @media (min-width: 901px) and (max-height: 500px) {
+      .bakery:has(.switch:not([hidden])) { --potato: clamp(96px, round(down, 100dvh - 328px, 24px), 192px); }
+      #site-link { display: none; } /* no room for it */
+      #switches { gap: 2px; margin: -8px 0 4px; }
+      .switch { width: 24px; height: 24px; padding: 1px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       #ascend-btn, #cookie.shave-ready img, #boost-fx::before, #regrow.ready::before, #regrow.ready img, .heat5 .speed-circle, .heat6 .speed-circle { animation: none; }
     }
   </style>
 </head>
 <body>
+  <!-- While the game isn't in focus (src/main.ts) -->
+  <div id="paused" hidden><p><b>Paused</b>Click to go on. Until then your farm earns as if the game were closed.</p></div>
+
   <!-- Reset confirmation (opens from the reset button) -->
   <div id="reset-confirm" class="confirm" popover>
     <div class="popup-inner">
@@ -1115,7 +1167,7 @@
         <dt>Starts over</dt><dd>Potatoes, buildings and upgrades. Spending potatoes first doesn’t change what you get.</dd>
         <dt>Stays</dt><dd>Achievements, stats, ascended potatoes and your skills.</dd>
         <dt>Each ascended potato</dt><dd>+1% to everything you earn, forever. You can also spend it on Skills, above the Shop, and the 1% stays.</dd>
-        <dt>Each ascension</dt><dd>Your farm earns for 30 more minutes while the game is closed.</dd>
+        <dt>Each ascension</dt><dd>Your farm earns for 30 more minutes while the game is closed. Skills add more: each phase of Night Watch gives 3 hours.</dd>
       </dl>
       <!-- Shown when there's something to take back -->
       <label class="ascend-back" hidden><input type="checkbox" id="back-points"> Take back my achievement skills, to choose again</label>
@@ -1144,12 +1196,14 @@
     </div>
   </dialog>
 
-  <!-- Shown once to players who had bought something in the old ascension shop -->
+  <!-- Shown once to players who had spent ascended potatoes before the ascended tree changed -->
   <dialog id="refund" class="confirm">
     <div class="popup-inner">
       <div class="confirm-icon ascend-icon"><img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"></div>
-      <h2>The ascension shop is now a skill tree</h2>
-      <p>You got every ascended potato you spent there back: <b class="ascend-gain" id="refund-amount">0</b>. Spend them again under Skills, above the Shop.</p>
+      <h2>The ascended skills are stronger now</h2>
+      <p id="refund-ascended">You got every ascended potato you spent on them back: <b class="ascend-gain" id="refund-amount">0</b>.</p>
+      <p id="refund-points">You also got the skill points for your achievement skills back. The ascended tree stays open.</p>
+      <p>Choose again under Skills, above the Shop: in the ascended tree Clicks or Buildings first, and the other one when that’s full. New are sacrifices, which give a lot for a price and can be switched on and off.</p>
       <div class="confirm-actions">
         <button class="btn-cancel">Later</button>
         <button class="btn-ok" id="refund-look" autofocus>See the skills</button>
@@ -1203,6 +1257,7 @@
             <p id="skill-next"></p>
             <p id="skill-why"></p>
             <button id="skill-buy"></button>
+            <button id="skill-switch" role="switch" hidden></button>
           </div>
           <p id="skill-error" role="alert"></p>
         </section>
@@ -1292,6 +1347,8 @@
         <img src="icons/cookie0.png" alt="" draggable="false">
         <div id="regrow-tip"><b id="regrow-title"></b><span id="regrow-about"></span></div>
       </div>
+      <!-- The sacrifices owned (ascended skills): src/skills-window.ts adds a switch for each -->
+      <div id="switches" role="group" aria-label="Sacrifices"></div>
       <button id="cookie" oncontextmenu="return false">
         <img src="icons/cookie0.png" alt="Potato" draggable="false">
       </button>
