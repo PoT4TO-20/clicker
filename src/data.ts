@@ -390,10 +390,10 @@ function formatBig(n: number): string {
 const OWNED_MILESTONES = [1, 10, 20, 50, 75, 100, 125, 150, 200, 250];
 const OLD_BUILDING_IDS: Record<string, string> = { click: 'cursors', minesweeper: 'sweeper', tetris: 'tetris', faceit: 'faceit', basket: 'basket' };
 const BUILDING_ACHIEVEMENTS: Record<string, string[]> = {
-  click: ['Another peeler??', 'Peel Squad', 'A whole band of peelers', 'Peel Club', 'Century of Peels',
-    'Peelapalooza', 'Bicentennial Blade', 'Peeler Nation', 'Peel Planet', 'Peelmageddon'],
-  minesweeper: ['Green thumb', 'Garden Variety', 'Patchwork', 'Sprout Scout', 'Hundred Hills',
-    'Field Day', 'Mud Pie Empire', 'Soil Sovereign', 'Root Network', 'Patchageddon'],
+  click: ['Another peeler??', 'Peel Squad', 'A whole band of peelers', 'Peel Club', 'Peelapalooza',
+    'Century of Peels', 'Peeler Nation', 'Peel Planet', 'Bicentennial Blade', 'Peelmageddon'],
+  minesweeper: ['Green thumb', 'Garden Variety', 'Patchwork', 'Sprout Scout', 'Field Day',
+    'Hundred Hills', 'Mud Pie Empire', 'Soil Sovereign', 'Root Network', 'Patchageddon'],
   tetris: ['Old McSpud', 'Barnyard Buddies', 'Amber waves of spud', 'County Fair', 'Farm Baron',
     'Agri-Mogul', 'Crop Circles', 'Breadbasket of the World', 'Spud Ranch Empire', 'Farmageddon'],
   faceit: ['Would you like fries with that?', 'Side of Fries', 'Fry-day every day', 'Deep Fried Dreams', 'Grease Lightning',
@@ -406,8 +406,8 @@ const BUILDING_ACHIEVEMENTS: Record<string, string[]> = {
     'Escape Velocity', 'Mission to Mash', 'Orbit Jam', 'Rocket Empire', 'Rocketageddon'],
   galaxy: ['Galaxy Brain', 'Star Gazer', 'Milky Way Mash', 'Starry Starch', 'Cosmic Landlord',
     'Nebula Neighbour', 'Galactic Gardener', 'Constellation Collector', 'Universe Owner', 'Galaxageddon'],
-  timemachine: ['Time Traveller', 'Déjà Spud', "Spud O'Clock", 'Tick Tock Tater', 'Century Spud',
-    'Time Keeper', 'Paradox Collector', 'Timeline Tangle', 'Spud of All Ages', 'Timegeddon'],
+  timemachine: ['Time Traveller', 'Déjà Spud', "Spud O'Clock", 'Tick Tock Tater', 'Time Keeper',
+    'Century Spud', 'Paradox Collector', 'Timeline Tangle', 'Spud of All Ages', 'Timegeddon'],
   multiverse: ['Many Worlds', 'Parallel Potatoes', 'Mirror Mash', 'Rift Walker', 'Dimension Hoarder',
     'Infinite Spuds', 'Spudverse', 'Multiverse Mogul', 'All the Potatoes', 'Multiversageddon'],
 };
