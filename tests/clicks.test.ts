@@ -12,12 +12,12 @@ function dice(seed: number) {
   };
 }
 /** Clicks at `rate` a second for `ms`, each gap off by up to ±jitter of it. Gives the counted ones and the records. */
-function run(c: ReturnType<typeof createClicks>, from: number, ms: number, rate: number, jitter: number, roll = dice(rate), step = 0) {
+function run(c: ReturnType<typeof createClicks>, from: number, ms: number, rate: number, jitter: number, roll = dice(rate), step = 0, moves = 0) {
   let counted = 0, all = 0, best = 0, t = from;
   for (; t < from + ms; t += (1000 / rate) * (1 + (roll() * 2 - 1) * jitter)) {
     const time = step ? Math.round(t / step) * step : t;
     all += 1;
-    if (!c.add(time)) counted += 1;
+    if (!c.add(time, moves > 0 && roll() < moves)) counted += 1;
     best = Math.max(best, c.record(time));
   }
   return { counted, all, best, end: t };
@@ -53,7 +53,41 @@ describe('which clicks count', () => {
     expect(run(c, 0, 1000, 100, 0.4).counted).toBe(60);
     expect(c.refused(1000)).toBe('fast');
     expect(run(createClicks(), 0, 10_000, 100, 0.4).counted).toBeLessThanOrEqual(300);
-    expect(run(createClicks(), 0, 60_000, 100, 0.4).counted).toBeLessThanOrEqual(1800);
+  });
+
+  it('a speed limit flags an autoclicker until it stops for a second, moving mouse or not', () => {
+    for (const moves of [0, 1]) {
+      const c = createClicks();
+      const r = run(c, 0, 20_000, 100, 0.4, dice(5), 0, moves);
+      expect(r.counted).toBe(60);
+      const slower = run(c, r.end, 5000, 6, 0.3, dice(6), 0, moves);
+      expect(slower.counted).toBe(0);
+      expect(c.refused(slower.end - 100)).toBe('fast');
+      expect(c.add(slower.end + 1000)).toBeNull();
+    }
+    // 40 a second without a break
+    const long = run(createClicks(), 0, 20_000, 40, 0.4);
+    expect(long.counted).toBe(300);
+  });
+
+  it('jitter clicking: an even rhythm is fine while the mouse moves', () => {
+    for (const moves of [0.5, 0.8, 1]) {
+      for (const rate of [8, 12, 16, 25]) {
+        for (const jitter of [0, 0.04]) {
+          const r = run(createClicks(), 0, 10_000, rate, jitter, dice(rate), 8, moves);
+          expect(r.counted, `${rate} a second, ${moves} moved`).toBe(r.all);
+          expect(r.best).toBeGreaterThanOrEqual(rate - 1);
+        }
+      }
+    }
+  });
+
+  it('a nudge now and then does not excuse an even rhythm, moving again does', () => {
+    const c = createClicks();
+    const r = run(c, 0, 20_000, 12, 0, dice(3), 0, 0.05);
+    expect(r.counted).toBeLessThan(80);
+    const moving = run(c, r.end, 5000, 12, 0, dice(4), 0, 1);
+    expect(moving.all - moving.counted).toBeLessThanOrEqual(4);
   });
 
   it('a perfect rhythm counts 39 times, then not at all, at any speed', () => {

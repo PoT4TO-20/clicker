@@ -46,8 +46,6 @@ export const buildingAchievements: Record<string, () => Canvas> = {
     },
     // Peel Club: a club badge
     () => mini(star(icon().poly([[2, 2], [21, 2], [21, 14], [11.5, 23], [2, 14]], R.navy).poly([[4, 4], [19, 4], [19, 13], [11.5, 20], [4, 13]], R.blue), 11.5, 5, 0.1), 8, 7),
-    // Century of Peels: 100 on a peel wreath
-    () => text(icon().ring(11.5, 11.5, 11, 11, 2.5, R.potato).ell(11.5, 11.5, 9, 9, '#eed471').ell(11.5, 11.5, 8, 8, '#fff8e2'), 6, 9, '100', '#ac2f30').rect(6, 15, 11, 1, '#dc9a1f'),
     // Peelapalooza: a festival stage
     () => {
       const c = backdrop(icon(), '#472873').poly([[4, 0], [6, 0], [13, 17], [3, 17]], '#9561d1').poly([[18, 0], [20, 0], [21, 17], [11, 17]], '#6c41a5');
@@ -55,8 +53,8 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       for (const x of [2, 7, 12, 17, 21]) c.ell(x, 22, 2, 2.4, '#25222c');
       return c.line(7, 20, 6, 17, '#25222c').line(17, 20, 19, 17, '#25222c').dots('#fbce3c', [2, 2], [12, 1], [21, 3]);
     },
-    // Bicentennial Blade: a long blade on a plaque with 200
-    () => text(icon().rect(1, 1, 22, 22, R.wood).rect(3, 3, 18, 18, R.red[2]).rect(4, 6, 16, 1, '#ffffff').rect(4, 7, 16, 2, R.steel[1]).rect(4, 9, 16, 1, R.steel[3]).rect(3, 5, 2, 6, R.gold).rect(19, 5, 2, 6, R.gold), 6, 13, '200', '#fbce3c'),
+    // Century of Peels: 100 on a peel wreath
+    () => text(icon().ring(11.5, 11.5, 11, 11, 2.5, R.potato).ell(11.5, 11.5, 9, 9, '#eed471').ell(11.5, 11.5, 8, 8, '#fff8e2'), 6, 9, '100', '#ac2f30').rect(6, 15, 11, 1, '#dc9a1f'),
     // Peeler Nation: a flag with a peeler
     () => mini(icon().rect(1, 1, 2, 22, R.wood).rect(3, 2, 20, 14, R.teal).rect(3, 4, 20, 10, '#f7e5b8').rect(22, 2, 1, 14, '#1d5f63'), 9, 5),
     // Peel Planet: a planet wrapped in peel
@@ -65,6 +63,8 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       const wrap = icon().ell(11.5, 11.5, 10.5, 10.5, R.potato).clip((x, y) => (y + x * 0.4) % 8 < 4.5);
       return c.stamp(wrap).line(20, 18, 23, 22, '#af8a4c', 2);
     },
+    // Bicentennial Blade: a long blade on a plaque with 200
+    () => text(icon().rect(1, 1, 22, 22, R.wood).rect(3, 3, 18, 18, R.red[2]).rect(4, 6, 16, 1, '#ffffff').rect(4, 7, 16, 2, R.steel[1]).rect(4, 9, 16, 1, R.steel[3]).rect(3, 5, 2, 6, R.gold).rect(19, 5, 2, 6, R.gold), 6, 13, '200', '#fbce3c'),
     // Peelmageddon
     () => curl(curl(curl(boom().stamp(peeler(R.red), 0, 0), 0, 1), 16, 1, R.potato), 16, 15),
   ]),
@@ -92,17 +92,17 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       c.ell(11.5, 8, 8.5, 1.5, R.green[2]).ell(11.5, 6, 4.5, 3.5, R.green).rect(7, 7, 10, 1, '#d94a3a').poly([[8, 17], [15, 17], [11.5, 21]], R.red);
       return c.line(12, 2, 12, 0, '#458a35').dots('#a4d65e', [10, 0], [11, 1], [13, 1], [14, 0]);
     },
-    // Hundred Hills
-    () => {
-      const c = sun(backdrop(icon(), '#9fd4f5'), 12, 5, 2.4);
-      c.stamp(icon().ell(4, 16, 7, 6, R.teal).ell(20, 16, 7, 6, R.teal).ell(12, 19, 8, 6, R.green).ell(2, 23, 8, 6, R.green).ell(22, 23, 8, 6, R.green));
-      return c.dots('#a4d65e', [10, 15], [14, 16], [4, 19], [20, 19]).dots(null, [0, 23], [23, 23]);
-    },
     // Field Day: a sack race
     () => {
       const c = grass(icon(), 20);
       for (const [x, ramp, y] of [[6, R.wood, 10], [17, R.blue, 7]] as [number, Ramp, number][]) face(spud(c.rect(x - 4, y + 3, 8, 8, ramp), x - 0.5, y, 3.5, 4), x, y, 'happy');
       return c.line(1, 5, 1, 19, '#ffffff').line(23, 2, 23, 19, '#d94a3a').rect(11, 22, 2, 1, '#ffffff').dots('#8f9eab', [12, 10], [11, 14], [12, 18]);
+    },
+    // Hundred Hills
+    () => {
+      const c = sun(backdrop(icon(), '#9fd4f5'), 12, 5, 2.4);
+      c.stamp(icon().ell(4, 16, 7, 6, R.teal).ell(20, 16, 7, 6, R.teal).ell(12, 19, 8, 6, R.green).ell(2, 23, 8, 6, R.green).ell(22, 23, 8, 6, R.green));
+      return c.dots('#a4d65e', [10, 15], [14, 16], [4, 19], [20, 19]).dots(null, [0, 23], [23, 23]);
     },
     // Mud Pie Empire: a crowned pie
     () => crown(icon().stamp(icon().ell(11.5, 13, 9, 5, R.soil).clip((_, y) => y < 14)).poly([[0, 14], [23, 14], [19, 21], [4, 21]], R.wood).rect(0, 13, 24, 2, R.wood[0]).dots('#3b2111', [8, 10], [12, 9], [15, 11]), 6, 1),
@@ -555,6 +555,8 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       clock(c, 11.5, 13, 9, R.red);
       return c.line(1, 9, 0, 7, '#f0912f').line(22, 9, 23, 7, '#f0912f').line(0, 12, 0, 14, '#f0912f').line(23, 12, 23, 14, '#f0912f');
     },
+    // Time Keeper: a potato guarding an hourglass
+    () => face(spud(hourglass(icon(), 11, 2, 3), 5.5, 14, 5, 7), 6, 13).rect(1, 6, 10, 2, R.navy).rect(3, 3, 6, 3, R.navy).rect(5, 4, 2, 2, '#fbce3c').rect(0, 23, 24, 1, '#d3cabf'),
     // Century Spud: a 100-candle cake
     () => {
       const c = text(icon().rect(2, 13, 20, 9, R.pink).rect(2, 13, 20, 3, '#ffffff').rect(0, 22, 24, 1, '#8f9eab'), 6, 4, '100', '#539fdc');
@@ -562,8 +564,6 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       for (const x of [7, 11, 15]) c.rect(x, 9, 1, 4, '#fbce3c').set(x, 2, '#f0912f').set(x, 1, '#fbce3c');
       return spud(c, 11.5, 19, 2.5, 1.6);
     },
-    // Time Keeper: a potato guarding an hourglass
-    () => face(spud(hourglass(icon(), 11, 2, 3), 5.5, 14, 5, 7), 6, 13).rect(1, 6, 10, 2, R.navy).rect(3, 3, 6, 3, R.navy).rect(5, 4, 2, 2, '#fbce3c').rect(0, 23, 24, 1, '#d3cabf'),
     // Paradox Collector: an impossible triangle
     () => {
       const c = icon();

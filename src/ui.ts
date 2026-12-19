@@ -423,7 +423,7 @@ export function createUi(state: () => State, actions: Actions) {
   const speedFire = createFire($<HTMLCanvasElement>('#speed-fire'), 80, 100, 30);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const FLAMES = [0, 0, 0, 0, 0.45, 1, 1.25]; // by heat
-  const REFUSED: Record<Refusal, string> = { even: 'Too even: not counted', fast: 'Too fast for too long' };
+  const REFUSED: Record<Refusal, string> = { even: 'Too even: not counted', fast: 'Autoclicker speed! Stop for a second' };
 
   /** One frame; false once it's back at rest. */
   function renderSpeed(now: number, speed: number, refused: Refusal | null): boolean {

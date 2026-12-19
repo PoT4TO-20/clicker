@@ -468,3 +468,10 @@ describe('formatting', () => {
     expect(fmtBonus(3)).toBe('+3%');
   });
 });
+
+describe('achievement names', () => {
+  it('a name with a number has that number as its goal', () => {
+    const words: [RegExp, number][] = [[/^Half Century/, 50], [/^(Century|Hundred)\b(?! Thousand)/, 100], [/^Bicentennial/, 200], [/^Thousand/, 1000], [/^Ten Thousand/, 10000], [/^Hundred Thousand/, 100000]];
+    for (const a of ACHIEVEMENTS) for (const [word, n] of words) if (word.test(a.name)) expect(a.amount, a.name).toBe(n);
+  });
+});
