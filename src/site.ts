@@ -70,7 +70,7 @@ export function createSpeedReporter(post: (message: string) => void) {
 }
 
 /** Whether the site has said who is playing. Until it has, "no account" doesn't mean signed out. */
-export type AccountAnswer = 'known' | 'waiting' | 'failed';
+export type AccountAnswer = 'known' | 'waiting' | 'failed' | 'away'; // away: the game runs without the site
 
 interface GameBoards {
   available: boolean;
@@ -187,7 +187,7 @@ export function connectSite(state: () => State, skillsFailed: () => void, hold: 
     post(JSON.stringify({ type: 'skills-query' }));
   };
   // no answer at all: the page around the game may be older than the game
-  const accountAnswer = (): AccountAnswer => (known ? 'known' : Date.now() - firstAskedAt < ANSWER_WAIT / 2 ? 'waiting' : 'failed');
+  const accountAnswer = (): AccountAnswer => (!page ? 'away' : known ? 'known' : Date.now() - firstAskedAt < ANSWER_WAIT / 2 ? 'waiting' : 'failed');
   if (page) {
     // the answer, and also sent by itself when the player signs in or out
     window.addEventListener('message', (event) => {
@@ -198,7 +198,10 @@ export function connectSite(state: () => State, skillsFailed: () => void, hold: 
       confirmed = fromAccount(answer);
       state().account = confirmed;
     });
-  } else state().account = confirmed = null; // there's no account without the site
+  } else {
+    state().account = confirmed = null; // there's no account without the site
+    document.documentElement.classList.add('away');
+  }
 
   /** Saves the skills as they are now (several quick purchases as one). False: it failed, and they're back as they were. */
   const saveSkills = (): Promise<boolean> => {

@@ -327,6 +327,12 @@
       background: var(--button);
       border: 2px solid var(--button);
     }
+    /* On its own (itch.io): site.ts sets .away. What needs an account is left out, and a link leads to the site */
+    .away-only { display: none; }
+    .away .away-only { display: block; }
+    .away .site-only { display: none; }
+    a.away-only { color: var(--accent-text); font-weight: 600; text-underline-offset: 3px; }
+    #site-link { max-width: 260px; margin: 14px auto 0; font-size: 14px; line-height: 1.35; text-align: center; }
     /* Two farms to choose from */
     #farm-title { outline: none; }
     .farm-options { display: flex; gap: 10px; }
@@ -1064,12 +1070,12 @@
       <h2>Reset the game?</h2>
       <p class="reset-lead">This wipes everything, for good:</p>
       <ul class="reset-list">
-        <li>Potatoes, buildings and upgrades, on all your devices</li>
-        <li>Ascensions, ascended potatoes and both skill trees, also the one on your account</li>
+        <li>Potatoes, buildings and upgrades<span class="site-only">, on all your devices</span></li>
+        <li>Ascensions, ascended potatoes and both skill trees<span class="site-only">, also the one on your account</span></li>
         <li>All achievements and stats, with your best clicks per second</li>
-        <li>Potato Clicker on your profile and leaderboard: your place, achievements and best speed</li>
+        <li class="site-only">Potato Clicker on your profile and leaderboard: your place, achievements and best speed</li>
       </ul>
-      <p class="reset-keep">Your account and your other games stay as they are.</p>
+      <p class="reset-keep site-only">Your account and your other games stay as they are.</p>
       <div class="confirm-actions">
         <button class="btn-cancel" popovertarget="reset-confirm" popovertargetaction="hide">Cancel</button>
         <button class="btn-danger" popovertarget="reset-sure" popovertargetaction="show">Reset</button>
@@ -1313,6 +1319,7 @@
           </svg>
         </button>
       </div>
+      <a id="site-link" class="away-only" href="https://potato-me.com/play/potato-clicker" target="_blank" rel="noopener">Leaderboard, more skills and online saves on potato-me.com</a>
     </section>
 
     <aside class="panel">

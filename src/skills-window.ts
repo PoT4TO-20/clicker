@@ -168,7 +168,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     switch (why) {
       case null: return '';
       case 'done': return k.costs.length > 1 ? 'Every phase is bought.' : 'Bought.';
-      case 'signed-out': return { known: 'Sign in to use your skill points.', waiting: 'Loading your skill points…', failed: 'Your skill points couldn’t be loaded.' }[actions.accountAnswer()];
+      case 'signed-out': return { known: 'Sign in to use your skill points.', waiting: 'Loading your skill points…', failed: 'Your skill points couldn’t be loaded.', away: 'Skill points work on potato-me.com.' }[actions.accountAnswer()];
       case 'closed': return `Open this tree first, for ${points(TREE_COST)}.`;
       case 'needs': return `Needs ${k.needs.map(nameOf).join(' or ')} first.`;
       case 'half': {
@@ -229,6 +229,10 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
       why === 'signed-out' && answer !== 'known'
         ? answer === 'waiting'
           ? 'Loading your skill points…'
+          : answer === 'away'
+          ? kind === 'points'
+            ? 'These skills work on potato-me.com, where your achievements are on an account: each one gives a skill point.'
+            : 'The four skills in the middle work here. The rest can be opened on potato-me.com.'
           : 'Your skill points couldn’t be loaded. If this stays, reload the page: your farm is saved.'
         : kind === 'points'
         ? 'Sign in to use your skill points: you get one for every achievement. Until then these skills do nothing.'

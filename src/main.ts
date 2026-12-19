@@ -80,8 +80,9 @@ function describeFarm(button: HTMLElement, farm: State | null, at: number): void
 }
 
 // Where the farm is saved, under the stats
+const onSite = sitePage() !== null;
 const SAVE_NOTES = {
-  off: '',
+  off: onSite ? '' : 'Your farm is saved in this browser only.',
   'signed-out': 'Your farm is saved in this browser only. Sign in to continue on your other devices.',
   on: 'Your farm is saved on your account, so you can continue on your other devices.',
   failed: 'Your account can’t be reached right now. Your farm is saved in this browser.',
