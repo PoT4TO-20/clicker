@@ -1,15 +1,16 @@
 // Starts the game: loads the save, builds the page, and handles clicks and timers.
 
-import type { Building, ShopItem, Upgrade } from './data';
-import { createClicks } from './clicks';
+import type { Building, Upgrade } from './data';
+import { createClicks, heatOf } from './clicks';
 import {
   MINUTE,
   addPotatoes,
   applyOffline,
   ascend,
   ascendGain,
+  autoRate,
+  boostActive,
   boostMult,
-  buyShopItem as buyShopItemRule,
   buyUpgrade as buyUpgradeRule,
   checkAchievements,
   clickPower,
@@ -23,15 +24,48 @@ import {
   startBoost,
 } from './game';
 import { connectSite } from './site';
+import { buyAscended, phasesBought, whyNotOpen, whyNotPoints } from './skills';
+import { createSkillsWindow } from './skills-window';
+import type { Account } from './skills';
 import { SAVE_KEY, load, save, wipeSave } from './state';
 import { createUi } from './ui';
 
 const state = load();
 let lastShave = 0;
 
-const ui = createUi(() => state, { buy, buyUpgrade, buyShopItem });
-const render = () => ui.render(Date.now(), lastShave);
-const site = connectSite(() => state);
+const ui = createUi(() => state, { buy, buyUpgrade });
+const render = () => {
+  ui.render(Date.now(), lastShave);
+  skills.render();
+};
+const site = connectSite(() => state, () => {
+  skills.say('Your account couldn’t be reached, so that skill wasn’t bought. Try again in a minute.');
+  render();
+});
+
+// The Skills window. The achievement tree is on the account, the ascended one in the save.
+const skills = createSkillsWindow(() => state, {
+  buyPoints(skill) {
+    if (whyNotPoints(state, skill)) return;
+    changeAccount({ skills: [...state.account!.skills, skill.id] });
+  },
+  openTree() {
+    if (!whyNotOpen(state)) changeAccount({ tree: true });
+  },
+  buyAscended(skill) {
+    if (!buyAscended(state, skill)) return;
+    skills.say('');
+    save(state);
+    render();
+  },
+  opened: () => void site.loadSkills(),
+});
+function changeAccount(change: Partial<Account>): Promise<boolean> {
+  state.account = { ...state.account!, ...change };
+  skills.say('');
+  render();
+  return site.saveSkills();
+}
 
 function buy(building: Building): void {
   const price = cost(state, building);
@@ -45,16 +79,24 @@ function buyUpgrade(upgrade: Upgrade): void {
   if (buyUpgradeRule(state, upgrade)) render();
 }
 
-function buyShopItem(item: ShopItem): void {
-  if (buyShopItemRule(state, item)) render();
-}
+/** The most seconds the Autoclicker makes up for at once: slow timers of a tab in the background, not a computer that slept. */
+const AUTO_CATCH_UP = 300;
 
 function tick(): void {
   const now = Date.now();
   const seconds = Math.min(now - state.last_save, offlineLimit(state)) / 1000;
   state.last_save = now;
-  addPotatoes(state, cps(state) * seconds * boostMult(state, now));
-  for (const a of checkAchievements(state)) ui.showToast(a);
+  const boost = boostMult(state, now);
+  addPotatoes(state, cps(state) * seconds * boost);
+  // the Autoclicker: no clicks of the player's, so it counts for none of the click stats
+  const clicked = autoRate(state, boostActive(state, now)) * Math.min(seconds, AUTO_CATCH_UP) * boost;
+  if (clicked) {
+    addPotatoes(state, clicked);
+    state.auto_earned += clicked;
+  }
+  const fresh = checkAchievements(state);
+  for (const a of fresh) ui.showToast(a);
+  if (fresh.length && state.account) state.account = { ...state.account, points: Math.max(state.account.points, state.achievements.length) };
   render();
   site.tick();
 }
@@ -72,7 +114,9 @@ potato.addEventListener('click', (event) => {
   showSpeed();
   if (refused) return; // an autoclicker's pace or rhythm (clicks.ts)
   state.best_speed = Math.max(state.best_speed, clicks.record(event.timeStamp));
-  const gained = clickPower(state) * boostMult(state, Date.now());
+  const now = Date.now();
+  const hot = heatOf(clicks.speed(event.timeStamp)) >= 2; // orange
+  const gained = clickPower(state, { hot, boosted: boostActive(state, now) }) * boostMult(state, now);
   addPotatoes(state, gained);
   state.clicks += 1;
   state.click_earned += gained;
@@ -180,9 +224,33 @@ window.addEventListener('storage', (event) => {
   location.reload();
 });
 
-document.querySelector('#ascend-yes')!.addEventListener('click', () => {
+// Taking skills back is free, and only possible here
+const ascendYes = document.querySelector<HTMLButtonElement>('#ascend-yes')!;
+const ascendError = document.querySelector<HTMLElement>('#ascend-error')!;
+const backPoints = document.querySelector<HTMLInputElement>('#back-points')!;
+const backAscended = document.querySelector<HTMLInputElement>('#back-ascended')!;
+document.querySelector('#ascend-confirm')!.addEventListener('beforetoggle', (event) => {
+  if ((event as ToggleEvent).newState !== 'open') return;
+  backPoints.checked = backAscended.checked = false;
+  ascendError.hidden = true;
+  backPoints.closest('label')!.hidden = !state.account?.skills.length;
+  backAscended.closest('label')!.hidden = !phasesBought(state);
+});
+ascendYes.addEventListener('click', async () => {
   if (ascendGain(state) < 1) return;
-  ascend(state);
+  ascendYes.disabled = true;
+  ascendError.hidden = true;
+  const takeBack = backPoints.checked && state.account;
+  const saved = site.skillsSaved();
+  if (takeBack) void changeAccount({ skills: [] });
+  // an old purchase that fails to save only undoes itself; taking back has to work
+  const ok = takeBack ? await site.skillsSaved() : (await saved, true);
+  if (!ok) {
+    ascendError.hidden = false;
+    ascendYes.disabled = false;
+    return;
+  }
+  ascend(state, backAscended.checked);
   save(state);
   site.report(); // before the reload
   location.reload();
@@ -196,7 +264,22 @@ document.querySelector('#welcome-ok')!.addEventListener('click', () => {
   save(state);
   welcome.close();
   render();
+  tellRefund();
 });
+
+// Once, for players from before the skill trees: the old shop gave everything back
+const refund = document.querySelector<HTMLDialogElement>('#refund')!;
+function tellRefund(): void {
+  if (!state.refunded) return;
+  document.querySelector('#refund-amount')!.textContent = fmtNum(state.refunded);
+  refund.showModal();
+}
+refund.addEventListener('close', () => {
+  state.refunded = 0;
+  save(state);
+});
+for (const button of refund.querySelectorAll('button')) button.addEventListener('click', () => refund.close());
+document.querySelector('#refund-look')!.addEventListener('click', () => document.querySelector<HTMLElement>('#skills-popup')!.showPopover());
 
 // ── Dark mode ───────────────────────────────────────────────
 // index.html sets the first value before the page is drawn. The portfolio site
@@ -254,8 +337,10 @@ if (offline.away > MINUTE && gained > 0) {
   welcome.showModal();
 } else {
   addPotatoes(state, gained);
+  tellRefund();
 }
 
 render();
 site.report();
+site.loadSkills();
 setInterval(tick, 10);

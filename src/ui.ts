@@ -5,7 +5,6 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_SECTIONS,
   BUILDINGS,
-  SHOP_ITEMS,
   UPGRADES,
   UPGRADE_SECTIONS,
   achievementSection,
@@ -13,20 +12,19 @@ import {
   type Achievement,
   type Building,
   type Section,
-  type ShopItem,
   type Upgrade,
 } from './data';
 import {
   SHAVE_STAGES,
   ascendCost,
   ascendGain,
-  ascendedBalance,
+  ascendBonus,
+  autoRate,
   boostActive,
   boostMult,
   boostMultValue,
   buildingRate,
   canAfford,
-  canBuyShopItem,
   cost,
   cps,
   fmtBonus,
@@ -36,10 +34,8 @@ import {
   isUnlocked,
   regrowth,
   shaveStages,
-  shopCost,
-  shopEffectText,
   shopLooks,
-  shopMaxed,
+  upgradeCost,
 } from './game';
 import { FULL_RING, heatOf, type Refusal } from './clicks';
 import { createFire } from './fire';
@@ -50,7 +46,7 @@ import type { State } from './state';
 const $ = <T extends HTMLElement = HTMLElement>(selector: string, root: ParentNode = document): T =>
   root.querySelector<T>(selector)!;
 
-type IconFolder = 'buildings' | 'shop' | 'upgrades' | 'achievements';
+type IconFolder = 'buildings' | 'upgrades' | 'achievements';
 
 /** The item's picture as HTML, or its first letter while it has none. */
 const iconOf = (folder: IconFolder, item: { id: string; name: string }) =>
@@ -99,7 +95,6 @@ const SKIN_ABOUT = {
 export interface Actions {
   buy(building: Building): void;
   buyUpgrade(upgrade: Upgrade): void;
-  buyShopItem(item: ShopItem): void;
 }
 
 export function createUi(state: () => State, actions: Actions) {
@@ -138,41 +133,6 @@ export function createUi(state: () => State, actions: Actions) {
     shopButtons[b.id] = button;
   }
 
-  // Ascension shop: the same kind of buttons, behind the second tab
-  const itemButtons: Record<string, HTMLButtonElement> = {};
-  for (const item of SHOP_ITEMS) {
-    const button = document.createElement('button');
-    button.className = 'building blessing';
-    button.innerHTML = `
-      <span class="b-icon">${iconOf('shop', item)}</span>
-      <span class="b-name">${item.name}</span>
-      <span class="b-owned"></span>
-      <span class="b-desc">${item.desc}</span>
-      <span class="b-cost"></span>
-      <span class="b-rate"></span>`;
-    button.addEventListener('click', () => actions.buyShopItem(item));
-    $('#blessings').appendChild(button);
-    itemButtons[item.id] = button;
-  }
-
-  const tabs = [$<HTMLButtonElement>('#tab-buildings'), $<HTMLButtonElement>('#tab-blessings')];
-  const openTab = (open: HTMLButtonElement) => {
-    for (const tab of tabs) {
-      tab.ariaSelected = String(tab === open);
-      tab.tabIndex = tab === open ? 0 : -1;
-      setHidden($(`#${tab.getAttribute('aria-controls')}`), tab !== open);
-    }
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => openTab(tab));
-    tab.addEventListener('keydown', (event) => {
-      const other = tabs[1 - i];
-      if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || other.hidden) return;
-      openTab(other);
-      other.focus();
-    });
-  });
-
   const byCost = [...UPGRADES].sort((a, b) => a.cost - b.cost);
 
   // Upgrades to buy: one row, cheapest first
@@ -184,7 +144,6 @@ export function createUi(state: () => State, actions: Actions) {
     const button = document.createElement('button');
     button.className = 'upgrade';
     button.innerHTML = `<span class="u-icon">${iconOf('upgrades', u)}</span>`;
-    button.setAttribute('aria-label', `${u.name}: ${u.desc}. ${fmtNum(u.cost)} potatoes`);
     button.addEventListener('click', () => actions.buyUpgrade(u));
     button.addEventListener('mouseenter', () => (cardFor = u));
     button.addEventListener('focus', () => (cardFor = u));
@@ -236,7 +195,7 @@ export function createUi(state: () => State, actions: Actions) {
     const boosted = boostActive(s, now);
 
     setText($('#count'), `${fmtNum(s.cookies)} potatoes`);
-    setText($('#cps'), `potatoes per second: ${fmtRate(cps(s) * boostMult(s, now))}`);
+    setText($('#cps'), `potatoes per second: ${fmtRate((cps(s) + autoRate(s, boosted)) * boostMult(s, now))}`);
 
     // Shop: unlocked buildings, then a couple of "???" teasers, the rest hidden
     const looks = shopLooks(s);
@@ -254,19 +213,6 @@ export function createUi(state: () => State, actions: Actions) {
       button.disabled = mystery || s.cookies < price;
     });
 
-    // Ascension shop
-    setHidden(tabs[1], s.ascensions === 0);
-    setText(tabs[1], fmtNum(ascendedBalance(s)));
-    for (const item of SHOP_ITEMS) {
-      const button = itemButtons[item.id];
-      const maxed = shopMaxed(s, item);
-      setText($('.b-owned', button), `Level ${s.shop[item.id]}`);
-      $('.b-cost', button).classList.toggle('price-ascended', !maxed);
-      setText($('.b-cost', button), maxed ? 'Highest level' : fmtNum(shopCost(s, item)));
-      setText($('.b-rate', button), s.shop[item.id] > 0 ? `Now ${shopEffectText(s, item)}` : '');
-      button.disabled = !canBuyShopItem(s, item);
-    }
-
     // Upgrades: shown once unlocked and not bought yet
     const boughtCount: Record<string, number> = {};
     let anyUpgrade = false;
@@ -279,6 +225,10 @@ export function createUi(state: () => State, actions: Actions) {
       // not .disabled: a disabled button gets no hover or focus, so its card couldn't show
       const tooDear = String(!canAfford(s, u));
       if (upgradeButtons[u.id].ariaDisabled !== tooDear) upgradeButtons[u.id].ariaDisabled = tooDear;
+      if (show) {
+        const says = `${u.name}: ${u.desc}. ${fmtNum(upgradeCost(s, u))} potatoes`;
+        if (upgradeButtons[u.id].ariaLabel !== says) upgradeButtons[u.id].ariaLabel = says;
+      }
       setHidden(boughtTiles[u.id], !owned);
       if (owned) boughtCount[sec] = (boughtCount[sec] ?? 0) + 1;
     }
@@ -290,7 +240,7 @@ export function createUi(state: () => State, actions: Actions) {
     if (cardFor && s.upgrades.includes(cardFor.id)) cardFor = null; // just bought
     setText($('#upgrade-card .card-name'), cardFor ? cardFor.name : '');
     setText($('#upgrade-card .card-desc'), cardFor ? cardFor.desc : anyUpgrade ? 'Point at an upgrade to see what it does.' : '');
-    setText($('#upgrade-card .card-cost'), cardFor ? fmtNum(cardFor.cost) : '');
+    setText($('#upgrade-card .card-cost'), cardFor ? fmtNum(upgradeCost(s, cardFor)) : '');
     setText($('#bought-count'), `${s.upgrades.length} / ${UPGRADES.length}`);
 
     // Stats
@@ -298,7 +248,9 @@ export function createUi(state: () => State, actions: Actions) {
     setText($('#stat-clicks'), fmtNum(s.clicks));
     setText($('#stat-speed'), `${s.best_speed}`);
     setText($('#stat-click-earned'), fmtNum(s.click_earned));
-    setText($('#stat-building-earned'), fmtNum(Math.max(0, s.earned - s.click_earned)));
+    setText($('#stat-building-earned'), fmtNum(Math.max(0, s.earned - s.click_earned - s.auto_earned)));
+    setText($('#stat-auto-earned'), fmtNum(s.auto_earned));
+    setHidden($('#stat-auto-row'), s.auto_earned === 0);
     setText($('#stat-boosts'), `${s.boosts}`);
     setHidden($('#stat-boosts-row'), s.boosts === 0);
 
@@ -316,12 +268,12 @@ export function createUi(state: () => State, actions: Actions) {
     setHidden($('#stat-run-row'), noAscensions);
     setText($('#stat-ascensions'), `${s.ascensions}`);
     setText($('#stat-ascended'), `${s.ascended}`);
-    setText($('#stat-ascend-bonus'), fmtBonus(s.ascended));
+    setText($('#stat-ascend-bonus'), fmtBonus(s.ascended, ascendBonus(s)));
     setHidden($('#stat-ascensions-row'), noAscensions);
     setHidden($('#stat-ascended-row'), noAscensions);
     setHidden($('#stat-ascend-bonus-row'), noAscensions);
-    setText($('#ascend-bonus-now'), fmtBonus(s.ascended));
-    setText($('#ascend-bonus-next'), fmtBonus(s.ascended + gain));
+    setText($('#ascend-bonus-now'), fmtBonus(s.ascended, ascendBonus(s)));
+    setText($('#ascend-bonus-next'), fmtBonus(s.ascended + gain, ascendBonus(s)));
 
     // Achievements: tiles only change when one unlocks
     for (const a of ACHIEVEMENTS) {

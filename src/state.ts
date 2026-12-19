@@ -1,7 +1,8 @@
 // The player's progress, and saving / loading it in localStorage.
 // The JSON shape matches the old Python version, so old saves still load.
 
-import { ACHIEVEMENTS, BUILDINGS, SHOP_ITEMS, UPGRADES } from './data';
+import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from './data';
+import { cleanAccount, cleanSkills, skillsCost, type Account } from './skills';
 
 export const SAVE_KEY = 'potato_save';
 
@@ -13,6 +14,7 @@ export interface State {
   achievements: string[]; // unlocked achievement ids
   earned: number; // all time
   click_earned: number; // all time, from clicks
+  auto_earned: number; // all time, from the Autoclicker skill
   best_speed: number; // most clicks in one second (clicks.ts)
   shave_stage: number;
   shave_ready_at: number; // ms timestamp, kept secret: the player only sees the next three
@@ -23,8 +25,10 @@ export interface State {
   boosts: number;
   run_earned: number; // since the last ascension
   ascended: number; // ascended potatoes, all ever earned (the production bonus uses these)
-  ascended_spent: number; // spent in the ascension shop
-  shop: Record<string, number>; // ascension shop item id -> level
+  ascended_spent: number; // spent in the ascended skill tree
+  skills: Record<string, number>; // ascended skill id -> phases; replaced, never changed in place (skills.ts)
+  account: Account | null; // the achievement tree as the account last had it, or null signed out; replaced too
+  refunded: number; // ascended potatoes the old ascension shop gave back, until the player has been told
   ascensions: number;
   pending: number; // offline potatoes not collected yet
   last_save: number; // ms timestamp
@@ -33,8 +37,6 @@ export interface State {
 export function newState(now: number): State {
   const buildings: Record<string, number> = {};
   for (const b of BUILDINGS) buildings[b.id] = 0;
-  const shop: Record<string, number> = {};
-  for (const item of SHOP_ITEMS) shop[item.id] = 0;
   return {
     cookies: 0,
     clicks: 0,
@@ -43,6 +45,7 @@ export function newState(now: number): State {
     achievements: [],
     earned: 0,
     click_earned: 0,
+    auto_earned: 0,
     best_speed: 0,
     shave_stage: 0,
     shave_ready_at: 0,
@@ -54,7 +57,9 @@ export function newState(now: number): State {
     run_earned: 0,
     ascended: 0,
     ascended_spent: 0,
-    shop,
+    skills: {},
+    account: null,
+    refunded: 0,
     ascensions: 0,
     pending: 0,
     last_save: now,
@@ -73,17 +78,23 @@ export function fromSave(text: string | null, now: number): State {
     return state;
   }
 
-  const { buildings, shop, ...rest } = data;
+  const { buildings, skills, account, ...rest } = data;
   for (const key of Object.keys(state) as (keyof State)[]) {
-    if (key !== 'buildings' && key !== 'shop' && key in rest && rest[key] !== undefined) {
-      (state as any)[key] = rest[key];
+    if (key in rest && (rest as any)[key] !== undefined) {
+      (state as any)[key] = (rest as any)[key];
     }
   }
   for (const b of BUILDINGS) state.buildings[b.id] = buildings?.[b.id] ?? 0;
-  for (const item of SHOP_ITEMS) state.shop[item.id] = shop?.[item.id] ?? 0;
 
-  // Night Watch used to be ten one-time upgrades, offline1 to offline10: each becomes a level
-  state.shop['night-watch'] += state.upgrades.filter((id) => /^offline\d+$/.test(id)).length;
+  state.account = cleanAccount(account);
+  if (skills === undefined) {
+    // from before the skill trees: the old ascension shop gives every ascended potato back
+    state.refunded = state.ascended_spent;
+    state.ascended_spent = 0;
+  } else {
+    state.skills = cleanSkills(skills);
+    state.ascended_spent = skillsCost(state.skills);
+  }
 
   // A save from before the timer, with the skin still growing back: a window around its time
   if (!state.regrow_by && state.shave_ready_at > now) {

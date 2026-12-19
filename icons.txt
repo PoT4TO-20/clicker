@@ -1,12 +1,13 @@
 Potato Clicker: icons to draw
-421 of 421 done. [x] = the file exists in public/.
+495 of 495 done. [x] = the file exists in public/.
 Made by `npm run icons` from src/data.ts. Run it again after adding pictures or content.
 Pictures are 192x192 PNG, like the potato. Save each one at the path shown, under public/.
 
 Done per section:
   Buildings                          10 / 10
-  Ascension shop                     4 / 4
-  Upgrades: Clicks                   20 / 20
+  Skills: Achievement tree           40 / 40
+  Skills: Ascended tree              28 / 28
+  Upgrades: Clicks                   15 / 15
   Upgrades: Peeler                   12 / 12
   Upgrades: Potato Patch             12 / 12
   Upgrades: Spud Farm                12 / 12
@@ -17,10 +18,11 @@ Done per section:
   Upgrades: Potato Galaxy            12 / 12
   Upgrades: Tater Time Machine       12 / 12
   Upgrades: Mash Multiverse          12 / 12
-  Upgrades: Synergies                20 / 20
+  Upgrades: Synergies                25 / 25
   Upgrades: Global                   20 / 20
   Upgrades: Shaving                  20 / 20
   Achievements: Clicks               10 / 10
+  Achievements: Click speed          10 / 10
   Achievements: Peeler               10 / 10
   Achievements: Potato Patch         10 / 10
   Achievements: Spud Farm            10 / 10
@@ -39,7 +41,7 @@ Done per section:
   Achievements: Shaving              10 / 10
   Achievements: Ascensions           10 / 10
   Achievements: Ascended potatoes    10 / 10
-  Achievements: Ascension shop       10 / 10
+  Achievements: Ascended skills      10 / 10
   Potato                             7 / 7
 
 
@@ -59,34 +61,95 @@ SHOP BUILDINGS
   [x] Mash Multiverse                  icons/buildings/multiverse.png
 
 
-ASCENSION SHOP
-==============
+SKILLS
+======
 
-  Ascension shop (4)
-  [x] Night Watch                      icons/shop/night-watch.png                  +30 minutes of offline time
-  [x] Heavenly Harvest                 icons/shop/harvest.png                      +0.5% to all production
-  [x] Blessed Finger                   icons/shop/finger.png                       +1% potatoes per click
-  [x] Bulk Blessing                    icons/shop/bulk.png                         Buildings cost 2% less
+  Achievement tree (40)
+  [x] Pocket Change                    icons/skills/pocket-change.png              +1% to everything you earn
+  [x] Piggy Bank                       icons/skills/piggy-bank.png                 +1% to everything you earn
+  [x] Spare Spuds                      icons/skills/spare-spuds.png                +1% to everything you earn
+  [x] Market Day                       icons/skills/market-day.png                 +2% to everything you earn
+  [x] Compound Starch                  icons/skills/compound-starch.png            +3% to everything you earn
+  [x] Golden Ledger                    icons/skills/golden-ledger.png              +3% to everything you earn
+  [x] Spud Exchange                    icons/skills/spud-exchange.png              +4% to everything you earn
+  [x] Potato Mint                      icons/skills/potato-mint.png                +5% to everything you earn
+  [x] Warm Fingers                     icons/skills/warm-fingers.png               +2% potatoes per click
+  [x] Steady Wrist                     icons/skills/steady-wrist.png               +2% potatoes per click
+  [x] Quick Tap                        icons/skills/quick-tap.png                  +2% potatoes per click
+  [x] Double Knuckle                   icons/skills/double-knuckle.png             +4% potatoes per click
+  [x] On a Roll                        icons/skills/on-a-roll.png                  +5% per click while the click circle is orange or hotter
+  [x] Finger Tape                      icons/skills/finger-tape.png                +4% potatoes per click
+  [x] Echo Tap                         icons/skills/echo-tap.png                   Each click also gives 0.2% of your potatoes per second
+  [x] Iron Thumb                       icons/skills/iron-thumb.png                 +8% potatoes per click
+  [x] Oiled Hinges                     icons/skills/oiled-hinges.png               Peelers and Potato Patches earn 3% more
+  [x] Fresh Straw                      icons/skills/fresh-straw.png                Spud Farms and Fry Factories earn 4% more
+  [x] Space Suits                      icons/skills/space-suits.png                Potato Planets and Potato Labs earn 5% more
+  [x] Star Fuel                        icons/skills/star-fuel.png                  Spud Rockets and Potato Galaxies earn 5% more
+  [x] Rift Repairs                     icons/skills/rift-repairs.png               Tater Time Machines and Mash Multiverses earn 5% more
+  [x] Good Neighbours                  icons/skills/good-neighbours.png            Synergy upgrades for buildings are 3% stronger
+  [x] Tidy Rows                        icons/skills/tidy-rows.png                  A building earns 0.3% more for every 25 you own of it
+  [x] Master Builder                   icons/skills/master-builder.png             All buildings earn 5% more
+  [x] Night Light                      icons/skills/night-light.png                Your farm earns for 10 minutes more while the game is closed
+  [x] Soft Glow                        icons/skills/soft-glow.png                  The shaving boost lasts 5 seconds longer
+  [x] Halo Polish                      icons/skills/halo-polish.png                The bonus of every ascended potato is 1% stronger
+  [x] Eager Skin                       icons/skills/eager-skin.png                 The skin grows back 10 seconds sooner
+  [x] Early Bird                       icons/skills/early-bird.png                 Every new farm starts with 1K potatoes (not counted for ascending or the leaderboard)
+  [x] Long Night                       icons/skills/long-night.png                 Your farm earns for 20 minutes more while the game is closed
+  [x] Bright Peel                      icons/skills/bright-peel.png                The shaving boost multiplies by 0.1 more
+  [x] Higher Calling                   icons/skills/higher-calling.png             The bonus of every ascended potato is 3% stronger
+  [x] Coupon                           icons/skills/coupon.png                     Upgrades cost 1% less
+  [x] Bulk Order                       icons/skills/bulk-order.png                 Buildings cost 1% less
+  [x] Clearance Sale                   icons/skills/clearance.png                  Upgrades cost 2% less
+  [x] Trade Fair                       icons/skills/trade-fair.png                 Buildings cost 1% less
+  [x] Flash Sale                       icons/skills/flash-sale.png                 Upgrades cost 3% less
+  [x] Wholesale                        icons/skills/wholesale.png                  Buildings cost 1% less
+  [x] Loyalty Card                     icons/skills/loyalty-card.png               Upgrades cost 3% less
+  [x] Factory Price                    icons/skills/factory-price.png              Buildings cost 2% less
+
+  Ascended tree (28)
+  [x] Night Watch                      icons/shop/night-watch.png                  Your farm earns for 3 hours more while the game is closed
+  [x] Heavenly Harvest                 icons/shop/harvest.png                      +2% to everything you earn
+  [x] Blessed Finger                   icons/shop/finger.png                       +6% potatoes per click
+  [x] Bulk Blessing                    icons/shop/bulk.png                         Buildings cost 5% less
+  [x] Head Start                       icons/skills/head-start.png                 Every new farm starts with 5K potatoes (not counted for ascending or the leaderboard)
+  [x] Bright Halo                      icons/skills/bright-halo.png                The bonus of every ascended potato is 4% stronger
+  [x] Lasting Glow                     icons/skills/lasting-glow.png               The shaving boost lasts 10 seconds longer
+  [x] Holy Peel                        icons/skills/holy-peel.png                  The shaving boost multiplies by 0.2 more
+  [x] Autoclicker                      icons/skills/autoclicker.png                Clicks the potato once a second by itself while the game is open
+  [x] Heavy Hand                       icons/skills/heavy-hand.png                 +10% potatoes per click
+  [x] Hot Streak                       icons/skills/hot-streak.png                 +15% per click while the click circle is orange or hotter
+  [x] Golden Share                     icons/skills/golden-share.png               Each click also gives 0.1% of your potatoes per second
+  [x] Shaving Frenzy                   icons/skills/shaving-frenzy.png             +20% per click while a shaving boost runs
+  [x] Precise Robot                    icons/skills/precise-robot.png              The Autoclicker’s clicks give 20% more
+  [x] Peeler Pals                      icons/skills/peeler-pals.png                +0.05% per click for every Peeler you own
+  [x] Titan Thumb                      icons/skills/titan-thumb.png                +15% potatoes per click
+  [x] River of Clicks                  icons/skills/river-of-clicks.png            Each click also gives 0.2% of your potatoes per second
+  [x] Finger of the Gods               icons/skills/finger-of-gods.png             +30% potatoes per click
+  [x] Strong Foundations               icons/skills/strong-foundations.png         All buildings earn 3% more
+  [x] Field Hands                      icons/skills/field-hands.png                Peelers, Potato Patches, Spud Farms, Fry Factories and Potato Planets earn 6% more
+  [x] Bargain Hunter                   icons/skills/bargain-hunter.png             Upgrades cost 4% less
+  [x] Space Crew                       icons/skills/space-crew.png                 Potato Labs, Spud Rockets, Potato Galaxies, Tater Time Machines and Mash Multiverses earn 6% more
+  [x] Better Together                  icons/skills/better-together.png            Synergy upgrades for buildings are 4% stronger
+  [x] Cheap Bricks                     icons/skills/cheap-bricks.png               Buildings cost 2% less
+  [x] Neat Rows                        icons/skills/neat-rows.png                  A building earns 0.4% more for every 25 you own of it
+  [x] Blueprints                       icons/skills/blueprints.png                 Buildings earn 0.02% more for every upgrade you own
+  [x] Spud Union                       icons/skills/spud-union.png                 All buildings earn 7% more
+  [x] Potato Empire                    icons/skills/potato-empire.png              All buildings earn 12% more
 
 
 UPGRADES
 ========
 
-  Clicks (20)
+  Clicks (15)
   [x] Tapper                           icons/upgrades/tapper1.png                  ×2 potatoes per click
   [x] Fast Tapper                      icons/upgrades/tapper2.png                  ×2 potatoes per click
-  [x] Turbo Peelers                    icons/upgrades/cursorers.png                +1% potatoes per click for every Peeler you own
   [x] Really Fast Tapper               icons/upgrades/tapper3.png                  ×2 potatoes per click
   [x] Brutal Tapper                    icons/upgrades/tapper4.png                  ×2 potatoes per click
-  [x] Peeler Party                     icons/upgrades/cursorers2.png               +2% potatoes per click for every Peeler you own
   [x] True Tapper                      icons/upgrades/tapper5.png                  ×2 potatoes per click
-  [x] Peeler Parade                    icons/upgrades/cursorers3.png               +3% potatoes per click for every Peeler you own
   [x] Larp Tapper                      icons/upgrades/tapper6.png                  ×2 potatoes per click
   [x] Double Tap                       icons/upgrades/tapper7.png                  Every click also gives 1% of your potatoes per second
-  [x] Peeler Army                      icons/upgrades/cursorers4.png               +4% potatoes per click for every Peeler you own
   [x] Finger Gym                       icons/upgrades/tapper8.png                  Every click also gives 1% of your potatoes per second
   [x] Carpal Tunnel                    icons/upgrades/tapper9.png                  Every click also gives 1% of your potatoes per second
-  [x] Peeler Empire                    icons/upgrades/cursorers5.png               +5% potatoes per click for every Peeler you own
   [x] Mouse Wizard                     icons/upgrades/tapper10.png                 Every click also gives 1% of your potatoes per second
   [x] Click Storm                      icons/upgrades/tapper11.png                 Every click also gives 1% of your potatoes per second
   [x] The Golden Finger                icons/upgrades/tapper12.png                 Every click also gives 1% of your potatoes per second
@@ -234,22 +297,27 @@ UPGRADES
   [x] Omniverse                        icons/upgrades/multiverse11.png             ×2 potatoes per second from Mash Multiverses
   [x] The One True Potato              icons/upgrades/multiverse12.png             ×2 potatoes per second from Mash Multiverses
 
-  Synergies (20)
+  Synergies (25)
+  [x] Turbo Peelers                    icons/upgrades/cursorers.png                +1% potatoes per click for every Peeler you own
   [x] Peeled Seed Potatoes             icons/upgrades/syn-click-minesweeper-1.png  Potato Patches +1% for every Peeler you own
+  [x] Peeler Party                     icons/upgrades/cursorers2.png               +2% potatoes per click for every Peeler you own
   [x] Patch Expansion                  icons/upgrades/syn-minesweeper-tetris-1.png Spud Farms +1% for every Potato Patch you own
   [x] Peel Compost                     icons/upgrades/syn-click-minesweeper-2.png  Potato Patches +2% for every Peeler you own
   [x] Farm-to-Fryer                    icons/upgrades/syn-tetris-faceit-1.png      Fry Factories +1% for every Spud Farm you own
+  [x] Peeler Parade                    icons/upgrades/cursorers3.png               +3% potatoes per click for every Peeler you own
   [x] Seedling Exchange                icons/upgrades/syn-minesweeper-tetris-2.png Spud Farms +2% for every Potato Patch you own
   [x] Fries in Orbit                   icons/upgrades/syn-faceit-basket-1.png      Potato Planets +1% for every Fry Factory you own
   [x] Fresh Harvest Deliveries         icons/upgrades/syn-tetris-faceit-2.png      Fry Factories +2% for every Spud Farm you own
   [x] Alien Samples                    icons/upgrades/syn-basket-lab-1.png         Potato Labs +1% for every Potato Planet you own
   [x] Planetary Drive-Thru             icons/upgrades/syn-faceit-basket-2.png      Potato Planets +2% for every Fry Factory you own
+  [x] Peeler Army                      icons/upgrades/cursorers4.png               +4% potatoes per click for every Peeler you own
   [x] Rocket Science                   icons/upgrades/syn-lab-rocket-1.png         Spud Rockets +1% for every Potato Lab you own
   [x] Planet-wide Experiments          icons/upgrades/syn-basket-lab-2.png         Potato Labs +2% for every Potato Planet you own
   [x] Interstellar Freight             icons/upgrades/syn-rocket-galaxy-1.png      Potato Galaxies +1% for every Spud Rocket you own
   [x] Lab-grown Fuel                   icons/upgrades/syn-lab-rocket-2.png         Spud Rockets +2% for every Potato Lab you own
   [x] Galactic Supply Lines            icons/upgrades/syn-rocket-galaxy-2.png      Potato Galaxies +2% for every Spud Rocket you own
   [x] Starlight Clocks                 icons/upgrades/syn-galaxy-timemachine-1.png Tater Time Machines +1% for every Potato Galaxy you own
+  [x] Peeler Empire                    icons/upgrades/cursorers5.png               +5% potatoes per click for every Peeler you own
   [x] Cosmic Calendar                  icons/upgrades/syn-galaxy-timemachine-2.png Tater Time Machines +2% for every Potato Galaxy you own
   [x] Timeline Branching               icons/upgrades/syn-timemachine-multiverse-1.pngMash Multiverses +1% for every Tater Time Machine you own
   [x] Peelers from Beyond              icons/upgrades/syn-multiverse-click-1.png   Peelers +100% for every Mash Multiverse you own
@@ -316,16 +384,28 @@ ACHIEVEMENTS
   [x] Click Legend                     icons/achievements/clicks11.png             Click the potato 250,000 times
   [x] The Finger of Destiny            icons/achievements/clicks12.png             Click the potato 500,000 times
 
+  Click speed (10)
+  [x] Snail Mash                       icons/achievements/speed1.png               Click 5 times in one second
+  [x] Quick Fingers                    icons/achievements/speed2.png               Click 8 times in one second
+  [x] Double Digits                    icons/achievements/speed3.png               Click 10 times in one second
+  [x] Runaway Spud                     icons/achievements/speed4.png               Click 12 times in one second
+  [x] Smoking Finger                   icons/achievements/speed5.png               Click 15 times in one second
+  [x] Sizzling                         icons/achievements/speed6.png               Click 18 times in one second
+  [x] Too Hot to Handle                icons/achievements/speed7.png               Click 20 times in one second
+  [x] Into the Red                     icons/achievements/speed8.png               Click 25 times in one second
+  [x] Blue Flame                       icons/achievements/speed9.png               Click 30 times in one second
+  [x] Faster than Light                icons/achievements/speed10.png              Click 40 times in one second
+
   Peeler (10)
   [x] Another peeler??                 icons/achievements/cursors1.png             Own 1 Peeler
   [x] Peel Squad                       icons/achievements/own-click-10.png         Own 10 Peelers
   [x] A whole band of peelers          icons/achievements/cursors2.png             Own 20 Peelers
   [x] Peel Club                        icons/achievements/own-click-50.png         Own 50 Peelers
-  [x] Century of Peels                 icons/achievements/own-click-75.png         Own 75 Peelers
-  [x] Peelapalooza                     icons/achievements/own-click-100.png        Own 100 Peelers
-  [x] Bicentennial Blade               icons/achievements/own-click-125.png        Own 125 Peelers
-  [x] Peeler Nation                    icons/achievements/own-click-150.png        Own 150 Peelers
-  [x] Peel Planet                      icons/achievements/own-click-200.png        Own 200 Peelers
+  [x] Peelapalooza                     icons/achievements/own-click-75.png         Own 75 Peelers
+  [x] Century of Peels                 icons/achievements/own-click-100.png        Own 100 Peelers
+  [x] Peeler Nation                    icons/achievements/own-click-125.png        Own 125 Peelers
+  [x] Peel Planet                      icons/achievements/own-click-150.png        Own 150 Peelers
+  [x] Bicentennial Blade               icons/achievements/own-click-200.png        Own 200 Peelers
   [x] Peelmageddon                     icons/achievements/own-click-250.png        Own 250 Peelers
 
   Potato Patch (10)
@@ -333,8 +413,8 @@ ACHIEVEMENTS
   [x] Garden Variety                   icons/achievements/own-minesweeper-10.png   Own 10 Potato Patches
   [x] Patchwork                        icons/achievements/sweeper2.png             Own 20 Potato Patches
   [x] Sprout Scout                     icons/achievements/own-minesweeper-50.png   Own 50 Potato Patches
-  [x] Hundred Hills                    icons/achievements/own-minesweeper-75.png   Own 75 Potato Patches
-  [x] Field Day                        icons/achievements/own-minesweeper-100.png  Own 100 Potato Patches
+  [x] Field Day                        icons/achievements/own-minesweeper-75.png   Own 75 Potato Patches
+  [x] Hundred Hills                    icons/achievements/own-minesweeper-100.png  Own 100 Potato Patches
   [x] Mud Pie Empire                   icons/achievements/own-minesweeper-125.png  Own 125 Potato Patches
   [x] Soil Sovereign                   icons/achievements/own-minesweeper-150.png  Own 150 Potato Patches
   [x] Root Network                     icons/achievements/own-minesweeper-200.png  Own 200 Potato Patches
@@ -417,8 +497,8 @@ ACHIEVEMENTS
   [x] Déjà Spud                        icons/achievements/own-timemachine-10.png   Own 10 Tater Time Machines
   [x] Spud O'Clock                     icons/achievements/own-timemachine-20.png   Own 20 Tater Time Machines
   [x] Tick Tock Tater                  icons/achievements/own-timemachine-50.png   Own 50 Tater Time Machines
-  [x] Century Spud                     icons/achievements/own-timemachine-75.png   Own 75 Tater Time Machines
-  [x] Time Keeper                      icons/achievements/own-timemachine-100.png  Own 100 Tater Time Machines
+  [x] Time Keeper                      icons/achievements/own-timemachine-75.png   Own 75 Tater Time Machines
+  [x] Century Spud                     icons/achievements/own-timemachine-100.png  Own 100 Tater Time Machines
   [x] Paradox Collector                icons/achievements/own-timemachine-125.png  Own 125 Tater Time Machines
   [x] Timeline Tangle                  icons/achievements/own-timemachine-150.png  Own 150 Tater Time Machines
   [x] Spud of All Ages                 icons/achievements/own-timemachine-200.png  Own 200 Tater Time Machines
@@ -532,17 +612,17 @@ ACHIEVEMENTS
   [x] Pearly Potato Gates              icons/achievements/holy9.png                Collect 5,000 ascended potatoes
   [x] Potato Pantheon                  icons/achievements/holy10.png               Collect 100,000 ascended potatoes
 
-  Ascension shop (10)
-  [x] First Blessing                   icons/achievements/bless1.png               Buy 1 level in the ascension shop
-  [x] Small Offering                   icons/achievements/bless2.png               Buy 3 levels in the ascension shop
-  [x] Regular Pilgrim                  icons/achievements/bless3.png               Buy 5 levels in the ascension shop
-  [x] Temple Garden                    icons/achievements/bless4.png               Buy 10 levels in the ascension shop
-  [x] Choir of Spuds                   icons/achievements/bless5.png               Buy 20 levels in the ascension shop
-  [x] Stairway to Starch               icons/achievements/bless6.png               Buy 30 levels in the ascension shop
-  [x] Cloud Nine                       icons/achievements/bless7.png               Buy 45 levels in the ascension shop
-  [x] Saint Tuber                      icons/achievements/bless8.png               Buy 60 levels in the ascension shop
-  [x] Seventh Heaven                   icons/achievements/bless9.png               Buy 80 levels in the ascension shop
-  [x] Divine Dividend                  icons/achievements/bless10.png              Buy 100 levels in the ascension shop
+  Ascended skills (10)
+  [x] First Blessing                   icons/achievements/bless1.png               Own 1 phase in the ascended skill tree
+  [x] Small Offering                   icons/achievements/bless2.png               Own 3 phases in the ascended skill tree
+  [x] Regular Pilgrim                  icons/achievements/bless3.png               Own 5 phases in the ascended skill tree
+  [x] Temple Garden                    icons/achievements/bless4.png               Own 10 phases in the ascended skill tree
+  [x] Choir of Spuds                   icons/achievements/bless5.png               Own 20 phases in the ascended skill tree
+  [x] Stairway to Starch               icons/achievements/bless6.png               Own 30 phases in the ascended skill tree
+  [x] Cloud Nine                       icons/achievements/bless7.png               Own 45 phases in the ascended skill tree
+  [x] Saint Tuber                      icons/achievements/bless8.png               Own 60 phases in the ascended skill tree
+  [x] Seventh Heaven                   icons/achievements/bless9.png               Own 80 phases in the ascended skill tree
+  [x] Divine Dividend                  icons/achievements/bless10.png              Own 100 phases in the ascended skill tree
 
 
 POTATO (SHAVE STAGES)

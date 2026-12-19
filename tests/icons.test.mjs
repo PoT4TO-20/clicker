@@ -2,8 +2,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { ACHIEVEMENTS, BUILDINGS, SHOP_ITEMS, UPGRADES } from '../src/data';
+import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from '../src/data';
 import { ICONS } from '../src/icon-list';
+import { ACHIEVEMENT_SKILLS, ASCENDED_SKILLS, OPEN_SKILLS } from '../src/skills';
 
 const NOTE = 'made by npm run icons:draw';
 
@@ -29,8 +30,8 @@ it('has a sharp 24x24 picture for every listed icon, all different', () => {
   }
 });
 
-it('has a picture for every building, shop item, upgrade and achievement', () => {
-  const folders = { buildings: BUILDINGS, shop: SHOP_ITEMS, upgrades: UPGRADES, achievements: ACHIEVEMENTS };
+it('has a picture for every building, skill, upgrade and achievement', () => {
+  const folders = { buildings: BUILDINGS, shop: OPEN_SKILLS.map((id) => ({ id })), skills: [...ACHIEVEMENT_SKILLS, ...ASCENDED_SKILLS].filter((k) => !OPEN_SKILLS.includes(k.id)), upgrades: UPGRADES, achievements: ACHIEVEMENTS };
   const missing = Object.entries(folders).flatMap(([folder, items]) => items.map((x) => `${folder}/${x.id}`).filter((path) => !ICONS.has(path)));
   expect(missing).toEqual([]);
 });

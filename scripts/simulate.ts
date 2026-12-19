@@ -5,36 +5,61 @@
 // then leaves the game running. Shaving is counted as its average uplift
 // (the boost is on for duration / (duration + cooldown) of the time).
 // It ascends when that at least doubles its ascended potatoes (and gives 10 or more).
-// After each ascension it spends its ascended potatoes in the ascension shop on
-// whatever speeds it up most for the price, with a fifth of them on Night Watch
-// (the simulation never closes the game, so offline time has no value in it).
-// With --no-shop it never buys there, to see what the shop is worth.
+// After each ascension it buys in the ascended skill tree whatever speeds it up most for
+// the price, with a tenth of its ascended potatoes for skills that have no value here
+// (the simulation never closes the game, so offline time has none).
 // Each step it buys whatever unlocked thing has the lowest
 // "time to afford + time to pay itself back".
+//
+// Options:
+//   --no-skills         never buys skills
+//   --signed-out        only the four open skills
+//   --main=clicks       which side of the ascended tree goes past half (default: buildings)
+//   --style=clicks      a player who keeps clicking: 8/s at first, 3/s on average after that
+//   --brief             only the pacing, not the lists of upgrades and achievements
 
-import { ACHIEVEMENTS, ACHIEVEMENT_SECTIONS, BUILDINGS, SHOP_ITEMS, UPGRADES, UPGRADE_SECTIONS, achievementSection, upgradeSection, type ShopItem, type Upgrade } from '../src/data';
+import { ACHIEVEMENTS, ACHIEVEMENT_SECTIONS, BUILDINGS, UPGRADES, UPGRADE_SECTIONS, achievementSection, upgradeSection, type Upgrade } from '../src/data';
+import {
+  ACHIEVEMENT_SKILLS,
+  ASCENDED_SKILLS,
+  OPEN_SKILLS,
+  ascendedLeft,
+  buyAscended,
+  halfOf,
+  nextCost,
+  phaseOf,
+  phasesBought,
+  sideBought,
+  sidePhases,
+  skillTotals,
+  whyNotAscended,
+  whyNotOpen,
+  whyNotPoints,
+} from '../src/skills';
 import {
   ascend,
   ascendGain,
-  ascendedBalance,
+  autoRate,
   boostDuration,
   boostMultValue,
   buildingRate,
-  buyShopItem,
-  canBuyShopItem,
   checkAchievements,
   clickPower,
   cost,
   cps,
   isUnlocked,
   shaveCooldown,
-  shopCost,
+  upgradeCost,
   shopLooks,
 } from '../src/game';
 import { newState, type State } from '../src/state';
 
-const CLICK_RATE = 4;
-const IDLE_CLICK_RATE = 0.2; // short visits after the first session, on average
+const has = (option: string) => process.argv.includes(option);
+const CLICKER = has('--style=clicks');
+const MAIN = has('--main=clicks') ? 'clicks' : 'buildings';
+const CLICK_RATE = CLICKER ? 8 : 4;
+const IDLE_CLICK_RATE = CLICKER ? 3 : 0.2; // short visits after the first session, on average
+const HOT = CLICKER ? 0.7 : 0.3; // share of the clicks made while the circle is hot
 const ACTIVE = 2 * 3600;
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -56,9 +81,16 @@ function boostAvg(s: State): number {
 }
 const boostPeriod = (s: State) => (boostDuration(s, 0.5) + shaveCooldown(s, 0.5)) / 1000;
 
+function clickIncome(s: State, t: number): number {
+  const rate = t < ACTIVE ? CLICK_RATE : IDLE_CLICK_RATE;
+  return rate * (HOT * clickPower(s, { hot: true }) + (1 - HOT) * clickPower(s));
+}
 function income(s: State, t: number): number {
-  const clicking = (t < ACTIVE ? CLICK_RATE : IDLE_CLICK_RATE) * clickPower(s);
-  return (cps(s) + clicking) * boostAvg(s);
+  const avg = boostAvg(s);
+  // clicks and the Autoclicker can be worth more during a boost
+  const on = (avg - 1) / (boostMultValue(s) - 1);
+  const frenzy = 1 + (on * boostMultValue(s) * skillTotals(s).frenzy) / avg;
+  return (cps(s) + (clickIncome(s, t) + autoRate(s)) * frenzy) * avg;
 }
 
 type Pick = { kind: 'building'; id: string; cost: number } | { kind: 'upgrade'; u: Upgrade; cost: number };
@@ -96,7 +128,7 @@ function advance(dt: number): void {
   const clicks = (t < ACTIVE ? CLICK_RATE : IDLE_CLICK_RATE) * dt;
   clicksF += clicks;
   s.clicks = Math.floor(clicksF);
-  s.click_earned += clicks * clickPower(s) * boostAvg(s);
+  s.click_earned += clickIncome(s, t) * dt * boostAvg(s);
   boostsF += dt / boostPeriod(s);
   s.boosts = Math.floor(boostsF);
   t += dt;
@@ -105,51 +137,85 @@ function advance(dt: number): void {
 
 function gainOf(p: Pick): number {
   const before = income(s, t);
-  if (p.kind === 'building') {
-    const b = BUILDINGS.find((x) => x.id === p.id)!;
-    return buildingRate(s, b) * boostAvg(s) * (1 + (t < ACTIVE ? 0 : 0)) + 1e-12;
-  }
-  const clone = structuredClone(s);
-  clone.upgrades.push(p.u.id);
-  let gain = income(clone, t) - before;
+  const after: State =
+    p.kind === 'building'
+      ? { ...s, buildings: { ...s.buildings, [p.id]: s.buildings[p.id] + 1 } }
+      : { ...s, upgrades: [...s.upgrades, p.u.id] };
+  let gain = income(after, t) - before;
+  if (p.kind === 'building') return Math.max(gain, 1e-12);
   if (p.u.effect.type === 'shave' && p.u.effect.stat === 'stages') gain += before * 0.005; // less clicking, small value
   return Math.max(gain, 1e-12);
 }
 
-/** Roughly how much faster one more level makes the next run, per ascended potato. */
-function shopValue(item: ShopItem, clickShare: number): number {
-  const level = s.shop[item.id];
-  const more = item.value / (1 + item.value * level);
-  const faster = { all: more, click: more * clickShare, cheaper: item.value * 0.7, offline: 0 }[item.effect]; // ~70% of spending is on buildings
-  return faster / shopCost(s, item);
+/** How much faster a farm like `ref` gets with these skills: 0.1 is about 10%. */
+function speed(ref: State, skills: State['skills'], account: State['account']): number {
+  const next = { ...ref, skills, account };
+  const { prices, upgrade_prices } = skillTotals(next);
+  // about 70% is spent on buildings, 30% on upgrades
+  return Math.log(income(next, t)) - 0.7 * Math.log(prices) - 0.3 * Math.log(upgrade_prices);
 }
 
-function spendAscended(clickShare: number): void {
-  const watch = SHOP_ITEMS.find((x) => x.effect === 'offline')!;
-  let forWatch = ascendedBalance(s) / 5;
-  while (canBuyShopItem(s, watch) && shopCost(s, watch) <= forWatch) {
-    forWatch -= shopCost(s, watch);
-    buyShopItem(s, watch);
-  }
+/** Achievement tree: whatever is worth most for its points, again and again. */
+function spendPoints(ref: State): void {
   for (;;) {
-    const open = SHOP_ITEMS.filter((x) => x !== watch && canBuyShopItem(s, x));
+    const now = speed(ref, s.skills, s.account);
+    const open = ACHIEVEMENT_SKILLS.filter((k) => !whyNotPoints(s, k)).map((k) => {
+      const skills = [...s.account!.skills, k.id];
+      return { skills, worth: (speed(ref, s.skills, { ...s.account!, skills }) - now + 1e-4) / k.costs[0] };
+    });
     if (!open.length) return;
-    buyShopItem(s, open.sort((a, b) => shopValue(b, clickShare) - shopValue(a, clickShare))[0]);
+    s.account = { ...s.account!, skills: open.sort((a, b) => b.worth - a.worth)[0].skills };
   }
 }
+
+function spendAscended(ref: State): void {
+  let spare = ascendedLeft(s) / 10;
+  for (;;) {
+    const now = speed(ref, s.skills, s.account);
+    const open = ASCENDED_SKILLS.filter((k) => !whyNotAscended(s, k) && (k.side === 'middle' || k.side === MAIN || sideBought(s, k.side) < halfOf(k.side))).map((k) => {
+      const gain = speed(ref, { ...s.skills, [k.id]: phaseOf(s, k) + 1 }, s.account) - now;
+      return { k, gain, worth: gain / nextCost(s, k)! };
+    });
+    const useful = open.filter((x) => x.gain > 1e-9).sort((a, b) => b.worth - a.worth);
+    const others = open.filter((x) => x.gain <= 1e-9 && nextCost(s, x.k)! <= spare);
+    if (others.length) {
+      spare -= nextCost(s, others[0].k)!;
+      buyAscended(s, others[0].k);
+    } else if (useful.length) buyAscended(s, useful[0].k);
+    else return;
+  }
+}
+
+const SKILLS = !has('--no-skills');
+const SIGNED_IN = SKILLS && !has('--signed-out');
+const fullAt: Record<string, string> = {};
 
 while (t < HORIZON) {
   const gain = ascendGain(s);
   if (gain >= 10 && gain >= s.ascended) {
     ascensions.push(`${fmt(t)} (+${gain}, total ${s.ascended + gain})`);
-    const clicking = (t < ACTIVE ? CLICK_RATE : IDLE_CLICK_RATE) * clickPower(s);
-    const clickShare = clicking / (clicking + cps(s));
+    const ref = { ...s, buildings: { ...s.buildings }, upgrades: [...s.upgrades] };
     ascend(s);
-    if (!process.argv.includes('--no-shop')) spendAscended(clickShare);
-    shopLines.push(`  ${fmt(t).padEnd(8)} ${SHOP_ITEMS.map((x) => `${x.name} ${s.shop[x.id]}`).join(', ')}   left ✨ ${num(ascendedBalance(s))}`);
+    if (SIGNED_IN && !s.account!.tree) {
+      s.account = { ...s.account!, skills: [] }; // taken back, to open the ascended tree
+      if (!whyNotOpen(s)) s.account = { ...s.account!, tree: true };
+      spendPoints(ref);
+    }
+    if (SKILLS) spendAscended(ref);
+    s.cookies = skillTotals(s).head;
+    for (const side of ['clicks', 'buildings', 'middle'] as const) {
+      if (sideBought(s, side) === sidePhases(side)) fullAt[side] ??= `${fmt(t)} with ${num(s.ascended)} ascended potatoes`;
+    }
+    const sides = (['clicks', 'buildings', 'middle'] as const).map((x) => `${x} ${sideBought(s, x)}/${sidePhases(x)}`).join(', ');
+    shopLines.push(`  ${fmt(t).padEnd(8)} ${sides}   achievement skills ${s.account?.skills.length ?? 0}   left ✨ ${num(ascendedLeft(s))}`);
     continue;
   }
-  for (const a of checkAchievements(s)) achievedAt[a.id] = t;
+  const fresh = checkAchievements(s);
+  for (const a of fresh) achievedAt[a.id] = t;
+  if (SIGNED_IN && fresh.length) {
+    s.account = { points: s.achievements.length, skills: s.account?.skills ?? [], tree: s.account?.tree ?? false };
+    spendPoints(s);
+  }
   for (const u of UPGRADES) if (unlockedAt[u.id] === undefined && isUnlocked(s, u)) unlockedAt[u.id] = t;
 
   const picks: Pick[] = [];
@@ -158,7 +224,7 @@ while (t < HORIZON) {
     if (looks[i] === 'unlocked') picks.push({ kind: 'building', id: b.id, cost: cost(s, b) });
   });
   for (const u of UPGRADES) {
-    if (!s.upgrades.includes(u.id) && isUnlocked(s, u)) picks.push({ kind: 'upgrade', u, cost: u.cost });
+    if (!s.upgrades.includes(u.id) && isUnlocked(s, u)) picks.push({ kind: 'upgrade', u, cost: upgradeCost(s, u) });
   }
 
   const inc = Math.max(income(s, t), 1e-9);
@@ -197,7 +263,7 @@ while (t < HORIZON) {
 
 // ── Report ──────────────────────────────────────────────────
 
-console.log(`Player: clicks ${CLICK_RATE}/s for ${fmt(ACTIVE)}, then ${IDLE_CLICK_RATE}/s on average. Shaves whenever ready. Simulated ${fmt(HORIZON)}.\n`);
+console.log(`Player: clicks ${CLICK_RATE}/s for ${fmt(ACTIVE)}, then ${IDLE_CLICK_RATE}/s on average. Shaves whenever ready. Simulated ${fmt(HORIZON)}.${SKILLS ? ` Main side: ${MAIN}${SIGNED_IN ? '' : ', signed out'}.` : ' No skills.'}\n`);
 
 console.log('Progress');
 console.log(checkpointLines.join('\n'));
@@ -205,8 +271,12 @@ console.log(checkpointLines.join('\n'));
 console.log(`\nFirst ascended potato (1M earned): ${ascendAt < 0 ? 'never' : fmt(ascendAt)}`);
 console.log(`Ascensions (${ascensions.length}): ${ascensions.join(', ')}`);
 
-console.log('\nAscension shop after each ascension');
+console.log('\nSkills after each ascension');
 console.log(shopLines.join('\n'));
+console.log(`Full: ${Object.entries(fullAt).map(([side, at]) => `${side} ${at}`).join(', ') || 'none'}. Phases bought: ${phasesBought(s)}. Best at once: ${OPEN_SKILLS.length} open skills, ${ASCENDED_SKILLS.length} in all`);
+console.log(`Skills at the end: ${JSON.stringify(s.skills)}`);
+
+if (has('--brief')) process.exit();
 
 console.log('\nFirst of each building');
 let prev = 0;
