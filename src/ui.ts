@@ -43,6 +43,7 @@ import {
 } from './game';
 import { FULL_RING, heatOf, type Refusal } from './clicks';
 import { createFire } from './fire';
+import { createSparks } from './sparks';
 import { ICONS } from './icon-list';
 import type { State } from './state';
 
@@ -120,6 +121,7 @@ export function createUi(state: () => State, actions: Actions) {
   const stageSrc = (picture: number) => `icons/cookie${picture}.png`;
   for (let i = 1; i <= SHAVE_STAGES; i++) new Image().src = stageSrc(i); // preload: no flicker on the first shave
   const toasts = $('#toasts');
+  const startSparks = createSparks($<HTMLCanvasElement>('#boost-fx canvas'), $('#cookie'), () => document.body.classList.contains('boosted'));
 
   // ── Build once ────────────────────────────────────────────
 
@@ -377,7 +379,10 @@ export function createUi(state: () => State, actions: Actions) {
     const src = stageSrc(picture);
     if (potatoImg.getAttribute('src') !== src) potatoImg.setAttribute('src', src);
 
-    document.body.classList.toggle('boosted', boosted);
+    if (boosted !== document.body.classList.contains('boosted')) {
+      document.body.classList.toggle('boosted', boosted);
+      if (boosted) startSparks();
+    }
   }
 
   // ── Effects ───────────────────────────────────────────────
