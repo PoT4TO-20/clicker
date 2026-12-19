@@ -424,4 +424,12 @@ export const ICONS = new Set<string>([
   'achievements/bless8',
   'achievements/bless9',
   'achievements/bless10',
+  'menu/achievements',
+  'menu/bought',
+  'menu/stats',
+  'menu/leaderboard',
+  'menu/dark',
+  'menu/light',
+  'menu/ascend',
+  'menu/potato',
 ]);

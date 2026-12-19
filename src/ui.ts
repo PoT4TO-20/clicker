@@ -58,7 +58,6 @@ const iconOf = (folder: IconFolder, item: { id: string; name: string }) =>
     ? `<img src="icons/${folder}/${item.id}.png" alt="" loading="lazy" draggable="false">`
     : item.name[0];
 
-const priceText = (u: Upgrade) => `🥔 ${fmtNum(u.cost)}`;
 
 /** Set text only when it changed (render runs every 10 ms). */
 function setText(el: HTMLElement, text: string): void {
@@ -139,7 +138,7 @@ export function createUi(state: () => State, actions: Actions) {
     shopButtons[b.id] = button;
   }
 
-  // Ascension shop: the same kind of buttons, behind the ✨ tab
+  // Ascension shop: the same kind of buttons, behind the second tab
   const itemButtons: Record<string, HTMLButtonElement> = {};
   for (const item of SHOP_ITEMS) {
     const button = document.createElement('button');
@@ -185,7 +184,7 @@ export function createUi(state: () => State, actions: Actions) {
     const button = document.createElement('button');
     button.className = 'upgrade';
     button.innerHTML = `<span class="u-icon">${iconOf('upgrades', u)}</span>`;
-    button.setAttribute('aria-label', `${u.name}: ${u.desc}. ${priceText(u)}`);
+    button.setAttribute('aria-label', `${u.name}: ${u.desc}. ${fmtNum(u.cost)} potatoes`);
     button.addEventListener('click', () => actions.buyUpgrade(u));
     button.addEventListener('mouseenter', () => (cardFor = u));
     button.addEventListener('focus', () => (cardFor = u));
@@ -257,12 +256,13 @@ export function createUi(state: () => State, actions: Actions) {
 
     // Ascension shop
     setHidden(tabs[1], s.ascensions === 0);
-    setText(tabs[1], `✨ ${fmtNum(ascendedBalance(s))}`);
+    setText(tabs[1], fmtNum(ascendedBalance(s)));
     for (const item of SHOP_ITEMS) {
       const button = itemButtons[item.id];
       const maxed = shopMaxed(s, item);
       setText($('.b-owned', button), `Level ${s.shop[item.id]}`);
-      setText($('.b-cost', button), maxed ? 'Highest level' : `✨ ${fmtNum(shopCost(s, item))}`);
+      $('.b-cost', button).classList.toggle('price-ascended', !maxed);
+      setText($('.b-cost', button), maxed ? 'Highest level' : fmtNum(shopCost(s, item)));
       setText($('.b-rate', button), s.shop[item.id] > 0 ? `Now ${shopEffectText(s, item)}` : '');
       button.disabled = !canBuyShopItem(s, item);
     }
@@ -290,7 +290,7 @@ export function createUi(state: () => State, actions: Actions) {
     if (cardFor && s.upgrades.includes(cardFor.id)) cardFor = null; // just bought
     setText($('#upgrade-card .card-name'), cardFor ? cardFor.name : '');
     setText($('#upgrade-card .card-desc'), cardFor ? cardFor.desc : anyUpgrade ? 'Point at an upgrade to see what it does.' : '');
-    setText($('#upgrade-card .card-cost'), cardFor ? priceText(cardFor) : '');
+    setText($('#upgrade-card .card-cost'), cardFor ? fmtNum(cardFor.cost) : '');
     setText($('#bought-count'), `${s.upgrades.length} / ${UPGRADES.length}`);
 
     // Stats

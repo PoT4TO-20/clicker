@@ -8,6 +8,7 @@ import { ACHIEVEMENTS, BUILDINGS, SHOP_ITEMS, UPGRADES } from '../src/data.ts';
 import { achievementIcons } from './icons/achievements.ts';
 import { buildingIcons } from './icons/buildings.ts';
 import { Canvas, NOTE, SIZE, iconPng, png } from './icons/canvas.ts';
+import { menuIcons } from './icons/menu.ts';
 import { shopIcons } from './icons/upgrades-shared.ts';
 import { upgradeIcons } from './icons/upgrades.ts';
 
@@ -16,6 +17,7 @@ const groups: [string, { id: string }[], Record<string, () => Canvas>][] = [
   ['shop', SHOP_ITEMS, shopIcons],
   ['upgrades', UPGRADES, upgradeIcons],
   ['achievements', ACHIEVEMENTS, achievementIcons],
+  ['menu', Object.keys(menuIcons).map((id) => ({ id })), menuIcons], // buttons and prices: not in src/data.ts
 ];
 
 const finished: string[] = [];
