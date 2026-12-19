@@ -338,8 +338,31 @@
       justify-content: space-between;
       align-items: baseline;
       margin: 0 0 12px;
+      padding-right: 44px; /* the ✕ */
       font-size: 22px;
     }
+    /* The ✕ of every window but "Welcome back": in the corner, also while the window scrolls. It takes no room itself */
+    .close-btn {
+      position: sticky;
+      top: -6px; /* the same as the margin: counted from inside the window's padding */
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      margin: -6px -8px -34px auto;
+      padding: 0;
+      color: var(--muted);
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .close-btn:hover { color: var(--text); border-color: var(--accent); }
+    .close-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+    .confirm .close-btn { top: -14px; margin: -14px -14px -26px auto; }
     .popup-count { font-size: 15px; font-weight: 400; color: var(--muted); }
     .popup-empty { margin: 0; font-size: 14px; color: var(--muted); }
 
@@ -882,6 +905,7 @@
   <!-- Reset confirmation (opens from the reset button) -->
   <div id="reset-confirm" class="confirm" popover>
     <div class="popup-inner">
+      <button class="close-btn" popovertarget="reset-confirm" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="confirm-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 12a9 9 0 1 0 3-6.7"/>
@@ -906,6 +930,7 @@
     <!-- Second step: "Are you sure?" (opens on top of the first window) -->
     <div id="reset-sure" class="confirm" popover>
       <div class="popup-inner">
+        <button class="close-btn" popovertarget="reset-confirm" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="confirm-icon big">!</div>
         <h2>Are you sure?</h2>
         <p>Last chance. Everything in Potato Clicker goes back to zero and can't be brought back.</p>
@@ -921,6 +946,7 @@
   <!-- Ascend confirmation (opens from the ✨ button). The game code fills #ascend-gain -->
   <div id="ascend-confirm" class="confirm" popover>
     <div class="popup-inner">
+      <button class="close-btn" popovertarget="ascend-confirm" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="confirm-icon ascend-icon">✨</div>
       <h2>Ascend?</h2>
       <p class="ascend-lead">Start a new farm, and turn this one into ascended potatoes that make every next farm faster.</p>
@@ -962,6 +988,7 @@
   <!-- Achievements window (opens from the trophy button) -->
   <div id="ach-popup" class="popup" popover>
     <div class="popup-inner">
+      <button class="close-btn" popovertarget="ach-popup" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>Achievements <span id="ach-count" class="popup-count">0 / 0</span></h2>
       <div id="achievements"><!-- The game code fills this with achievement tiles in sections (see .tile-section) --></div>
     </div>
@@ -970,6 +997,7 @@
   <!-- Bought upgrades window (opens from the backpack button) -->
   <div id="bought-popup" class="popup" popover>
     <div class="popup-inner">
+      <button class="close-btn" popovertarget="bought-popup" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>Bought upgrades <span id="bought-count" class="popup-count">0 / 0</span></h2>
       <div id="bought"><!-- The game code fills this with bought upgrades in sections (see .tile-section) --></div>
     </div>
@@ -978,6 +1006,7 @@
   <!-- Stats window (opens from the chart button) -->
   <div id="stats-popup" class="popup" popover>
     <div class="popup-inner">
+      <button class="close-btn" popovertarget="stats-popup" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>Stats</h2>
       <dl class="stats">
         <div class="stat"><dt>Potatoes earned in total</dt><dd id="stat-earned">0</dd></div>
@@ -1000,6 +1029,7 @@
   <!-- Leaderboard window (opens from the medal button): the site's shared boards.js fills #board -->
   <div id="board-popup" class="popup" popover>
     <div class="popup-inner">
+      <button class="close-btn" popovertarget="board-popup" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <h2>Leaderboard</h2>
       <p class="popup-empty">Most ascensions first, then most potatoes ever collected.</p>
       <div id="board"></div>
