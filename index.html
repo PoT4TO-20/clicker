@@ -193,6 +193,14 @@
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .tool-btn:hover { border-color: var(--accent); background: var(--tile-hover); }
+    /* Our own small pictures instead of emoji, as big as the text beside them */
+    .pic { width: 1.25em; height: 1.25em; image-rendering: pixelated; vertical-align: -0.28em; }
+    .price-potato:not(:empty)::before,
+    .price-ascended:not(:empty)::before {
+      content: ""; display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.3em; vertical-align: -0.28em;
+      background: url("icons/menu/potato.png") center / contain no-repeat; image-rendering: pixelated;
+    }
+    .price-ascended:not(:empty)::before { background-image: url("icons/menu/ascend.png"); }
     .tool-btn svg { width: 1.1em; height: 1.1em; transition: transform 0.3s; }
 
     /* Ascend button: hidden until the player can ascend, golden on hover */
@@ -943,11 +951,11 @@
     </div>
   </div>
 
-  <!-- Ascend confirmation (opens from the ✨ button). The game code fills #ascend-gain -->
+  <!-- Ascend confirmation (opens from the sparkles button). The game code fills #ascend-gain -->
   <div id="ascend-confirm" class="confirm" popover>
     <div class="popup-inner">
       <button class="close-btn" popovertarget="ascend-confirm" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="confirm-icon ascend-icon">✨</div>
+      <div class="confirm-icon ascend-icon"><img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"></div>
       <h2>Ascend?</h2>
       <p class="ascend-lead">Start a new farm, and turn this one into ascended potatoes that make every next farm faster.</p>
       <div class="ascend-get">
@@ -959,7 +967,7 @@
       <dl class="ascend-rules">
         <dt>Starts over</dt><dd>Potatoes, buildings and upgrades. Spending potatoes first doesn’t change what you get.</dd>
         <dt>Stays</dt><dd>Achievements, stats, ascended potatoes and what you bought with them.</dd>
-        <dt>Each ascended potato</dt><dd>+1% to everything you earn, forever. You can also spend it in the ✨ tab of the Shop, and the 1% stays.</dd>
+        <dt>Each ascended potato</dt><dd>+1% to everything you earn, forever. You can also spend it in the <img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"> tab of the Shop, and the 1% stays.</dd>
         <dt>Each ascension</dt><dd>Your farm earns for 30 more minutes while the game is closed.</dd>
       </dl>
       <div class="confirm-actions">
@@ -974,7 +982,7 @@
        through the button, which The game code handles (add the potatoes, then .close()). -->
   <dialog id="welcome" class="confirm" closedby="none" oncancel="event.preventDefault()">
     <div class="popup-inner">
-      <div class="confirm-icon welcome-icon">🥔</div>
+      <div class="confirm-icon welcome-icon"><img class="pic" src="icons/menu/potato.png" alt="" draggable="false"></div>
       <h2>Welcome back!</h2>
       <p>You were away for <span id="welcome-away">0m</span>. Your potatoes kept growing:</p>
       <div class="welcome-amount">+<span id="welcome-earned">0</span></div>
@@ -1049,7 +1057,7 @@
       <div id="upgrade-card">
         <span class="card-name"></span>
         <span class="card-desc"></span>
-        <span class="card-cost"></span>
+        <span class="card-cost price-potato"></span>
       </div>
     </section>
 
@@ -1076,14 +1084,14 @@
         <p id="speed-note"></p>
       </div>
       <div class="tools" role="group" aria-label="Menu">
-        <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
-        <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
-        <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
+        <button class="tool-btn" popovertarget="ach-popup" title="Achievements"><img class="pic" src="icons/menu/achievements.png" alt="" draggable="false"></button>
+        <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades"><img class="pic" src="icons/menu/bought.png" alt="" draggable="false"></button>
+        <button class="tool-btn" popovertarget="stats-popup" title="Stats"><img class="pic" src="icons/menu/stats.png" alt="" draggable="false"></button>
         <!-- Only on the portfolio site: src/site.ts unhides it -->
-        <button class="tool-btn" id="board-btn" popovertarget="board-popup" title="Leaderboard" hidden>🏅</button>
-        <button class="tool-btn" id="theme-btn" title="Dark mode">🌙</button>
+        <button class="tool-btn" id="board-btn" popovertarget="board-popup" title="Leaderboard" hidden><img class="pic" src="icons/menu/leaderboard.png" alt="" draggable="false"></button>
+        <button class="tool-btn" id="theme-btn" title="Dark mode"><img class="pic" src="icons/menu/dark.png" alt="" draggable="false"></button>
         <!-- Hidden until the player can ascend: The game code sets .hidden -->
-        <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
+        <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden><img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"></button>
         <button class="tool-btn" id="reset" popovertarget="reset-confirm" title="Reset game">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 3-6.7"/>
@@ -1099,13 +1107,13 @@
         <!-- The second tab shows the ascended potatoes left to spend; hidden until the first ascension -->
         <div class="tabs" role="tablist" aria-label="Shop">
           <button class="tab" role="tab" id="tab-buildings" aria-controls="shop" aria-selected="true">Buildings</button>
-          <button class="tab" role="tab" id="tab-blessings" aria-controls="ascension-shop" aria-selected="false" tabindex="-1" title="Ascension shop" hidden>✨ 0</button>
+          <button class="tab price-ascended" role="tab" id="tab-blessings" aria-controls="ascension-shop" aria-selected="false" tabindex="-1" title="Ascension shop" aria-label="Ascension shop" hidden>0</button>
         </div>
       </div>
       <div class="panel-list">
         <div id="shop" role="tabpanel" aria-labelledby="tab-buildings"></div>
         <div id="ascension-shop" role="tabpanel" aria-labelledby="tab-blessings" hidden>
-          <p class="shop-note">Paid with the ascended potatoes you get each time you ascend (the ✨ button under the potato). What you buy here stays forever, and spending them doesn't lower your +1% for each.</p>
+          <p class="shop-note">Paid with the ascended potatoes you get each time you ascend (the <img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"> button under the potato). What you buy here stays forever, and spending them doesn't lower your +1% for each.</p>
           <div id="blessings"></div>
         </div>
       </div>
@@ -1116,7 +1124,7 @@
     Achievement popups go here. The game code adds one like this, and removes it after 4 seconds (one at a time):
 
     <div class="toast">
-      <span class="t-icon">🏆</span>
+      <span class="t-icon"><img src="icons/achievements/..."></span>
       <span class="t-text">
         <span class="t-title">Achievement unlocked</span>
         <span class="t-name">Warm-up</span>

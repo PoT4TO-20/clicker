@@ -207,7 +207,7 @@ const themeButton = document.querySelector<HTMLButtonElement>('#theme-btn')!;
 
 function setTheme(theme: string): void {
   root.dataset.theme = theme;
-  themeButton.textContent = theme === 'dark' ? '☀️' : '🌙';
+  themeButton.querySelector('img')!.src = `icons/menu/${theme === 'dark' ? 'light' : 'dark'}.png`;
   themeButton.title = theme === 'dark' ? 'Light mode' : 'Dark mode';
 }
 setTheme(root.dataset.theme ?? 'light');
