@@ -28,6 +28,7 @@ import {
   type Skill,
   type Why,
 } from './skills';
+import type { AccountAnswer } from './site';
 import type { State } from './state';
 import { createTree, type Tree, type TreeLabel } from './tree';
 
@@ -42,6 +43,8 @@ export interface SkillActions {
   openTree(): void;
   /** The window opened: the account may have changed on another device. */
   opened(): void;
+  /** Whether it's known who is playing: if not, they aren't told to sign in. */
+  accountAnswer(): AccountAnswer;
 }
 
 type Kind = 'points' | 'ascended';
@@ -165,7 +168,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     switch (why) {
       case null: return '';
       case 'done': return k.costs.length > 1 ? 'Every phase is bought.' : 'Bought.';
-      case 'signed-out': return 'Sign in to use your skill points.';
+      case 'signed-out': return { known: 'Sign in to use your skill points.', waiting: 'Loading your skill points…', failed: 'Your skill points couldn’t be loaded.' }[actions.accountAnswer()];
       case 'closed': return `Open this tree first, for ${points(TREE_COST)}.`;
       case 'needs': return `Needs ${k.needs.map(nameOf).join(' or ')} first.`;
       case 'half': {
@@ -185,7 +188,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     const s = state();
     const left = ascendedLeft(s);
     const balance = { points: s.account ? `${pointsLeft(s.account)}` : '', ascended: fmtNum(left) };
-    const key = JSON.stringify([balance, left, s.account, s.skills, kind, selected, pointed, s.ascensions > 0]);
+    const key = JSON.stringify([balance, left, s.account, s.account ? '' : actions.accountAnswer(), s.skills, kind, selected, pointed, s.ascensions > 0]);
     if (key === drawn) return;
     drawn = key;
 
@@ -220,9 +223,14 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     const why = whyNotOpen(s);
     gate.hidden = kind === 'points' ? why !== 'signed-out' : why === 'done';
     gateButton.hidden = kind === 'points' || why === 'signed-out';
+    const answer = actions.accountAnswer();
     setText(
       $('#tree-gate-text'),
-      kind === 'points'
+      why === 'signed-out' && answer !== 'known'
+        ? answer === 'waiting'
+          ? 'Loading your skill points…'
+          : 'Your skill points couldn’t be loaded. If this stays, reload the page: your farm is saved.'
+        : kind === 'points'
         ? 'Sign in to use your skill points: you get one for every achievement. Until then these skills do nothing.'
         : why === 'signed-out'
           ? `The four skills in the middle are open to everyone. The rest opens for ${points(TREE_COST)}: sign in to use yours.`
