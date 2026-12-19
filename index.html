@@ -413,6 +413,7 @@
 
     /* Middle: counter, potato, shaving */
     .bakery {
+      position: relative;
       /* the potato: as big as the space allows, in steps of the 24x24 grid so its pixels stay even */
       --potato: clamp(144px, round(down, min(100vw - 724px, 100dvh - 426px), 24px), 480px);
       display: flex;
@@ -598,6 +599,29 @@
       filter: drop-shadow(0 0 14px rgba(255, 170, 40, 0.95)) drop-shadow(0 0 30px rgba(255, 140, 0, 0.6));
     }
     body.boosted #count { color: var(--accent-text); }
+    /* The boost at both sides: a golden glow, and sparks (sparks.ts). Behind everything, never in the way */
+    #boost-fx {
+      position: absolute;
+      inset: -16px; /* up to the lists */
+      z-index: -1;
+      mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s;
+    }
+    body.boosted #boost-fx { opacity: 1; }
+    #boost-fx::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 34% 55% at 0 55%, rgba(255, 160, 30, 0.5), transparent),
+        radial-gradient(ellipse 34% 55% at 100% 55%, rgba(255, 160, 30, 0.5), transparent);
+      animation: boost-glow 1.6s ease-in-out infinite alternate paused;
+    }
+    body.boosted #boost-fx::before { animation-play-state: running; }
+    #boost-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    @keyframes boost-glow { from { opacity: 0.6; } to { opacity: 1; } }
 
     #upgrades .tile-row { gap: 8px; }
 
@@ -810,6 +834,7 @@
       .game { display: flex; flex-direction: column; height: auto; }
       .bakery { order: -1; padding: 56px 0 8px; }
       .bakery { --potato: 240px; }
+      #boost-fx { inset: -16px -16px 0; } /* to the edges of the screen */
       .panel-list { overflow: visible; }
       #upgrade-card { height: auto; min-height: 112px; }
       .toast { min-width: 0; max-width: calc(100vw - 32px); }
@@ -840,7 +865,7 @@
       .bakery { --potato: clamp(120px, round(down, 100dvh - 290px, 24px), 192px); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #ascend-btn, #cookie.shave-ready img, #regrow.ready::before, #regrow.ready img, .heat5 .speed-circle, .heat6 .speed-circle { animation: none; }
+      #ascend-btn, #cookie.shave-ready img, #boost-fx::before, #regrow.ready::before, #regrow.ready img, .heat5 .speed-circle, .heat6 .speed-circle { animation: none; }
     }
   </style>
 </head>
@@ -980,6 +1005,7 @@
     </section>
 
     <section class="bakery">
+      <div id="boost-fx" aria-hidden="true"><canvas></canvas></div>
       <h1 id="count">0 potatoes</h1>
       <p id="cps">potatoes per second: 0.0</p>
       <!-- The game code sets the text, and the class "boost" (or no class) -->
