@@ -13,6 +13,7 @@ import {
   MINUTE,
   applyOffline,
   ascend,
+  ascendCost,
   ascendGain,
   ascendMult,
   ascendedBalance,
@@ -265,6 +266,16 @@ describe('ascension', () => {
     expect(ascendGain(s)).toBe(1);
     s.run_earned = 8_000_000;
     expect(ascendGain(s)).toBe(2);
+  });
+
+  it('says what the next ascended potato takes, as the gain counts it', () => {
+    const s = newState(0);
+    for (const n of [1, 2, 3, 10, 57, 400]) {
+      s.run_earned = ascendCost(n);
+      expect(ascendGain(s)).toBe(n);
+      s.run_earned = ascendCost(n) * 0.9999;
+      expect(ascendGain(s)).toBe(n - 1);
+    }
   });
 
   it('resets the run but keeps ascended potatoes, achievements and shop levels', () => {
