@@ -1,6 +1,7 @@
 // Starts the game: loads the save, builds the page, and handles clicks and timers.
 
 import type { Building, ShopItem, Upgrade } from './data';
+import { createClicks } from './clicks';
 import {
   MINUTE,
   addPotatoes,
@@ -64,6 +65,11 @@ const potato = document.querySelector<HTMLButtonElement>('#cookie')!;
 
 potato.addEventListener('click', (event) => {
   if (held && event.detail > 0) return; // the end of a long press (detail 0: the keyboard)
+  if (!event.isTrusted) return; // made by a script
+  const refused = clicks.add(event.timeStamp);
+  showSpeed();
+  if (refused) return; // an autoclicker's pace or rhythm (clicks.ts)
+  state.best_speed = Math.max(state.best_speed, clicks.record(event.timeStamp));
   const gained = clickPower(state) * boostMult(state, Date.now());
   addPotatoes(state, gained);
   state.clicks += 1;
@@ -71,6 +77,25 @@ potato.addEventListener('click', (event) => {
   render();
   ui.showFloat(event.clientX, event.clientY, gained);
 });
+
+// holding Enter would click on and on
+potato.addEventListener('keydown', (event) => {
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+});
+
+// The clicks-per-second circle: drawn every frame while there's something to see
+const clicks = createClicks();
+let speedShowing = false;
+function showSpeed(): void {
+  if (speedShowing) return;
+  speedShowing = true;
+  const frame = () => {
+    const now = performance.now();
+    speedShowing = ui.renderSpeed(now, clicks.speed(now), clicks.refused(now));
+    if (speedShowing) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 
 potato.addEventListener('contextmenu', (event) => {
   event.preventDefault();

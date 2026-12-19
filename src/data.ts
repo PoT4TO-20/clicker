@@ -18,6 +18,7 @@ export interface Building {
 export type Stat =
   | 'clicks'
   | 'click_earned'
+  | 'speed' // most clicks in one second
   | 'building' // owned of `target`
   | 'earned'
   | 'cps'
@@ -131,6 +132,7 @@ export function upgradeSection(u: Upgrade): string {
 
 export const ACHIEVEMENT_SECTIONS: Section[] = [
   { id: 'clicks', title: 'Clicks' },
+  { id: 'speed', title: 'Click speed' },
   ...BUILDINGS.map((b) => ({ id: b.id, title: b.name })),
   { id: 'click_earned', title: 'Earned by clicking' },
   { id: 'earned', title: 'Potatoes earned' },
@@ -434,6 +436,22 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
       ['clicks10', 'Hundred Thousand Taps', 100000],
       ['clicks11', 'Click Legend', 250000],
       ['clicks12', 'The Finger of Destiny', 500000],
+    ],
+  },
+  {
+    kind: 'speed',
+    desc: (n) => `Click ${n} times in one second`,
+    items: [
+      ['speed1', 'Snail Mash', 5],
+      ['speed2', 'Quick Fingers', 8],
+      ['speed3', 'Double Digits', 10],
+      ['speed4', 'Runaway Spud', 12],
+      ['speed5', 'Smoking Finger', 15],
+      ['speed6', 'Sizzling', 18],
+      ['speed7', 'Too Hot to Handle', 20],
+      ['speed8', 'Into the Red', 25],
+      ['speed9', 'Blue Flame', 30],
+      ['speed10', 'Faster than Light', 40],
     ],
   },
   {

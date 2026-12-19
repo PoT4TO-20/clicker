@@ -13,6 +13,7 @@ export interface State {
   achievements: string[]; // unlocked achievement ids
   earned: number; // all time
   click_earned: number; // all time, from clicks
+  best_speed: number; // most clicks in one second (clicks.ts)
   shave_stage: number;
   shave_ready_at: number; // ms timestamp, kept secret: the player only sees the next three
   regrow_start: number; // ms timestamp: when it began growing (the boost's end)
@@ -42,6 +43,7 @@ export function newState(now: number): State {
     achievements: [],
     earned: 0,
     click_earned: 0,
+    best_speed: 0,
     shave_stage: 0,
     shave_ready_at: 0,
     regrow_start: 0,

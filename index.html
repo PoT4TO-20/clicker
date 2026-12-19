@@ -111,6 +111,68 @@
       scrollbar-color: var(--border) transparent;
     }
 
+    /* Clicks in the last second: the circle heats up, and burns from 15 on (fire.ts) */
+    #speed {
+      --fill: 0%;
+      --ring: #a08670;
+      position: relative;
+      flex: none;
+      width: 64px;
+      height: 64px;
+      margin-top: 14px;
+      pointer-events: none; /* clicks go to the potato behind it */
+    }
+    #speed-fire { position: absolute; left: -48px; top: -68px; }
+    .speed-circle {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel);
+      border-radius: 50%;
+      transition: scale 0.2s;
+    }
+    .speed-circle::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(var(--ring) var(--fill), var(--border) 0);
+      -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+      mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+    }
+    .speed-circle b { font-size: 24px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .speed-circle span { font-size: 10px; line-height: 1.2; color: var(--muted); }
+    #speed.heat1 { --ring: #f2bd27; }
+    #speed.heat2 { --ring: #f0861a; }
+    #speed:is(.heat3, .heat4, .heat5) { --ring: #dc3626; }
+    #speed.heat6 { --ring: #2f9df4; }
+    .heat3 .speed-circle, .heat4 .speed-circle { scale: 1.06; }
+    .heat5 .speed-circle, .heat6 .speed-circle { scale: 1.12; animation: speed-shake 0.16s linear infinite; }
+    @keyframes speed-shake {
+      0%, 100% { translate: 0 0; }
+      25% { translate: -1.5px 1px; }
+      50% { translate: 1.5px -1px; }
+      75% { translate: -1px -1.5px; }
+    }
+    .refused .speed-circle { filter: grayscale(1); opacity: 0.75; }
+    #speed-note {
+      position: absolute;
+      left: calc(100% + 8px);
+      top: 50%;
+      translate: 0 -50%;
+      width: 84px;
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.2;
+      text-align: left;
+      color: var(--muted);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .refused #speed-note { opacity: 1; }
     /* The row of buttons under the potato */
     .tools { display: flex; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }
     .tool-btn {
@@ -351,6 +413,8 @@
 
     /* Middle: counter, potato, shaving */
     .bakery {
+      /* the potato: as big as the space allows, in steps of the 24x24 grid so its pixels stay even */
+      --potato: clamp(144px, round(down, min(100vw - 724px, 100dvh - 426px), 24px), 480px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -378,9 +442,7 @@
     #cookie:active { transform: scale(0.94); }
     #cookie img {
       display: block;
-      width: 288px;
-      /* as big as the space allows, in steps of the 24x24 grid so its pixels stay even */
-      width: clamp(144px, round(down, min(100vw - 724px, 100dvh - 348px), 24px), 480px);
+      width: var(--potato);
       aspect-ratio: 1;
       image-rendering: pixelated;
       border-radius: 50%;
@@ -747,10 +809,13 @@
     @media (max-width: 900px) {
       .game { display: flex; flex-direction: column; height: auto; }
       .bakery { order: -1; padding: 56px 0 8px; }
-      #cookie img { width: 240px; }
+      .bakery { --potato: 240px; }
       .panel-list { overflow: visible; }
       #upgrade-card { height: auto; min-height: 112px; }
       .toast { min-width: 0; max-width: calc(100vw - 32px); }
+    }
+    @media (max-width: 900px) and (max-height: 700px) {
+      #toasts { top: 4px; bottom: auto; } /* short screens: the bottom is where the potato and the circle are */
     }
     @media (max-height: 500px) {
       .popup { max-height: calc(100dvh - 24px); }
@@ -760,16 +825,22 @@
       .tools { gap: 4px; }
       .tool-btn { font-size: 19px; }
     }
+    /* Low computer windows: the counter sits on the potato's lower right corner instead of below it */
+    @media (min-width: 901px) and (max-height: 700px) {
+      .bakery { --potato: clamp(144px, round(down, min(100vw - 724px, 100dvh - 348px), 24px), 480px); }
+      #speed { left: calc(var(--potato) / 2 - 22px); margin: -90px 0 26px; scale: 0.75; transform-origin: 50% 100%; }
+      #speed-note { left: 50%; top: calc(100% + 4px); translate: -50% 0; text-align: center; }
+    }
     /* Wide but very low (a big phone on its side): the buttons go in a column left of the potato */
     @media (min-width: 901px) and (max-height: 500px) {
       .bakery { position: relative; padding-left: 52px; }
       #count { font-size: 22px; }
       #cps { font-size: 14px; }
       .tools { position: absolute; inset: 0 auto 0 0; flex-direction: column; gap: 4px; width: 44px; margin: 0; }
-      #cookie img { width: clamp(120px, round(down, 100dvh - 290px, 24px), 192px); }
+      .bakery { --potato: clamp(120px, round(down, 100dvh - 290px, 24px), 192px); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #ascend-btn, #cookie.shave-ready img, #regrow.ready::before, #regrow.ready img { animation: none; }
+      #ascend-btn, #cookie.shave-ready img, #regrow.ready::before, #regrow.ready img, .heat5 .speed-circle, .heat6 .speed-circle { animation: none; }
     }
   </style>
 </head>
@@ -871,6 +942,7 @@
         <div class="stat"><dt>Earned by your own clicks</dt><dd id="stat-click-earned">0</dd></div>
         <div class="stat"><dt>Earned by buildings</dt><dd id="stat-building-earned">0</dd></div>
         <div class="stat"><dt>Times clicked</dt><dd id="stat-clicks">0</dd></div>
+        <div class="stat"><dt>Best clicks per second</dt><dd id="stat-speed">0</dd></div>
         <!-- Secret until the first boost: The game code unhides this row once the count is above 0 -->
         <div class="stat" id="stat-boosts-row" hidden><dt>Potatoes shaved</dt><dd id="stat-boosts">0</dd></div>
         <!-- Hidden until the first ascension: The game code unhides both rows once ascensions are above 0 -->
@@ -922,6 +994,12 @@
       </button>
       <!-- One pip per shaving stage: the game code adds them, and gives the first N the class "pip done" -->
       <div id="shave-pips"></div>
+      <!-- Clicks in the last second: the game code sets the class (heat0 to heat6, or "refused"), --fill and the texts -->
+      <div id="speed" class="heat0">
+        <canvas id="speed-fire" width="160" height="150" aria-hidden="true"></canvas>
+        <div class="speed-circle"><b id="speed-n">0</b><span>clicks/s</span></div>
+        <p id="speed-note"></p>
+      </div>
       <div class="tools" role="group" aria-label="Menu">
         <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
         <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
@@ -960,7 +1038,7 @@
   </main>
 
   <!--
-    Achievement popups go here. The game code adds one like this, and removes it after 4 seconds:
+    Achievement popups go here. The game code adds one like this, and removes it after 4 seconds (one at a time):
 
     <div class="toast">
       <span class="t-icon">🏆</span>

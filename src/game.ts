@@ -342,6 +342,8 @@ export function statValue(s: State, stat: Stat, target?: string | null): number 
       return s.clicks;
     case 'click_earned':
       return s.click_earned;
+    case 'speed':
+      return s.best_speed;
     case 'building':
       return s.buildings[target!] ?? 0;
     case 'earned':

@@ -20,10 +20,73 @@ const rain = (c: Canvas, pts: [number, number][], r = 2) => {
 const half = (c: Canvas, x: number, y: number, rx: number, ry: number, edge: number) =>
   spud(c, x, y, rx, ry, R.peeled).stamp(spud(icon(), x, y, rx, ry).clip((px, py) => py > edge + Math.sin(px) * 1.2));
 
+/** A flame standing on its base, w wide and h high, its tip at the top. */
+const blaze = (c: Canvas, x: number, bottom: number, w: number, h: number, [out, mid, core]: [string, string, string]) => {
+  for (const [k, col] of [[1, out], [0.66, mid], [0.36, core]] as [number, string][]) {
+    const [ww, hh] = [w * k, h * k];
+    for (let j = 0; j < hh; j++) {
+      const up = j / hh; // 0 at the base
+      const half = (ww / 2) * Math.sqrt(Math.max(0, 1 - up)) * (0.75 + 0.5 * Math.min(1, up * 4)) * (1 - up * 0.35);
+      const sway = Math.sin(up * 5) * w * 0.07;
+      for (let i = Math.ceil(-half); i <= half; i++) c.set(x + i + sway, bottom - j, col);
+    }
+  }
+  return c;
+};
+const WARM: [string, string, string] = ['#d94a3a', '#f0912f', '#fff3a3'];
+const COLD: [string, string, string] = ['#3575b5', '#539fdc', '#ffffff'];
+
 /** Soft golden sky for the holy ones. */
 const heaven = () => backdrop(icon(), '#9fd4f5').rect(0, 14, 24, 9, '#c9ecf2').rect(1, 23, 22, 1, '#c9ecf2');
 
 export const otherAchievements: Record<string, () => Canvas> = {
+  // ── Click speed ──
+  // Snail Mash: a potato snail with a spiral shell
+  speed1: () => {
+    const c = icon().ell(12, 19.5, 10, 2.5, R.potato).ell(20, 14.5, 2.5, 5, R.potato).line(19, 10, 18, 6, R.brown[1]).line(21, 10, 23, 6, R.brown[1]).dots(INK, [18, 6], [23, 6], [21, 13]);
+    c.ell(10, 12, 7.5, 7.5, R.orange).ring(10, 12, 5, 5, 1, R.orange[3]).ring(10, 12, 2, 2, 1, R.orange[3]);
+    return grass(c, 22);
+  },
+  // Quick Fingers: a hand with speed lines
+  speed2: () => hand(icon(), 11, 5, R.teal).rect(1, 6, 9, 1, '#45b8a5').rect(4, 10, 6, 1, '#8fe3cf').rect(0, 14, 9, 1, '#45b8a5').rect(3, 18, 8, 1, '#8fe3cf'),
+  // Double Digits: 10 on a stopwatch
+  speed3: () => text(clock(icon().rect(10, 0, 4, 3, R.steel).rect(18, 3, 3, 3, R.steel), 11.5, 13.5, 10, R.steel).ell(11.5, 13.5, 8, 8, '#fff8e2'), 8, 11, '10', '#d94a3a').rect(8, 18, 7, 1, '#f0912f'),
+  // Runaway Spud: a potato legging it
+  speed4: () => {
+    const c = face(spud(icon(), 14, 10, 6.5, 7.5), 16, 9, 'happy');
+    c.line(12, 17, 8, 21, R.brown[2], 2).line(16, 17, 20, 19, R.brown[2], 2).rect(5, 21, 4, 2, R.red).rect(20, 19, 4, 2, R.red);
+    return c.rect(0, 6, 6, 1, '#8f9eab').rect(1, 11, 5, 1, '#c3ced6').rect(0, 16, 6, 1, '#8f9eab');
+  },
+  // Smoking Finger: smoke curling off a fingertip
+  speed5: () => cloud(hand(icon(), 6, 9, R.purple).dots('#f0912f', [9, 9], [10, 9]).dots('#b4b6bd', [10, 7], [11, 6], [11, 7], [10, 6]), 13, 3.5, 0.8, ['#d3d5db', '#b4b6bd', '#888b95', '#646772']),
+  // Sizzling: a potato in a pan over small flames
+  speed6: () => {
+    const c = icon();
+    for (const x of [4, 9, 14]) blaze(c, x, 23, 5, 7, WARM);
+    return face(spud(c.rect(1, 13, 16, 4, R.black).rect(17, 13, 7, 2, R.wood), 9, 9, 6, 5), 9, 9, 'wow').line(2, 5, 3, 2, '#b4b6bd').line(16, 5, 17, 2, '#b4b6bd');
+  },
+  // Too Hot to Handle: a burning potato
+  speed7: () => face(spud(blaze(icon(), 11, 22, 21, 23, WARM), 11.5, 16, 6, 6), 12, 16, 'wow'),
+  // Into the Red: a rev counter with its needle in the red
+  speed8: () => {
+    const c = icon().ell(11.5, 12, 11.5, 11.5, R.black).ell(11.5, 12, 9.5, 9.5, '#55505f');
+    for (let k = 0; k <= 12; k++) {
+      const a = Math.PI * 0.85 + k * 0.36;
+      c.rect(Math.round(11 + Math.cos(a) * 8), Math.round(11.5 + Math.sin(a) * 8), 2, 2, k > 8 ? '#d94a3a' : k > 5 ? '#fbce3c' : '#ffffff');
+    }
+    return text(c.line(11, 12, 18, 14, '#f58a6c', 2).ell(11.5, 12.5, 1.5, 1.5, '#ffffff'), 8, 17, '25', '#ffffff');
+  },
+  // Blue Flame: a gas burner's blue flame
+  speed9: () => {
+    const c = blaze(blaze(blaze(icon(), 5, 18, 8, 13, COLD), 18, 18, 8, 13, COLD), 11, 18, 11, 19, COLD);
+    return c.rect(3, 19, 18, 3, R.steel).rect(6, 22, 12, 2, R.grey);
+  },
+  // Faster than Light: a potato comet among the stars
+  speed10: () => {
+    const c = night(7, '#191c42', 16);
+    c.poly([[1, 23], [13, 5], [19, 11]], '#3575b5').poly([[3, 21], [14, 7], [17, 10]], '#9fd4f5').poly([[6, 18], [14, 8], [16, 10]], '#ffffff');
+    return sparkle(face(spud(c, 16.5, 7.5, 5, 5), 17, 7), 4, 5, '#fff3a3', true);
+  },
   // ── Clicks ──
   // Getting a hang of it: a potato hanging from a branch by one arm
   clicks2: () => {
