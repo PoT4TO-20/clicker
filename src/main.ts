@@ -23,7 +23,7 @@ import {
   startBoost,
 } from './game';
 import { connectSite } from './site';
-import { load, save, wipeSave } from './state';
+import { SAVE_KEY, load, save, wipeSave } from './state';
 import { createUi } from './ui';
 
 const state = load();
@@ -155,7 +155,24 @@ function shave(x: number, y: number): void {
 
 // ── Menu buttons ────────────────────────────────────────────
 
-document.querySelector('#reset-yes')!.addEventListener('click', () => {
+// The account first (leaderboard, profile), then this browser: if the site can't be reached, nothing is lost
+const resetYes = document.querySelector<HTMLButtonElement>('#reset-yes')!;
+const resetError = document.querySelector<HTMLElement>('#reset-error')!;
+resetYes.addEventListener('click', async () => {
+  resetYes.disabled = true;
+  resetError.hidden = true;
+  if (await site.resetAccount()) {
+    wipeSave();
+    location.reload();
+    return;
+  }
+  resetError.hidden = false;
+  resetYes.disabled = false;
+});
+
+// reset in another tab: this one would save the old farm again
+window.addEventListener('storage', (event) => {
+  if (event.key !== SAVE_KEY || event.newValue !== null) return;
   wipeSave();
   location.reload();
 });
