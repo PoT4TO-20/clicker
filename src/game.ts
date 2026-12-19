@@ -295,6 +295,11 @@ export function ascendGain(s: State): number {
   return Math.trunc(Math.round(ascended * 1e6) / 1e6);
 }
 
+/** Potatoes to collect this run for `n` ascended potatoes: 1M, 8M, 27M, 64M… */
+export function ascendCost(n: number): number {
+  return n ** 3 * 1_000_000;
+}
+
 /** Ascended potatoes left to spend in the ascension shop. The bonus uses all of them. */
 export function ascendedBalance(s: State): number {
   return s.ascended - s.ascended_spent;

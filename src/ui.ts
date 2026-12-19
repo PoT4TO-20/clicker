@@ -18,6 +18,7 @@ import {
 } from './data';
 import {
   SHAVE_STAGES,
+  ascendCost,
   ascendGain,
   ascendedBalance,
   boostActive,
@@ -86,6 +87,12 @@ function makeSections(container: HTMLElement, sections: Section[]): Record<strin
 
 /** The skin timer has no text on screen; these are for screen readers. */
 const SKIN_LABELS = { no: 'The skin is growing back', maybe: 'The skin might be back: try a shave', ready: 'Ready to shave' };
+/** What the ring's colour means, shown when you hover over it. */
+const SKIN_ABOUT = {
+  no: 'You can’t shave the potato yet. When the red ring runs out, its skin might be back.',
+  maybe: 'Nobody knows until you try: shave it (right-click, or hold on a touch screen). No peel means not yet. When the yellow ring runs out, it’s surely back.',
+  ready: 'The skin is back. Shave the whole potato (right-click, or hold on a touch screen) and everything earns more for a while.',
+};
 
 export interface Actions {
   buy(building: Building): void;
@@ -294,7 +301,12 @@ export function createUi(state: () => State, actions: Actions) {
     const gain = ascendGain(s);
     const noAscensions = s.ascensions === 0;
     setHidden($('#ascend-btn'), gain < 1);
-    setText($('#ascend-gain'), `${gain}`);
+    setText($('#ascend-gain'), `${gain} ascended ${gain === 1 ? 'potato' : 'potatoes'}`);
+    setText($('#ascend-next'), fmtNum(ascendCost(gain + 1)));
+    setText($('#ascend-run'), fmtNum(s.run_earned));
+    const from = ascendCost(gain);
+    const share = (s.run_earned - from) / (ascendCost(gain + 1) - from);
+    $('#ascend-bar').style.width = `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`;
     setText($('#stat-ascensions'), `${s.ascensions}`);
     setText($('#stat-ascended'), `${s.ascended}`);
     setText($('#stat-ascend-bonus'), fmtBonus(s.ascended));
@@ -332,6 +344,8 @@ export function createUi(state: () => State, actions: Actions) {
       if (regrow.className !== skin.state) {
         regrow.className = skin.state;
         regrow.setAttribute('aria-label', SKIN_LABELS[skin.state]);
+        setText($('#regrow-title'), SKIN_LABELS[skin.state]);
+        setText($('#regrow-about'), SKIN_ABOUT[skin.state]);
       }
       const left = `${(skin.left * 100).toFixed(1)}%`;
       if (regrow.style.getPropertyValue('--left') !== left) regrow.style.setProperty('--left', left);

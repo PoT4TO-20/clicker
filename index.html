@@ -177,6 +177,20 @@
     }
     .btn-ascend:hover { background: #a87a00; border-color: #a87a00; }
     .ascend-gain { color: var(--gold); font-weight: 600; }
+    #ascend-confirm { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 24px; }
+    #ascend-confirm p { margin: 0; }
+    #ascend-confirm .ascend-lead { margin: 0 0 14px; }
+    .ascend-get { padding: 12px 14px; background: var(--gold-bg); border-radius: 12px; }
+    .ascend-get p, .ascend-get b { color: var(--text); }
+    .ascend-get b.ascend-gain { color: var(--gold); }
+    .ascend-get p:first-child { font-size: 18px; }
+    #ascend-confirm p.ascend-next { font-size: 13px; }
+    /* how far this run is from one more ascended potato */
+    .ascend-bar { height: 8px; margin: 10px 0 6px; overflow: hidden; background: var(--card); border-radius: 4px; }
+    .ascend-bar i { display: block; height: 100%; width: 0; background: #e0a800; }
+    .ascend-rules { margin: 14px 0 18px; text-align: left; font-size: 14px; line-height: 1.4; }
+    .ascend-rules dt { font-weight: 600; }
+    .ascend-rules dd { margin: 0 0 8px; color: var(--muted); }
 
     #reset { color: var(--muted); }
     #reset:hover {
@@ -414,31 +428,66 @@
       color: var(--muted);
       border-radius: 14px;
     }
-    /* The skin growing back, like Roshan's timer in Dota 2: a potato silhouette in a circle that
-       empties clockwise. Red: can't be back yet. Yellow: might be. Green: surely is. No text. */
+    /* The skin growing back, like Roshan's timer in Dota 2: a potato silhouette in a ring that
+       empties clockwise. Red: can't be back yet. Yellow: might be. Green: surely is.
+       Hovering, tapping or focusing it explains the colour. */
     #regrow {
       --left: 100%;
       position: relative;
       width: 48px; /* as tall as the status line it stands in for */
       height: 48px;
       margin: 0 0 14px;
-      border: 3px solid var(--ring);
       border-radius: 50%;
-      background: conic-gradient(var(--spent) calc(100% - var(--left)), var(--ring) 0);
-      box-shadow: 0 2px 6px var(--shadow);
+      cursor: help;
     }
-    #regrow.no { --ring: #d8392f; --spent: #5a1714; }
-    #regrow.maybe { --ring: #f2bd27; --spent: #6b4d08; }
-    #regrow.ready { --ring: #57b04a; --spent: #57b04a; animation: shave-pulse 1.2s ease-in-out infinite; }
+    #regrow::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(var(--border) calc(100% - var(--left)), var(--ring) 0);
+      -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    }
+    #regrow.no { --ring: #d8392f; }
+    #regrow.maybe { --ring: #e5a910; }
+    #regrow.ready { --ring: #57b04a; }
+    #regrow.ready::before { background: var(--ring); }
+    #regrow.ready::before, #regrow.ready img { animation: shave-pulse 1.2s ease-in-out infinite; }
     #regrow[hidden] { display: none; }
+    #regrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     #regrow img {
       position: absolute;
-      inset: 5px;
+      inset: 8px;
       width: 32px;
       height: 32px;
       object-fit: contain;
-      filter: brightness(0) drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)); /* still clear on the dark part */
+      filter: brightness(0) opacity(0.75);
     }
+    :root[data-theme='dark'] #regrow img { filter: brightness(0) invert(1) opacity(0.8); }
+    #regrow-tip {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      z-index: 20;
+      width: min(270px, calc(100vw - 32px));
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      text-align: center;
+      color: var(--muted);
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px var(--shadow);
+      transform: translateX(-50%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s, visibility 0.15s;
+    }
+    #regrow-tip b { display: block; color: var(--text); }
+    #regrow:hover #regrow-tip, #regrow:focus #regrow-tip { opacity: 1; visibility: visible; }
     #shave-status.boost {
       font-weight: 600;
       color: white;
@@ -737,7 +786,7 @@
       .toast { min-width: 0; max-width: calc(100vw - 32px); }
     }
     @media (prefers-reduced-motion: reduce) {
-      #ascend-btn, #cookie.shave-ready img, #regrow { animation: none; }
+      #ascend-btn, #cookie.shave-ready img, #regrow.ready::before, #regrow.ready img { animation: none; }
     }
   </style>
 </head>
@@ -778,9 +827,19 @@
     <div class="popup-inner">
       <div class="confirm-icon ascend-icon">✨</div>
       <h2>Ascend?</h2>
-      <p>Your potatoes, buildings and upgrades start over. Achievements, stats and the ascension shop stay. Each ascended potato boosts all production by 1%, forever.</p>
-      <p>You will gain <span class="ascend-gain"><span id="ascend-gain">1</span> ascended potato(es)</span>.</p>
-      <p>Production bonus: <span id="ascend-bonus-now">+0%</span> → <span class="ascend-gain" id="ascend-bonus-next">+1%</span></p>
+      <p class="ascend-lead">Start a new farm, and turn this one into ascended potatoes that make every next farm faster.</p>
+      <div class="ascend-get">
+        <p>You get <b class="ascend-gain" id="ascend-gain">1 ascended potato</b></p>
+        <p>Bonus to everything you earn: <span id="ascend-bonus-now">+0%</span> → <b class="ascend-gain" id="ascend-bonus-next">+1%</b></p>
+        <div class="ascend-bar" aria-hidden="true"><i id="ascend-bar"></i></div>
+        <p class="ascend-next">One more at <b id="ascend-next">8M</b> potatoes collected this run. You’re at <b id="ascend-run">1M</b>.</p>
+      </div>
+      <dl class="ascend-rules">
+        <dt>Starts over</dt><dd>Potatoes, buildings and upgrades. Spending potatoes first doesn’t change what you get.</dd>
+        <dt>Stays</dt><dd>Achievements, stats, ascended potatoes and what you bought with them.</dd>
+        <dt>Each ascended potato</dt><dd>+1% to everything you earn, forever. You can also spend it in the ✨ tab of the Shop, and the 1% stays.</dd>
+        <dt>Each ascension</dt><dd>Your farm earns for 30 more minutes while the game is closed.</dd>
+      </dl>
       <div class="confirm-actions">
         <button class="btn-cancel" popovertarget="ascend-confirm" popovertargetaction="hide">Not yet</button>
         <button id="ascend-yes" class="btn-ascend">Ascend</button>
@@ -898,7 +957,10 @@
       <!-- The game code sets the text, and the class "boost" (or no class) -->
       <p id="shave-status"></p>
       <!-- Shown instead while the skin grows back: the game code sets the class ("no", "maybe", "ready") and --left -->
-      <div id="regrow" role="img" hidden><img src="icons/cookie0.png" alt="" draggable="false"></div>
+      <div id="regrow" role="img" tabindex="0" aria-describedby="regrow-about" hidden>
+        <img src="icons/cookie0.png" alt="" draggable="false">
+        <div id="regrow-tip"><b id="regrow-title"></b><span id="regrow-about"></span></div>
+      </div>
       <button id="cookie" oncontextmenu="return false">
         <img src="icons/cookie0.png" alt="Potato" draggable="false">
       </button>
@@ -918,7 +980,7 @@
       <div class="panel-list">
         <div id="shop" role="tabpanel" aria-labelledby="tab-buildings"></div>
         <div id="ascension-shop" role="tabpanel" aria-labelledby="tab-blessings" hidden>
-          <p class="shop-note">Paid with ascended potatoes and kept when you ascend. Spending them doesn't lower your production bonus.</p>
+          <p class="shop-note">Paid with the ascended potatoes you get each time you ascend (✨ in the menu). What you buy here stays forever, and spending them doesn't lower your +1% for each.</p>
           <div id="blessings"></div>
         </div>
       </div>
