@@ -179,12 +179,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      flex: 0 1 44px; /* narrower on the smallest phones, so they stay in one row */
+      flex: 0 1 52px; /* narrower on the smallest phones, so they stay in one row */
       min-width: 0;
-      height: 44px;
+      height: 52px;
       padding: 0;
       font-family: inherit;
-      font-size: 22px;
+      font-size: 27px;
       color: var(--text);
       background: var(--panel);
       border: 2px solid var(--border);
@@ -193,7 +193,7 @@
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .tool-btn:hover { border-color: var(--accent); background: var(--tile-hover); }
-    .tool-btn svg { width: 24px; height: 24px; transition: transform 0.3s; }
+    .tool-btn svg { width: 1.1em; height: 1.1em; transition: transform 0.3s; }
 
     /* Ascend button: hidden until the player can ascend, golden on hover */
     .tool-btn[hidden] { display: none; }
@@ -268,7 +268,8 @@
     .confirm h2 { margin: 0 0 6px; font-size: 22px; }
     .confirm p  { margin: 0 0 20px; font-size: 15px; color: var(--muted); }
     .confirm p.reset-lead { margin: 0 0 8px; }
-    .reset-list { margin: 0 0 20px; padding: 0 0 0 20px; text-align: left; font-size: 14px; color: var(--muted); }
+    .confirm p.reset-keep { font-size: 14px; color: var(--text); }
+    .reset-list { margin: 0 0 12px; padding: 0 0 0 20px; text-align: left; font-size: 14px; color: var(--muted); }
     .reset-list li + li { margin-top: 5px; }
     .confirm p#reset-error { color: var(--danger-text); font-weight: 600; }
     #reset-confirm, #reset-sure { max-height: calc(100dvh - 24px); overflow-y: auto; }
@@ -421,7 +422,7 @@
     .bakery {
       position: relative;
       /* the potato: as big as the space allows, in steps of the 24x24 grid so its pixels stay even */
-      --potato: clamp(144px, round(down, min(100vw - 724px, 100dvh - 426px), 24px), 480px);
+      --potato: clamp(144px, round(down, min(100vw - 724px, 100dvh - 434px), 24px), 480px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -840,6 +841,7 @@
       .game { display: flex; flex-direction: column; height: auto; }
       .bakery { order: -1; padding: 56px 0 8px; }
       .bakery { --potato: 240px; }
+      .tool-btn { font-size: min(27px, 6.6vw); }
       #boost-fx { inset: -16px -16px 0; } /* to the edges of the screen */
       .panel-list { overflow: visible; }
       #upgrade-card { height: auto; min-height: 112px; }
@@ -854,11 +856,11 @@
     /* Narrow computer windows: just enough room for the row between the two lists */
     @media (min-width: 901px) and (max-width: 1080px) {
       .tools { gap: 4px; }
-      .tool-btn { font-size: 19px; }
+      .tool-btn { font-size: 21px; }
     }
     /* Low computer windows: the counter sits on the potato's lower right corner instead of below it */
     @media (min-width: 901px) and (max-height: 700px) {
-      .bakery { --potato: clamp(144px, round(down, min(100vw - 724px, 100dvh - 348px), 24px), 480px); }
+      .bakery { --potato: clamp(144px, round(down, min(100vw - 724px, 100dvh - 356px), 24px), 480px); }
       #speed { left: calc(var(--potato) / 2 - 22px); margin: -90px 0 26px; scale: 0.75; transform-origin: 50% 100%; }
       #speed-note { left: 50%; top: calc(100% + 4px); translate: -50% 0; text-align: center; }
     }
@@ -868,6 +870,7 @@
       #count { font-size: 22px; }
       #cps { font-size: 14px; }
       .tools { position: absolute; inset: 0 auto 0 0; flex-direction: column; gap: 4px; width: 44px; margin: 0; }
+      .tool-btn { flex-basis: 44px; height: 44px; font-size: 22px; }
       .bakery { --potato: clamp(120px, round(down, 100dvh - 290px, 24px), 192px); }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -891,8 +894,9 @@
         <li>Potatoes, buildings and upgrades</li>
         <li>Ascensions, ascended potatoes and everything from the ascension shop</li>
         <li>All achievements and stats, with your best clicks per second</li>
-        <li>On your account too: your place on the leaderboard, and this game's achievements and stats on your profile</li>
+        <li>Potato Clicker on your profile and leaderboard: your place, achievements and best speed</li>
       </ul>
+      <p class="reset-keep">Your account and your other games stay as they are.</p>
       <div class="confirm-actions">
         <button class="btn-cancel" popovertarget="reset-confirm" popovertargetaction="hide">Cancel</button>
         <button class="btn-danger" popovertarget="reset-sure" popovertargetaction="show">Reset</button>
@@ -904,7 +908,7 @@
       <div class="popup-inner">
         <div class="confirm-icon big">!</div>
         <h2>Are you sure?</h2>
-        <p>Last chance. Everything goes back to zero, on your account too, and can't be brought back.</p>
+        <p>Last chance. Everything in Potato Clicker goes back to zero and can't be brought back.</p>
         <p id="reset-error" role="alert" hidden>Couldn't reach your account, so nothing was reset. Try again in a minute.</p>
         <div class="confirm-actions">
           <button class="btn-cancel" popovertarget="reset-confirm" popovertargetaction="hide">No, keep it</button>
