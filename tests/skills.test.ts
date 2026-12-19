@@ -172,6 +172,16 @@ describe('ascended tree', () => {
     expect(phasesBought(s)).toBe(1 + 46 + 3);
   });
 
+  it('a sacrifice bought at an older, higher price gives the difference back', () => {
+    const s = rich();
+    buyAscended(s, skill('finger'));
+    buyAll(s, 'clicks');
+    const spent = s.ascended_spent;
+    const back = fromSave(JSON.stringify({ ...s, ascended_spent: spent + 1800 }), Date.now());
+    expect(back.ascended_spent).toBe(spent);
+    expect(back.skills).toEqual(s.skills);
+  });
+
   it('gives every ascended potato back when ascending, if asked', () => {
     const s = rich();
     buyAll(s, 'middle');
