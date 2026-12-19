@@ -41,6 +41,8 @@ import {
   shopLooks,
   shopMaxed,
 } from './game';
+import { FULL_RING, heatOf, type Refusal } from './clicks';
+import { createFire } from './fire';
 import { ICONS } from './icon-list';
 import type { State } from './state';
 
@@ -292,6 +294,7 @@ export function createUi(state: () => State, actions: Actions) {
     // Stats
     setText($('#stat-earned'), fmtNum(s.earned));
     setText($('#stat-clicks'), fmtNum(s.clicks));
+    setText($('#stat-speed'), `${s.best_speed}`);
     setText($('#stat-click-earned'), fmtNum(s.click_earned));
     setText($('#stat-building-earned'), fmtNum(Math.max(0, s.earned - s.click_earned)));
     setText($('#stat-boosts'), `${s.boosts}`);
@@ -379,19 +382,25 @@ export function createUi(state: () => State, actions: Actions) {
 
   // ── Effects ───────────────────────────────────────────────
 
+  // One pop-up at a time, so a burst of them never hides the potato: the newest, and how many there were
+  let toastCount = 0;
+  let toastTimer = 0;
   function showToast(a: Achievement): void {
+    toastCount++;
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.innerHTML = `
       <span class="t-icon">${iconOf('achievements', a)}</span>
       <span class="t-text">
-        <span class="t-title">Achievement unlocked</span>
+        <span class="t-title">${toastCount > 1 ? `${toastCount} achievements unlocked` : 'Achievement unlocked'}</span>
         <span class="t-name">${a.name}</span>
       </span>`;
-    toasts.appendChild(toast);
-    // many at once (e.g. an old save loading): keep only the newest few on screen
-    while (toasts.children.length > 4) toasts.firstElementChild!.remove();
-    setTimeout(() => toast.remove(), 4000);
+    toasts.replaceChildren(toast);
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.remove();
+      toastCount = 0;
+    }, 4000);
   }
 
   function showFloat(x: number, y: number, amount: number): void {
@@ -402,6 +411,26 @@ export function createUi(state: () => State, actions: Actions) {
     el.style.top = `${y}px`;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1000);
+  }
+
+  // The clicks-per-second circle. The fire's canvas is 160x150, the circle's centre at 80, 100.
+  const speedBox = $('#speed');
+  const speedFire = createFire($<HTMLCanvasElement>('#speed-fire'), 80, 100, 30);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const FLAMES = [0, 0, 0, 0, 0.45, 1, 1.25]; // by heat
+  const REFUSED: Record<Refusal, string> = { even: 'Too even: not counted', fast: 'Too fast for too long' };
+
+  /** One frame; false once it's back at rest. */
+  function renderSpeed(now: number, speed: number, refused: Refusal | null): boolean {
+    const heat = refused ? 0 : heatOf(speed);
+    const cls = refused ? 'refused' : `heat${heat}`;
+    if (speedBox.className !== cls) speedBox.className = cls;
+    setText($('#speed-n'), `${speed}`);
+    if (refused) setText($('#speed-note'), REFUSED[refused]); // it fades out with its text
+    const fill = `${Math.min(100, (speed / FULL_RING) * 100)}%`;
+    if (speedBox.style.getPropertyValue('--fill') !== fill) speedBox.style.setProperty('--fill', fill);
+    const burning = speedFire(now, FLAMES[heat] * (calm.matches ? 0.6 : 1), heat === 6);
+    return burning || speed > 0 || refused !== null;
   }
 
   function dropPeels(x: number, y: number): void {
@@ -417,7 +446,7 @@ export function createUi(state: () => State, actions: Actions) {
     }
   }
 
-  return { render, showToast, showFloat, dropPeels };
+  return { render, renderSpeed, showToast, showFloat, dropPeels };
 }
 
 export function randomBetween(a: number, b: number): number {

@@ -69,7 +69,7 @@ describe('content', () => {
     }
     expect(BUILDINGS).toHaveLength(10);
     expect(UPGRADES).toHaveLength(200);
-    expect(ACHIEVEMENTS).toHaveLength(200);
+    expect(ACHIEVEMENTS).toHaveLength(210);
   });
 
   it('uses every id once', () => {
