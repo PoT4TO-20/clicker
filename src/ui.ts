@@ -312,6 +312,8 @@ export function createUi(state: () => State, actions: Actions) {
     const from = ascendCost(gain);
     const share = (s.run_earned - from) / (ascendCost(gain + 1) - from);
     $('#ascend-bar').style.width = `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`;
+    setText($('#stat-run'), fmtNum(s.run_earned));
+    setHidden($('#stat-run-row'), noAscensions);
     setText($('#stat-ascensions'), `${s.ascensions}`);
     setText($('#stat-ascended'), `${s.ascended}`);
     setText($('#stat-ascend-bonus'), fmtBonus(s.ascended));
