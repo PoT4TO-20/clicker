@@ -56,11 +56,11 @@ const upgrade = (id: string) => {
 const shopItem = (id: string) => SHOP_ITEMS.find((x) => x.id === id)!;
 
 describe('content', () => {
-  it('has the same number of things in every section', () => {
+  it('has the planned number of things in every section', () => {
     const perBuilding = new Set(BUILDINGS.map((b) => b.id));
     for (const sec of UPGRADE_SECTIONS) {
       const list = UPGRADES.filter((u) => upgradeSection(u) === sec.id);
-      expect(list.length, sec.title).toBe(perBuilding.has(sec.id) ? 12 : 20);
+      expect(list.length, sec.title).toBe(perBuilding.has(sec.id) ? 12 : sec.id === 'clicks' ? 15 : sec.id === 'synergy' ? 25 : 20);
     }
     for (const sec of ACHIEVEMENT_SECTIONS) {
       const list = ACHIEVEMENTS.filter((a) => achievementSection(a) === sec.id);
@@ -82,6 +82,8 @@ describe('content', () => {
   it('puts everything in a known section', () => {
     const up = new Set(UPGRADE_SECTIONS.map((s) => s.id));
     for (const u of UPGRADES) expect(up.has(upgradeSection(u))).toBe(true);
+    // every "for every … you own" upgrade is a synergy, and nothing else is
+    for (const u of UPGRADES) expect(upgradeSection(u) === 'synergy', u.name).toBe(/for every .* you own/.test(u.desc));
     const ach = new Set(ACHIEVEMENT_SECTIONS.map((s) => s.id));
     for (const a of ACHIEVEMENTS) expect(ach.has(achievementSection(a))).toBe(true);
   });
