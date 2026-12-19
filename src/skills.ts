@@ -202,9 +202,9 @@ export const ASCENDED_SKILLS: AscendedSkill[] = [
   { id: 'titan-thumb', name: 'Titan Thumb', side: 'clicks', effect: 'click', value: 0.18, costs: phases(40, 5, 7), needs: ['shaving-frenzy', 'precise-robot'], x: -5.5, y: -0.6 },
   { id: 'river-of-clicks', name: 'River of Clicks', side: 'clicks', effect: 'share', value: 0.004, costs: phases(5000, 3, 6), needs: ['precise-robot', 'peeler-pals'], x: -5.5, y: 0.6 },
   { id: 'finger-of-gods', name: 'Finger of the Gods', side: 'clicks', effect: 'click', value: 0.35, costs: phases(7000, 3, 6), needs: ['titan-thumb', 'river-of-clicks'], x: -6.6, y: 0 },
-  sacrifice('neglected-farm', 'Neglected Farm', 'clicks', 2000, 'shaving-frenzy', -4.4, -2.2, { clicks: 2, buildings: 0.7 }, 'Your own clicks give 100% more, but buildings earn 30% less'),
-  sacrifice('all-or-nothing', 'All or Nothing', 'clicks', 1000, 'hot-streak', -3.3, 2.2, { hot: 2, cold: 0.75 }, 'The bonus for a hot click circle is doubled, but your own clicks give 25% less while it isn’t hot'),
-  sacrifice('unplugged-robot', 'Unplugged Robot', 'clicks', 5000, 'peeler-pals', -4.4, 2.2, { clicks: 1.5, auto: 0 }, 'Your own clicks give 50% more, but the Autoclicker stops'),
+  sacrifice('neglected-farm', 'Neglected Farm', 'clicks', 200, 'shaving-frenzy', -4.4, -2.2, { clicks: 2, buildings: 0.7 }, 'Your own clicks give 100% more, but buildings earn 30% less'),
+  sacrifice('all-or-nothing', 'All or Nothing', 'clicks', 100, 'hot-streak', -3.3, 2.2, { hot: 2, cold: 0.75 }, 'The bonus for a hot click circle is doubled, but your own clicks give 25% less while it isn’t hot'),
+  sacrifice('unplugged-robot', 'Unplugged Robot', 'clicks', 500, 'peeler-pals', -4.4, 2.2, { clicks: 1.5, auto: 0 }, 'Your own clicks give 50% more, but the Autoclicker stops'),
 
   // buildings and upgrades
   { id: 'strong-foundations', name: 'Strong Foundations', side: 'buildings', effect: 'buildings', value: 0.04, costs: phases(4), needs: ['bulk'], x: 2.2, y: 0 },
@@ -217,9 +217,9 @@ export const ASCENDED_SKILLS: AscendedSkill[] = [
   { id: 'blueprints', name: 'Blueprints', side: 'buildings', effect: 'blueprints', value: 0.0003, costs: phases(40, 5, 7), needs: ['better-together', 'cheap-bricks'], x: 5.5, y: -0.6 },
   { id: 'spud-union', name: 'Spud Union', side: 'buildings', effect: 'buildings', value: 0.1, costs: phases(5000, 3, 6), needs: ['cheap-bricks', 'neat-rows'], x: 5.5, y: 0.6 },
   { id: 'potato-empire', name: 'Potato Empire', side: 'buildings', effect: 'buildings', value: 0.18, costs: phases(7000, 3, 6), needs: ['blueprints', 'spud-union'], x: 6.6, y: 0 },
-  sacrifice('hands-off', 'Hands Off', 'buildings', 2000, 'better-together', 4.4, -2.2, { buildings: 1.4, clicks: 0.2 }, 'Buildings earn 40% more, but your own clicks give 80% less'),
-  sacrifice('quiet-fields', 'Quiet Fields', 'buildings', 1000, 'space-crew', 3.3, 2.2, { buildings: 1.25, boost_time: 0.5 }, 'Buildings earn 25% more, but a shaving boost that starts now lasts half as long'),
-  sacrifice('night-shift', 'Night Shift', 'buildings', 5000, 'neat-rows', 4.4, 2.2, { offline: 1.5, playing: 0.85 }, 'Your farm earns 50% more while the game is closed, but buildings earn 15% less while it’s open'),
+  sacrifice('hands-off', 'Hands Off', 'buildings', 200, 'better-together', 4.4, -2.2, { buildings: 1.4, clicks: 0.2 }, 'Buildings earn 40% more, but your own clicks give 80% less'),
+  sacrifice('quiet-fields', 'Quiet Fields', 'buildings', 100, 'space-crew', 3.3, 2.2, { buildings: 1.25, boost_time: 0.5 }, 'Buildings earn 25% more, but a shaving boost that starts now lasts half as long'),
+  sacrifice('night-shift', 'Night Shift', 'buildings', 500, 'neat-rows', 4.4, 2.2, { offline: 1.5, playing: 0.85 }, 'Your farm earns 50% more while the game is closed, but buildings earn 15% less while it’s open'),
 ];
 
 const achievementSkill = new Map(ACHIEVEMENT_SKILLS.map((k) => [k.id, k]));
