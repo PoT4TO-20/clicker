@@ -32,6 +32,7 @@ export function createReporter(post: (message: string) => void) {
 }
 
 export const ACHIEVEMENTS_EVERY = 10_000;
+const RESET_WAIT = 10_000; // ms for the site to clear the account
 
 /** Sends all unlocked achievements when there are new ones: now(), or every() which waits ACHIEVEMENTS_EVERY. */
 export function createAchievementReporter(post: (message: string) => void) {
@@ -86,13 +87,15 @@ export function connectSite(state: () => State) {
   const reporter = createReporter(post);
   const achievements = createAchievementReporter(post);
   const speed = createSpeedReporter(post);
+  let stopped = false; // while the account is being reset: nothing of the old farm may follow
   const report = () => {
+    if (stopped) return;
     reporter.now(state(), Date.now());
     achievements.now(state(), Date.now());
     speed.now(state(), Date.now());
   };
   const tick = () => {
-    if (!page) return;
+    if (!page || stopped) return;
     reporter.every(state(), Date.now());
     achievements.every(state(), Date.now());
     speed.every(state(), Date.now());
@@ -125,5 +128,26 @@ export function connectSite(state: () => State) {
     document.head.appendChild(script);
   }
 
-  return { report, tick };
+  /** Clears what the player's account keeps of this game. False when that didn't work. */
+  const resetAccount = (): Promise<boolean> => {
+    if (!page) return Promise.resolve(true);
+    stopped = true;
+    return new Promise((resolve) => {
+      const done = (ok: boolean) => {
+        clearTimeout(timer);
+        window.removeEventListener('message', onMessage);
+        stopped = ok; // after a success the page reloads
+        resolve(ok);
+      };
+      const onMessage = (event: MessageEvent) => {
+        if (event.origin !== location.origin || event.source !== page || typeof event.data !== 'string') return;
+        if (event.data.includes('"reset-done"')) done(JSON.parse(event.data).ok === true);
+      };
+      const timer = setTimeout(() => done(false), RESET_WAIT);
+      window.addEventListener('message', onMessage);
+      post(JSON.stringify({ type: 'reset' }));
+    });
+  };
+
+  return { report, tick, resetAccount };
 }

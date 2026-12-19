@@ -267,6 +267,12 @@
     .confirm-icon.big { font-size: 30px; font-weight: 600; }
     .confirm h2 { margin: 0 0 6px; font-size: 22px; }
     .confirm p  { margin: 0 0 20px; font-size: 15px; color: var(--muted); }
+    .confirm p.reset-lead { margin: 0 0 8px; }
+    .reset-list { margin: 0 0 20px; padding: 0 0 0 20px; text-align: left; font-size: 14px; color: var(--muted); }
+    .reset-list li + li { margin-top: 5px; }
+    .confirm p#reset-error { color: var(--danger-text); font-weight: 600; }
+    #reset-confirm, #reset-sure { max-height: calc(100dvh - 24px); overflow-y: auto; }
+    .btn-danger:disabled { opacity: 0.6; cursor: wait; }
     .confirm-actions { display: flex; gap: 10px; }
     .confirm-actions button {
       flex: 1;
@@ -880,7 +886,13 @@
         </svg>
       </div>
       <h2>Reset the game?</h2>
-      <p>All your potatoes, buildings and upgrades will be lost. This can't be undone.</p>
+      <p class="reset-lead">This wipes everything, for good:</p>
+      <ul class="reset-list">
+        <li>Potatoes, buildings and upgrades</li>
+        <li>Ascensions, ascended potatoes and everything from the ascension shop</li>
+        <li>All achievements and stats, with your best clicks per second</li>
+        <li>On your account too: your place on the leaderboard, and this game's achievements and stats on your profile</li>
+      </ul>
       <div class="confirm-actions">
         <button class="btn-cancel" popovertarget="reset-confirm" popovertargetaction="hide">Cancel</button>
         <button class="btn-danger" popovertarget="reset-sure" popovertargetaction="show">Reset</button>
@@ -892,7 +904,8 @@
       <div class="popup-inner">
         <div class="confirm-icon big">!</div>
         <h2>Are you sure?</h2>
-        <p>Last chance. Everything goes back to zero.</p>
+        <p>Last chance. Everything goes back to zero, on your account too, and can't be brought back.</p>
+        <p id="reset-error" role="alert" hidden>Couldn't reach your account, so nothing was reset. Try again in a minute.</p>
         <div class="confirm-actions">
           <button class="btn-cancel" popovertarget="reset-confirm" popovertargetaction="hide">No, keep it</button>
           <button id="reset-yes" class="btn-danger">Yes, reset</button>
