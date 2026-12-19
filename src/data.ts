@@ -27,7 +27,7 @@ export type Stat =
   | 'boosts'
   | 'ascensions'
   | 'ascended'
-  | 'shop'; // ascension shop levels, all items together
+  | 'shop'; // phases bought in the ascended skill tree
 
 export interface Requirement {
   stat: Stat;
@@ -62,18 +62,6 @@ export interface Achievement {
   kind: Stat;
   target: string | null;
   amount: number;
-}
-
-/** Sold for ascended potatoes, again and again; each level adds the effect once more. Kept when you ascend. */
-export interface ShopItem {
-  id: string;
-  name: string;
-  desc: string; // what one level does
-  base_cost: number; // ascended potatoes for the first level
-  growth: number; // each level costs this many times the one before
-  max?: number; // highest level, if there is one
-  effect: 'offline' | 'all' | 'click' | 'cheaper';
-  value: number; // per level: minutes (offline) or a share, 0.05 = 5%
 }
 
 export interface Section {
@@ -142,7 +130,7 @@ export const ACHIEVEMENT_SECTIONS: Section[] = [
   { id: 'boosts', title: 'Shaving' },
   { id: 'ascensions', title: 'Ascensions' },
   { id: 'ascended', title: 'Ascended potatoes' },
-  { id: 'shop', title: 'Ascension shop' },
+  { id: 'shop', title: 'Ascended skills' },
 ];
 
 export function achievementSection(a: Achievement): string {
@@ -363,15 +351,6 @@ for (const [id, name, stat, value, boosts, cost, desc] of SHAVE_UPGRADES) {
   });
 }
 
-// ── Ascension shop ──────────────────────────────────────────
-
-export const SHOP_ITEMS: ShopItem[] = [
-  { id: 'night-watch', name: 'Night Watch', desc: '+30 minutes of offline time', base_cost: 1, growth: 1.4, effect: 'offline', value: 30 },
-  { id: 'harvest', name: 'Heavenly Harvest', desc: '+0.5% to all production', base_cost: 4, growth: 1.6, effect: 'all', value: 0.005 },
-  { id: 'finger', name: 'Blessed Finger', desc: '+1% potatoes per click', base_cost: 2, growth: 1.4, effect: 'click', value: 0.01 },
-  { id: 'bulk', name: 'Bulk Blessing', desc: 'Buildings cost 2% less', base_cost: 3, growth: 1.8, max: 20, effect: 'cheaper', value: 0.02 },
-];
-
 // ── Achievements ────────────────────────────────────────────
 
 export const ACHIEVEMENTS: Achievement[] = [];
@@ -584,7 +563,7 @@ const LISTS: { kind: Stat; desc: (n: number) => string; items: [string, string, 
   },
   {
     kind: 'shop',
-    desc: (n) => `Buy ${n} ${n === 1 ? 'level' : 'levels'} in the ascension shop`,
+    desc: (n) => `Own ${n} ${n === 1 ? 'phase' : 'phases'} in the ascended skill tree`,
     items: [
       ['bless1', 'First Blessing', 1],
       ['bless2', 'Small Offering', 3],

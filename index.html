@@ -196,11 +196,13 @@
     /* Our own small pictures instead of emoji, as big as the text beside them */
     .pic { width: 1.25em; height: 1.25em; image-rendering: pixelated; vertical-align: -0.28em; }
     .price-potato:not(:empty)::before,
-    .price-ascended:not(:empty)::before {
+    .price-ascended:not(:empty)::before,
+    .price-points:not(:empty)::before {
       content: ""; display: inline-block; width: 1.25em; height: 1.25em; margin-right: 0.3em; vertical-align: -0.28em;
       background: url("icons/menu/potato.png") center / contain no-repeat; image-rendering: pixelated;
     }
     .price-ascended:not(:empty)::before { background-image: url("icons/menu/ascend.png"); }
+    .price-points:not(:empty)::before { background-image: url("icons/menu/achievements.png"); }
     .tool-btn svg { width: 1.1em; height: 1.1em; transition: transform 0.3s; }
 
     /* Ascend button: hidden until the player can ascend, golden on hover */
@@ -232,6 +234,12 @@
     .ascend-rules { margin: 14px 0 18px; text-align: left; font-size: 14px; line-height: 1.4; }
     .ascend-rules dt { font-weight: 600; }
     .ascend-rules dd { margin: 0 0 8px; color: var(--muted); }
+
+    .ascend-back { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; font-size: 14px; line-height: 1.35; text-align: left; cursor: pointer; }
+    .ascend-back[hidden] { display: none; }
+    .ascend-back input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #8f6700; }
+    #ascend-confirm p#ascend-error { margin-bottom: 12px; font-weight: 600; color: var(--danger-text); }
+    .btn-ascend:disabled { opacity: 0.6; cursor: wait; }
 
     #reset { color: var(--muted); }
     #reset:hover {
@@ -792,13 +800,7 @@
     @keyframes toast-out { to { opacity: 0; transform: translateY(10px); } }
 
     /* Right side: shop */
-    #shop,
-    #blessings { display: flex; flex-direction: column; gap: 6px; }
-    #shop[hidden],
-    #ascension-shop[hidden] { display: none; }
-    .shop-note { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
-
-    .tabs { display: flex; gap: 6px; margin-left: auto; }
+    #shop { display: flex; flex-direction: column; gap: 6px; }
     .tab {
       padding: 6px 12px;
       font-family: inherit;
@@ -812,7 +814,143 @@
     }
     .tab:hover { color: var(--text); background: var(--tile-hover); }
     .tab[aria-selected="true"] { color: var(--accent-text); background: var(--card); border-color: var(--accent); }
-    .tab[hidden] { display: none; }
+
+    /* Opens the Skills window; shows what there is to spend */
+    #skills-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #skills-btn:hover { background: var(--tile-hover); }
+    #skills-btn span, .tab-balance { color: var(--gold); }
+    #skills-btn span:empty { display: none; }
+
+    /* The Skills window: the tree, and what the chosen skill does (beside it, or under it on phones) */
+    #skills-popup { width: min(1180px, calc(100vw - 24px)); height: calc(100dvh - 120px); padding-bottom: 14px; overflow: hidden; }
+    #skills-popup .popup-inner { display: flex; flex-direction: column; height: 100%; }
+    #skills-popup h2 { margin-bottom: 8px; }
+    #skills-popup .close-btn { flex: none; }
+    .skill-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .skill-tabs .tab { border-color: var(--border); }
+    .skill-tabs .tab[aria-selected="true"] { border-color: var(--accent); }
+    .tab-balance { margin-left: 4px; }
+    #tree-gate { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.35; background: var(--gold-bg); border-radius: 12px; }
+    #tree-gate p { flex: 1; margin: 0; }
+    #tree-gate[hidden], #tree-gate button[hidden] { display: none; }
+    .tree-body { display: flex; flex: 1; min-height: 0; gap: 12px; }
+    .tree-view { position: relative; flex: 1; min-width: 0; min-height: 0; }
+    .tree-stage {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, var(--card), var(--bg));
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tree-stage.dragging, .tree-stage.dragging .skill { cursor: grabbing; }
+    .tree-stage[hidden] { display: none; }
+    .tree-sheet { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+    .tree-sheet svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+    .tree-sheet line { stroke: var(--border); stroke-width: 5; }
+    .tree-sheet line.next { stroke: var(--accent); stroke-dasharray: 3 9; stroke-linecap: round; }
+    .tree-sheet line.on { stroke: #e0a800; stroke-width: 7; }
+    .tree-middle { position: absolute; left: -26px; top: -26px; display: grid; place-items: center; width: 52px; height: 52px; font-size: 24px; background: var(--gold-bg); border: 3px solid #e0a800; border-radius: 50%; }
+    .tree-label { position: absolute; translate: -50% -50%; font-size: 18px; font-weight: 600; white-space: nowrap; color: var(--muted); }
+    .tree-label b { color: var(--text); }
+    .tree-label i { padding: 2px 8px; font-size: 13px; font-style: normal; color: var(--gold); background: var(--gold-bg); border-radius: 8px; }
+    .skill {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      padding: 0;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--tile);
+      border: 3px solid var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    .s-icon { font-size: 24px; font-weight: 600; line-height: 1; }
+    .s-icon img { display: block; width: 48px; height: 48px; image-rendering: pixelated; }
+    .skill:hover { background: var(--tile-hover); }
+    .skill.can { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(217, 130, 43, 0.3); }
+    .skill.some { background: var(--gold-bg); }
+    .skill.full { background: var(--gold-bg); border-color: #e0a800; }
+    .skill.shut { background: var(--locked); }
+    .skill.shut .s-icon { opacity: 0.5; }
+    .skill.selected { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+    .s-phase { position: absolute; right: -8px; bottom: -8px; padding: 1px 5px; font-size: 12px; font-weight: 600; line-height: 1.3; background: var(--card); border: 2px solid var(--border); border-radius: 8px; }
+    .s-phase:empty { display: none; }
+    .tree-zoom { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+    .tree-zoom button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; color: var(--text); background: var(--panel); border: 2px solid var(--border); border-radius: 10px; cursor: pointer; }
+    .tree-zoom button:hover { border-color: var(--accent); }
+    .tree-zoom svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    #skill-detail { flex: none; width: 280px; padding: 14px; overflow-y: auto; font-size: 15px; line-height: 1.4; background: var(--card); border: 2px solid var(--border); border-radius: 14px; }
+    #skill-detail p { margin: 0 0 8px; }
+    #skill-detail p:empty { display: none; }
+    #skill-none { color: var(--muted); }
+    .skill-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .skill-head h3 { margin: 0; font-size: 18px; line-height: 1.2; }
+    #skill-detail #skill-group { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    #skill-now { color: var(--gold); }
+    #skill-why { font-size: 14px; color: var(--muted); }
+    #skill-why.warn { padding: 8px 10px; color: var(--text); background: var(--gold-bg); border-radius: 10px; }
+    #skill-error { color: var(--danger-text); font-weight: 600; }
+    #skill-buy, #tree-open {
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      color: white;
+      background: var(--button);
+      border: 2px solid var(--button);
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #skill-buy { width: 100%; }
+    #skill-buy[hidden] { display: none; }
+    #skill-buy:hover, #tree-open:hover { background: var(--button-hover); }
+    #skill-buy[aria-disabled="true"], #tree-open[aria-disabled="true"] { color: var(--muted); background: var(--locked); border-color: var(--border); cursor: default; }
+    @media (max-width: 900px) and (orientation: portrait) {
+      .tree-body { flex-direction: column; gap: 8px; }
+      #skill-detail { width: auto; height: 196px; padding: 10px 12px; font-size: 14px; }
+      .skill-head { margin-bottom: 6px; }
+      #skill-detail p { margin-bottom: 5px; }
+    }
+    /* little room, and fingers pinch: the buttons would cover skills */
+    @media (max-width: 700px) and (pointer: coarse) { #tree-in, #tree-out { display: none; } }
+    @media (max-width: 700px) {
+      #tree-gate { font-size: 13px; }
+      .skill-tabs .tab { flex: 1 1 auto; padding: 6px 4px; font-size: min(14px, 3.7vw); white-space: nowrap; }
+    }
+    @media (max-height: 500px) {
+      #skills-popup { height: calc(100dvh - 24px); max-height: none; padding: 10px 12px; }
+      .on-site #skills-popup { height: calc(100dvh - 58px); margin-top: 50px; } /* below the site's Exit fullscreen button */
+      #skills-popup h2 { display: none; }
+      #skills-popup .skill-tabs { margin: 0 52px 8px 0; }
+      #skills-popup .close-btn { margin-top: 0; margin-right: 0; margin-bottom: -40px; }
+      #skill-detail { width: 240px; padding: 10px 12px; font-size: 14px; }
+      #tree-gate { margin-bottom: 8px; padding: 5px 10px; font-size: 12px; }
+      #tree-open { padding: 5px 12px; }
+    }
 
     .building {
       display: grid;
@@ -837,19 +975,6 @@
     .building:active:not(:disabled) { transform: scale(0.98); }
     .building:disabled { opacity: 0.6; cursor: default; }
     .building[hidden] { display: none; }
-    /* Ascension shop buttons also say what one level does */
-    .building.blessing {
-      grid-template-areas:
-        "icon  name  owned"
-        "icon  desc  desc"
-        "icon  cost  rate";
-    }
-    .building.blessing:hover:not(:disabled) { border-color: #e0a800; background: var(--gold-bg); }
-    .blessing .b-owned { font-size: 16px; }
-    .blessing .b-owned,
-    .blessing .b-cost { color: var(--gold); }
-    .blessing .b-cost { font-weight: 600; }
-    .b-desc { grid-area: desc; font-size: 14px; color: var(--muted); }
     /* Not unlocked yet: a dark teaser with only the price showing */
     .building.mystery { color: var(--muted); background: var(--locked); }
     .building.mystery .b-name { letter-spacing: 0.1em; }
@@ -924,7 +1049,7 @@
       <p class="reset-lead">This wipes everything, for good:</p>
       <ul class="reset-list">
         <li>Potatoes, buildings and upgrades</li>
-        <li>Ascensions, ascended potatoes and everything from the ascension shop</li>
+        <li>Ascensions, ascended potatoes and both skill trees, also the one on your account</li>
         <li>All achievements and stats, with your best clicks per second</li>
         <li>Potato Clicker on your profile and leaderboard: your place, achievements and best speed</li>
       </ul>
@@ -966,10 +1091,14 @@
       </div>
       <dl class="ascend-rules">
         <dt>Starts over</dt><dd>Potatoes, buildings and upgrades. Spending potatoes first doesn’t change what you get.</dd>
-        <dt>Stays</dt><dd>Achievements, stats, ascended potatoes and what you bought with them.</dd>
-        <dt>Each ascended potato</dt><dd>+1% to everything you earn, forever. You can also spend it in the <img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"> tab of the Shop, and the 1% stays.</dd>
+        <dt>Stays</dt><dd>Achievements, stats, ascended potatoes and your skills.</dd>
+        <dt>Each ascended potato</dt><dd>+1% to everything you earn, forever. You can also spend it on Skills, above the Shop, and the 1% stays.</dd>
         <dt>Each ascension</dt><dd>Your farm earns for 30 more minutes while the game is closed.</dd>
       </dl>
+      <!-- Shown when there's something to take back -->
+      <label class="ascend-back" hidden><input type="checkbox" id="back-points"> Take back my achievement skills, to choose again</label>
+      <label class="ascend-back" hidden><input type="checkbox" id="back-ascended"> Take back my ascended skills: I get every ascended potato back to spend again</label>
+      <p id="ascend-error" role="alert" hidden>Couldn't reach your account to take the skills back, so nothing happened. Try again in a minute.</p>
       <div class="confirm-actions">
         <button class="btn-cancel" popovertarget="ascend-confirm" popovertargetaction="hide">Not yet</button>
         <button id="ascend-yes" class="btn-ascend">Ascend</button>
@@ -992,6 +1121,58 @@
       </div>
     </div>
   </dialog>
+
+  <!-- Shown once to players who had bought something in the old ascension shop -->
+  <dialog id="refund" class="confirm">
+    <div class="popup-inner">
+      <div class="confirm-icon ascend-icon"><img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"></div>
+      <h2>The ascension shop is now a skill tree</h2>
+      <p>You got every ascended potato you spent there back: <b class="ascend-gain" id="refund-amount">0</b>. Spend them again under Skills, above the Shop.</p>
+      <div class="confirm-actions">
+        <button class="btn-cancel">Later</button>
+        <button class="btn-ok" id="refund-look" autofocus>See the skills</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Skills window (opens from the button above the Shop): src/skills-window.ts and src/tree.ts fill it -->
+  <div id="skills-popup" class="popup" popover>
+    <div class="popup-inner">
+      <button class="close-btn" popovertarget="skills-popup" popovertargetaction="hide" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2>Skills</h2>
+      <div class="skill-tabs" role="tablist" aria-label="Skills">
+        <button class="tab" role="tab" id="tab-points" aria-controls="tree-points" aria-selected="true">Achievements <span class="tab-balance price-points"></span></button>
+        <button class="tab" role="tab" id="tab-ascended" aria-controls="tree-ascended" aria-selected="false" tabindex="-1">Ascended <span class="tab-balance price-ascended"></span></button>
+      </div>
+      <div id="tree-gate" hidden><p id="tree-gate-text"></p><button id="tree-open" class="price-points">30 · Open</button></div>
+      <div class="tree-body">
+        <div class="tree-view">
+          <div class="tree-stage" id="tree-points" role="tabpanel" aria-labelledby="tab-points"></div>
+          <div class="tree-stage" id="tree-ascended" role="tabpanel" aria-labelledby="tab-ascended" hidden></div>
+          <div class="tree-zoom">
+            <button id="tree-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="tree-out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button id="tree-center" aria-label="Back to the middle" title="Back to the middle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+          </div>
+        </div>
+        <section id="skill-detail">
+          <div id="skill-none">
+            <p>Pick a skill to see what it does.</p>
+            <p id="skill-none-about"></p>
+            <p>Drag to move around, scroll or pinch to zoom.</p>
+          </div>
+          <div id="skill-one" hidden>
+            <div class="skill-head"><span class="s-icon" id="skill-icon"></span><div><h3 id="skill-name"></h3><p id="skill-group"></p></div></div>
+            <p id="skill-now"></p>
+            <p id="skill-next"></p>
+            <p id="skill-why"></p>
+            <button id="skill-buy"></button>
+          </div>
+          <p id="skill-error" role="alert"></p>
+        </section>
+      </div>
+    </div>
+  </div>
 
   <!-- Achievements window (opens from the trophy button) -->
   <div id="ach-popup" class="popup" popover>
@@ -1021,6 +1202,8 @@
         <!-- Hidden until the first ascension, like the rows at the end: before it, it's the same as the total -->
         <div class="stat" id="stat-run-row" hidden><dt>Earned this ascension</dt><dd id="stat-run">0</dd></div>
         <div class="stat"><dt>Earned by your own clicks</dt><dd id="stat-click-earned">0</dd></div>
+        <!-- Hidden until the Autoclicker skill earned something -->
+        <div class="stat" id="stat-auto-row" hidden><dt>Earned by the Autoclicker</dt><dd id="stat-auto-earned">0</dd></div>
         <div class="stat"><dt>Earned by buildings</dt><dd id="stat-building-earned">0</dd></div>
         <div class="stat"><dt>Times clicked</dt><dd id="stat-clicks">0</dd></div>
         <div class="stat"><dt>Best clicks per second</dt><dd id="stat-speed">0</dd></div>
@@ -1104,18 +1287,11 @@
     <aside class="panel">
       <div class="panel-head">
         <h2>Shop</h2>
-        <!-- The second tab shows the ascended potatoes left to spend; hidden until the first ascension -->
-        <div class="tabs" role="tablist" aria-label="Shop">
-          <button class="tab" role="tab" id="tab-buildings" aria-controls="shop" aria-selected="true">Buildings</button>
-          <button class="tab price-ascended" role="tab" id="tab-blessings" aria-controls="ascension-shop" aria-selected="false" tabindex="-1" title="Ascension shop" aria-label="Ascension shop" hidden>0</button>
-        </div>
+        <!-- What there is to spend: skill points (signed in) and ascended potatoes. The game code fills both -->
+        <button id="skills-btn" popovertarget="skills-popup">Skills <span class="points price-points"></span><span class="ascended price-ascended"></span></button>
       </div>
       <div class="panel-list">
-        <div id="shop" role="tabpanel" aria-labelledby="tab-buildings"></div>
-        <div id="ascension-shop" role="tabpanel" aria-labelledby="tab-blessings" hidden>
-          <p class="shop-note">Paid with the ascended potatoes you get each time you ascend (the <img class="pic" src="icons/menu/ascend.png" alt="" draggable="false"> button under the potato). What you buy here stays forever, and spending them doesn't lower your +1% for each.</p>
-          <div id="blessings"></div>
-        </div>
+        <div id="shop"></div>
       </div>
     </aside>
   </main>

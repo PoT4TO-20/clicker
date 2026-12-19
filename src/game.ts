@@ -3,15 +3,14 @@
 import {
   ACHIEVEMENTS,
   BUILDINGS,
-  SHOP_ITEMS,
   UPGRADES,
   type Achievement,
   type Building,
   type Requirement,
-  type ShopItem,
   type Stat,
   type Upgrade,
 } from './data';
+import { phasesBought, skillTotals, takeBackAscended } from './skills';
 import type { State } from './state';
 
 export const MINUTE = 60 * 1000;
@@ -61,8 +60,8 @@ export function fmtNum(x: number): string {
 }
 
 /** Ascension bonus as text: 3 -> "+3%" */
-export function fmtBonus(ascended: number): string {
-  return `+${Math.round(ascended * ASCEND_BONUS * 100 * 1e6) / 1e6}%`;
+export function fmtBonus(ascended: number, each = ASCEND_BONUS): string {
+  return `+${Math.round(ascended * each * 100 * 100) / 100}%`;
 }
 
 // ── Owned upgrades ──────────────────────────────────────────
@@ -81,73 +80,44 @@ function owned(s: State): Upgrade[] {
   return ownedList;
 }
 
-// ── Ascension shop ──────────────────────────────────────────
-
-/** Total effect of an ascension shop item: its value per level × levels bought. */
-function shopTotal(s: State, effect: ShopItem['effect']): number {
-  let total = 0;
-  for (const item of SHOP_ITEMS) if (item.effect === effect) total += item.value * s.shop[item.id];
-  return total;
-}
-
-/** Buildings cost this share of their normal price (each level takes 2% off what's left). */
-function priceMult(s: State): number {
-  let m = 1;
-  for (const item of SHOP_ITEMS) if (item.effect === 'cheaper') m *= (1 - item.value) ** s.shop[item.id];
-  return m;
-}
-
-/** Ascended potatoes for the next level. */
-export function shopCost(s: State, item: ShopItem): number {
-  return Math.ceil(Math.round(item.base_cost * item.growth ** s.shop[item.id] * 1e6) / 1e6);
-}
-
-export function shopMaxed(s: State, item: ShopItem): boolean {
-  return item.max !== undefined && s.shop[item.id] >= item.max;
-}
-
-export function canBuyShopItem(s: State, item: ShopItem): boolean {
-  return s.ascensions > 0 && !shopMaxed(s, item) && ascendedBalance(s) >= shopCost(s, item);
-}
-
-/** Buy one level if possible. Returns whether it was bought. */
-export function buyShopItem(s: State, item: ShopItem): boolean {
-  if (!canBuyShopItem(s, item)) return false;
-  s.ascended_spent += shopCost(s, item);
-  s.shop[item.id] += 1;
-  return true;
-}
-
-/** What all levels of an item do together: "+1h 30m", "+15%", "-18.3%". */
-export function shopEffectText(s: State, item: ShopItem): string {
-  const percent = (x: number) => `${Math.round(x * 1000) / 10}%`;
-  if (item.effect === 'offline') return `+${fmtDuration(shopTotal(s, 'offline') * MINUTE)}`;
-  if (item.effect === 'cheaper') return `-${percent(1 - priceMult(s))}`;
-  return `+${percent(item.value * s.shop[item.id])}`;
-}
-
 // ── Production ──────────────────────────────────────────────
 
+/** Up to a whole potato, and never free. */
+const roundPrice = (price: number): number => Math.max(1, Math.ceil(Math.round(price * 1e6) / 1e6));
+
 export function cost(s: State, building: Building): number {
-  const price = building.base_cost * building.growth ** s.buildings[building.id] * priceMult(s);
-  return Math.ceil(Math.round(price * 1e6) / 1e6);
+  const price = building.base_cost * building.growth ** s.buildings[building.id] * skillTotals(s).prices;
+  return roundPrice(price);
+}
+
+export function upgradeCost(s: State, u: Upgrade): number {
+  return roundPrice(u.cost * skillTotals(s).upgrade_prices);
+}
+
+/** What one ascended potato adds to all production: 1%, more with skills. */
+export function ascendBonus(s: State): number {
+  return ASCEND_BONUS * (1 + skillTotals(s).ascended);
 }
 
 export function ascendMult(s: State): number {
-  return 1 + ASCEND_BONUS * s.ascended;
+  return 1 + ascendBonus(s) * s.ascended;
 }
 
-/** Heavenly Harvest and the global upgrades: each multiplies all production. */
+/** The skills for all production and the global upgrades: each multiplies it. */
 export function globalMult(s: State): number {
-  let m = 1 + shopTotal(s, 'all');
+  let m = 1 + skillTotals(s).all;
   for (const u of owned(s)) if (u.effect.type === 'global') m *= 1 + u.effect.bonus;
   return m;
 }
 
+/** When a click lands: some skills count only then. */
+export interface ClickMoment { hot?: boolean; boosted?: boolean }
+
 /** Potatoes per click (before the shave boost). */
-export function clickPower(s: State): number {
-  let power = 1;
-  let ofCps = 0;
+export function clickPower(s: State, { hot = false, boosted = false }: ClickMoment = {}): number {
+  const skills = skillTotals(s);
+  let power = 1 + skills.peelers * s.buildings.click;
+  let ofCps = skills.share;
   for (const u of owned(s)) {
     const e = u.effect;
     if (e.type === 'click') power *= e.multi;
@@ -155,16 +125,32 @@ export function clickPower(s: State): number {
     if (e.type === 'click_cps') ofCps += e.percent;
   }
   const base = power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? cps(s) * ofCps : 0);
-  return base * (1 + shopTotal(s, 'click'));
+  return base * (1 + skills.click) * (hot ? 1 + skills.hot : 1) * (boosted ? 1 + skills.frenzy : 1);
 }
 
-/** Building tiers and synergies for one building (not global / ascension). */
+/** Potatoes for one click of the Autoclicker (before the shave boost). */
+export function autoClickPower(s: State, boosted = false): number {
+  return clickPower(s, { boosted }) * (1 + skillTotals(s).auto_power);
+}
+
+/** The Autoclicker's potatoes per second (before the shave boost). */
+export function autoRate(s: State, boosted = false): number {
+  const { auto } = skillTotals(s);
+  return auto ? auto * autoClickPower(s, boosted) : 0;
+}
+
+/** Building tiers, synergies and building skills for one building (not global / ascension). */
 export function buildingPower(s: State, building: Building): number {
-  let power = 1;
+  const skills = skillTotals(s);
+  let power =
+    (1 + skills.buildings) *
+    (1 + (skills.building_of[building.id] ?? 0)) *
+    (1 + skills.rows * Math.floor(s.buildings[building.id] / 25)) *
+    (1 + skills.blueprints * s.upgrades.length);
   for (const u of owned(s)) {
     const e = u.effect;
     if (e.type === 'building' && e.target === building.id) power *= e.multi;
-    if (e.type === 'synergy' && e.target === building.id) power *= 1 + e.bonus * s.buildings[e.per];
+    if (e.type === 'synergy' && e.target === building.id) power *= 1 + e.bonus * (1 + skills.synergy) * s.buildings[e.per];
   }
   return power;
 }
@@ -219,17 +205,17 @@ export function shaveStages(s: State): number {
 }
 
 export function boostMultValue(s: State): number {
-  return BOOST_MULT + shaveTotal(s, 'boost_mult');
+  return BOOST_MULT + shaveTotal(s, 'boost_mult') + skillTotals(s).boost_mult;
 }
 
 /** How long a new boost lasts; `r` is a random number from 0 to 1. */
 export function boostDuration(s: State, r: number): number {
-  return BOOST_MIN + (BOOST_MAX - BOOST_MIN) * r + shaveTotal(s, 'boost_time') * 1000;
+  return BOOST_MIN + (BOOST_MAX - BOOST_MIN) * r + (shaveTotal(s, 'boost_time') + skillTotals(s).boost_time) * 1000;
 }
 
 /** How long until the skin grows back after a boost; `r` is random 0–1. */
 export function shaveCooldown(s: State, r: number): number {
-  return COOLDOWN_MIN + (COOLDOWN_MAX - COOLDOWN_MIN) * r - shaveTotal(s, 'cooldown') * 1000;
+  return COOLDOWN_MIN + (COOLDOWN_MAX - COOLDOWN_MIN) * r - (shaveTotal(s, 'cooldown') + skillTotals(s).cooldown) * 1000;
 }
 
 /**
@@ -277,7 +263,7 @@ export function boostMult(s: State, now: number): number {
 // ── Offline and ascension ───────────────────────────────────
 
 export function offlineLimit(s: State): number {
-  return OFFLINE_BASE + OFFLINE_PER_ASCENSION * s.ascensions + shopTotal(s, 'offline') * MINUTE;
+  return OFFLINE_BASE + OFFLINE_PER_ASCENSION * s.ascensions + skillTotals(s).offline * MINUTE;
 }
 
 /** Potatoes made while away (capped). Moves last_save to now. */
@@ -300,18 +286,18 @@ export function ascendCost(n: number): number {
   return n ** 3 * 1_000_000;
 }
 
-/** Ascended potatoes left to spend in the ascension shop. The bonus uses all of them. */
-export function ascendedBalance(s: State): number {
-  return s.ascended - s.ascended_spent;
-}
-
-/** Start a new run, keeping achievements, stats, ascended potatoes and ascension shop levels. */
-export function ascend(s: State): void {
+/**
+ * Start a new run, keeping achievements, stats, ascended potatoes and skills (or, with
+ * `takeBack`, every ascended potato spent on them). A head start isn't earned: it counts
+ * for neither the next ascension nor the leaderboard.
+ */
+export function ascend(s: State, takeBack = false): void {
   const gain = ascendGain(s);
   if (gain < 1) return;
   s.ascended += gain;
   s.ascensions += 1;
-  s.cookies = 0;
+  if (takeBack) takeBackAscended(s);
+  s.cookies = skillTotals(s).head;
   for (const b of BUILDINGS) s.buildings[b.id] = 0;
   s.upgrades = [];
   s.run_earned = 0;
@@ -322,13 +308,13 @@ export function ascend(s: State): void {
 // ── Buying upgrades ─────────────────────────────────────────
 
 export function canAfford(s: State, u: Upgrade): boolean {
-  return s.cookies >= u.cost;
+  return s.cookies >= upgradeCost(s, u);
 }
 
 /** Buy an upgrade if it's unlocked, not owned and affordable. Returns whether it was bought. */
 export function buyUpgrade(s: State, u: Upgrade): boolean {
   if (s.upgrades.includes(u.id) || !isUnlocked(s, u) || !canAfford(s, u)) return false;
-  s.cookies -= u.cost;
+  s.cookies -= upgradeCost(s, u);
   s.upgrades.push(u.id);
   return true;
 }
@@ -361,7 +347,7 @@ export function statValue(s: State, stat: Stat, target?: string | null): number 
     case 'ascended':
       return s.ascended;
     case 'shop':
-      return SHOP_ITEMS.reduce((sum, item) => sum + s.shop[item.id], 0);
+      return phasesBought(s);
   }
 }
 
@@ -379,7 +365,7 @@ export const UPGRADE_REVEAL = 0.1;
  */
 export function isUnlocked(s: State, u: Upgrade): boolean {
   if (!meets(s, u.unlock)) return false;
-  return u.unlock.stat === 'building' || Math.max(s.run_earned, s.cookies) >= u.cost * UPGRADE_REVEAL;
+  return u.unlock.stat === 'building' || Math.max(s.run_earned, s.cookies) >= upgradeCost(s, u) * UPGRADE_REVEAL;
 }
 
 export function isAchieved(s: State, a: Achievement): boolean {

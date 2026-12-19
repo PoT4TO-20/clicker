@@ -4,17 +4,20 @@
 // Pictures you drew yourself (files without our hidden note) are never overwritten.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { ACHIEVEMENTS, BUILDINGS, SHOP_ITEMS, UPGRADES } from '../src/data.ts';
+import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from '../src/data.ts';
+import { ACHIEVEMENT_SKILLS, ASCENDED_SKILLS, OPEN_SKILLS } from '../src/skills.ts';
 import { achievementIcons } from './icons/achievements.ts';
 import { buildingIcons } from './icons/buildings.ts';
 import { Canvas, NOTE, SIZE, iconPng, png } from './icons/canvas.ts';
 import { menuIcons } from './icons/menu.ts';
+import { skillIcons } from './icons/skills.ts';
 import { shopIcons } from './icons/upgrades-shared.ts';
 import { upgradeIcons } from './icons/upgrades.ts';
 
 const groups: [string, { id: string }[], Record<string, () => Canvas>][] = [
   ['buildings', BUILDINGS, buildingIcons],
-  ['shop', SHOP_ITEMS, shopIcons],
+  ['shop', OPEN_SKILLS.map((id) => ({ id })), shopIcons], // the four from the old ascension shop
+  ['skills', [...ACHIEVEMENT_SKILLS, ...ASCENDED_SKILLS].filter((k) => !OPEN_SKILLS.includes(k.id)), skillIcons],
   ['upgrades', UPGRADES, upgradeIcons],
   ['achievements', ACHIEVEMENTS, achievementIcons],
   ['menu', Object.keys(menuIcons).map((id) => ({ id })), menuIcons], // buttons and prices: not in src/data.ts

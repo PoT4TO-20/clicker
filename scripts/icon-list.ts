@@ -8,13 +8,13 @@ import {
   ACHIEVEMENTS,
   ACHIEVEMENT_SECTIONS,
   BUILDINGS,
-  SHOP_ITEMS,
   UPGRADES,
   UPGRADE_SECTIONS,
   achievementSection,
   upgradeSection,
   type Section,
 } from '../src/data.ts';
+import { ACHIEVEMENT_SKILLS, ASCENDED_SKILLS, OPEN_SKILLS, effectText } from '../src/skills.ts';
 
 const lines: string[] = [];
 const summary: string[] = [];
@@ -55,8 +55,9 @@ function sections<T extends { id: string }>(
 heading('Shop buildings');
 group('Buildings', BUILDINGS, (b) => item(b.name, `icons/buildings/${b.id}.png`), '');
 
-heading('Ascension shop');
-group('Ascension shop', SHOP_ITEMS, (x) => item(x.name, `icons/shop/${x.id}.png`, x.desc), '');
+heading('Skills');
+group('Achievement tree', ACHIEVEMENT_SKILLS, (k) => item(k.name, `icons/skills/${k.id}.png`, effectText(k, 1)), 'Skills: ');
+group('Ascended tree', ASCENDED_SKILLS, (k) => item(k.name, `icons/${OPEN_SKILLS.includes(k.id) ? 'shop' : 'skills'}/${k.id}.png`, effectText(k, 1)), 'Skills: ');
 
 heading('Upgrades');
 const byCost = [...UPGRADES].sort((a, b) => a.cost - b.cost);

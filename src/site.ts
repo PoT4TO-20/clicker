@@ -1,8 +1,9 @@
 // The portfolio site (demo-site), when the game runs inside it: reports the player's
 // ascensions and total potatoes for the leaderboard, their achievements and best click speed for their profile,
-// and shows that leaderboard in the game.
+// and shows that leaderboard in the game. The achievement tree is kept on the account: it's asked for and saved here.
 // On its own (npm run dev, or opened directly) none of this does anything.
 
+import { cleanAccount, type Account } from './skills';
 import type { State } from './state';
 
 export const BOARD = 'clicker-ascensions'; // demo-site src/leaderboards.js
@@ -32,7 +33,8 @@ export function createReporter(post: (message: string) => void) {
 }
 
 export const ACHIEVEMENTS_EVERY = 10_000;
-const RESET_WAIT = 10_000; // ms for the site to clear the account
+const ANSWER_WAIT = 10_000; // ms for the site to clear the account, or to save skills
+export const SKILLS_EVERY = 3000; // ms between two saves: purchases in between go together
 
 /** Sends all unlocked achievements when there are new ones: now(), or every() which waits ACHIEVEMENTS_EVERY. */
 export function createAchievementReporter(post: (message: string) => void) {
@@ -81,7 +83,8 @@ function sitePage(): Window | null {
   return null;
 }
 
-export function connectSite(state: () => State) {
+/** `skillsFailed`: the account couldn't save the latest skills, so they were undone. */
+export function connectSite(state: () => State, skillsFailed: () => void) {
   const page = sitePage();
   const post = (message: string) => page?.postMessage(message, location.origin);
   const reporter = createReporter(post);
@@ -128,26 +131,98 @@ export function connectSite(state: () => State) {
     document.head.appendChild(script);
   }
 
-  /** Clears what the player's account keeps of this game. False when that didn't work. */
-  const resetAccount = (): Promise<boolean> => {
-    if (!page) return Promise.resolve(true);
-    stopped = true;
-    return new Promise((resolve) => {
-      const done = (ok: boolean) => {
+  /** Posts a question to the site and waits for the answer of that type; null when none comes. */
+  const ask = (question: object, type: string): Promise<any> =>
+    new Promise((resolve) => {
+      const done = (answer: any) => {
         clearTimeout(timer);
         window.removeEventListener('message', onMessage);
-        stopped = ok; // after a success the page reloads
-        resolve(ok);
+        resolve(answer);
       };
       const onMessage = (event: MessageEvent) => {
         if (event.origin !== location.origin || event.source !== page || typeof event.data !== 'string') return;
-        if (event.data.includes('"reset-done"')) done(JSON.parse(event.data).ok === true);
+        if (event.data.includes(`"${type}"`)) done(JSON.parse(event.data));
       };
-      const timer = setTimeout(() => done(false), RESET_WAIT);
+      const timer = setTimeout(() => done(null), ANSWER_WAIT);
       window.addEventListener('message', onMessage);
-      post(JSON.stringify({ type: 'reset' }));
+      post(JSON.stringify(question));
     });
+
+  /** Clears what the player's account keeps of this game. False when that didn't work. */
+  const resetAccount = async (): Promise<boolean> => {
+    if (!page) return true;
+    stopped = true;
+    await saving;
+    const ok = (await ask({ type: 'reset' }, 'reset-done'))?.ok === true;
+    stopped = ok; // after a success the page reloads
+    return ok;
   };
 
-  return { report, tick, resetAccount };
+  // ── The achievement tree, kept on the account ─────────────
+  // A purchase counts at once and is saved in the background. If that fails it's undone.
+
+  let confirmed: Account | null = state().account; // what the account surely has
+  let dirty = false;
+  let saving: Promise<boolean> | null = null;
+  let savedAt = -Infinity;
+  let hurry = () => {}; // ends the wait between two saves
+
+  const fromAccount = (answer: any): Account | null => {
+    const account = cleanAccount(answer?.account);
+    // achievements unlocked just now may not be on the account yet
+    return account && { ...account, points: Math.max(account.points, state().achievements.length) };
+  };
+  const loadSkills = (): void => post(JSON.stringify({ type: 'skills-query' }));
+  if (page) {
+    // the answer, and also sent by itself when the player signs in or out
+    window.addEventListener('message', (event) => {
+      if (event.origin !== location.origin || event.source !== page || typeof event.data !== 'string' || !event.data.includes('"skills"')) return;
+      const answer = JSON.parse(event.data);
+      if (answer.type !== 'skills' || !answer.ok || saving || stopped) return; // not ok: unknown, keep the last one
+      confirmed = fromAccount(answer);
+      state().account = confirmed;
+    });
+  } else state().account = confirmed = null; // there's no account without the site
+
+  /** Saves the skills as they are now (several quick purchases as one). False: it failed, and they're back as they were. */
+  const saveSkills = (): Promise<boolean> => {
+    dirty = true;
+    return (saving ??= (async () => {
+      let ok = true;
+      while (dirty && ok) {
+        const wait = savedAt + SKILLS_EVERY - Date.now();
+        if (wait > 0) {
+          await new Promise<void>((resolve) => {
+            hurry = resolve;
+            setTimeout(resolve, wait);
+          });
+        }
+        dirty = false;
+        savedAt = Date.now();
+        const { account, achievements: ids } = state();
+        if (!account) break;
+        const answer = await ask({ type: 'skills-save', skills: account.skills, tree: account.tree, achievements: ids }, 'skills-saved');
+        if (answer?.ok) {
+          confirmed = fromAccount(answer);
+          if (!dirty) state().account = confirmed;
+        } else ok = false;
+      }
+      saving = null;
+      if (!ok) {
+        dirty = false;
+        state().account = confirmed;
+        skillsFailed();
+        loadSkills(); // maybe they changed on another device, or the player is signed out
+      }
+      return ok;
+    })());
+  };
+  /** Waits for the last purchases to be on the account. */
+  const skillsSaved = async (): Promise<boolean> => {
+    hurry();
+    return saving ?? true;
+  };
+  for (const type of ['pagehide', 'visibilitychange']) (type === 'pagehide' ? window : document).addEventListener(type, () => document.visibilityState === 'hidden' && hurry());
+
+  return { report, tick, resetAccount, loadSkills, saveSkills, skillsSaved };
 }
