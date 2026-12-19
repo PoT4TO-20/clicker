@@ -59,6 +59,7 @@ const skills = createSkillsWindow(() => state, {
     render();
   },
   opened: () => void site.loadSkills(),
+  accountAnswer: () => site.accountAnswer(),
 });
 function changeAccount(change: Partial<Account>): Promise<boolean> {
   state.account = { ...state.account!, ...change };

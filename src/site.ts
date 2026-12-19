@@ -34,6 +34,7 @@ export function createReporter(post: (message: string) => void) {
 
 export const ACHIEVEMENTS_EVERY = 10_000;
 const ANSWER_WAIT = 10_000; // ms for the site to clear the account, or to save skills
+const ASK_AGAIN = 10_000; // ms between two questions while the site hasn't said who is playing
 export const SKILLS_EVERY = 3000; // ms between two saves: purchases in between go together
 
 /** Sends all unlocked achievements when there are new ones: now(), or every() which waits ACHIEVEMENTS_EVERY. */
@@ -67,6 +68,9 @@ export function createSpeedReporter(post: (message: string) => void) {
   };
   return { now, every };
 }
+
+/** Whether the site has said who is playing. Until it has, "no account" doesn't mean signed out. */
+export type AccountAnswer = 'known' | 'waiting' | 'failed';
 
 interface GameBoards {
   available: boolean;
@@ -102,6 +106,7 @@ export function connectSite(state: () => State, skillsFailed: () => void) {
     reporter.every(state(), Date.now());
     achievements.every(state(), Date.now());
     speed.every(state(), Date.now());
+    if (!known && document.visibilityState === 'visible' && Date.now() - askedAt >= ASK_AGAIN) loadSkills();
   };
 
   if (page) {
@@ -172,13 +177,23 @@ export function connectSite(state: () => State, skillsFailed: () => void) {
     // achievements unlocked just now may not be on the account yet
     return account && { ...account, points: Math.max(account.points, state().achievements.length) };
   };
-  const loadSkills = (): void => post(JSON.stringify({ type: 'skills-query' }));
+  let known = !page; // the site has answered
+  let askedAt = 0;
+  let firstAskedAt = 0;
+  const loadSkills = (): void => {
+    askedAt = Date.now();
+    firstAskedAt ||= askedAt;
+    post(JSON.stringify({ type: 'skills-query' }));
+  };
+  // no answer at all: the page around the game may be older than the game
+  const accountAnswer = (): AccountAnswer => (known ? 'known' : Date.now() - firstAskedAt < ANSWER_WAIT / 2 ? 'waiting' : 'failed');
   if (page) {
     // the answer, and also sent by itself when the player signs in or out
     window.addEventListener('message', (event) => {
       if (event.origin !== location.origin || event.source !== page || typeof event.data !== 'string' || !event.data.includes('"skills"')) return;
       const answer = JSON.parse(event.data);
       if (answer.type !== 'skills' || !answer.ok || saving || stopped) return; // not ok: unknown, keep the last one
+      known = true;
       confirmed = fromAccount(answer);
       state().account = confirmed;
     });
@@ -224,5 +239,5 @@ export function connectSite(state: () => State, skillsFailed: () => void) {
   };
   for (const type of ['pagehide', 'visibilitychange']) (type === 'pagehide' ? window : document).addEventListener(type, () => document.visibilityState === 'hidden' && hurry());
 
-  return { report, tick, resetAccount, loadSkills, saveSkills, skillsSaved };
+  return { report, tick, resetAccount, loadSkills, accountAnswer, saveSkills, skillsSaved };
 }
