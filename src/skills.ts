@@ -30,7 +30,20 @@ export type SkillEffect =
   | 'boost_mult' // on top of the boost's multiplier
   | 'cooldown' // seconds sooner
   | 'ascended' // each ascended potato's bonus +value of itself
-  | 'head'; // potatoes a new run starts with: `heads` by phase
+  | 'head' // potatoes a new run starts with: `heads` by phase
+  | 'sacrifice'; // `swap` while it's switched on
+
+/** What a sacrifice multiplies while it's on: more of one thing, less of another. */
+export interface Swap {
+  clicks: number; // the player's own clicks
+  cold: number; // the same while the circle isn't hot
+  hot: number; // the hot circle's bonus
+  auto: number; // the Autoclicker
+  buildings: number;
+  boost_time: number;
+  offline: number; // what the farm earns while the game is closed
+  playing: number; // what the buildings earn while it's open
+}
 
 export type Side = 'clicks' | 'buildings' | 'middle';
 
@@ -41,6 +54,8 @@ export interface Skill {
   value: number;
   targets?: string[]; // building ids, for 'building'
   heads?: number[]; // for 'head'
+  swap?: Partial<Swap>; // for 'sacrifice'
+  about?: string; // for 'sacrifice': what it gives and takes
   costs: number[]; // one for each phase
   needs: string[]; // any one of these must have a phase; none: open from the start
   x: number; // its place in the window, in steps from the middle
@@ -108,12 +123,12 @@ const BRANCH_SKILLS: Record<string, Small[]> = {
     ['master-builder', 'Master Builder', 'buildings', 0.05],
   ],
   ascended: [
-    ['night-light', 'Night Light', 'offline', 10],
+    ['night-light', 'Night Light', 'offline', 30],
     ['soft-glow', 'Soft Glow', 'boost_time', 5],
     ['halo-polish', 'Halo Polish', 'ascended', 0.01],
     ['eager-skin', 'Eager Skin', 'cooldown', 10],
     ['early-bird', 'Early Bird', 'head', 1000],
-    ['long-night', 'Long Night', 'offline', 20],
+    ['long-night', 'Long Night', 'offline', 60],
     ['bright-peel', 'Bright Peel', 'boost_mult', 0.1],
     ['higher-calling', 'Higher Calling', 'ascended', 0.03],
   ],
@@ -154,14 +169,22 @@ const phases = (first: number, n = 5, times = 4) => Array.from({ length: n }, (_
 /** The four that need nothing: everyone can buy them, also without an account. */
 export const OPEN_SKILLS = ['night-watch', 'harvest', 'finger', 'bulk'];
 
+/** Clicks that give a share of potatoes per second give this much of it when the Autoclicker makes them. */
+export const ROBOT_SHARE = 0.3;
+
 const LOW = ['click', 'minesweeper', 'tetris', 'faceit', 'basket'];
 const HIGH = ['lab', 'rocket', 'galaxy', 'timemachine', 'multiverse'];
+
+/** Bought once, then switched on and off at will. Not needed to fill its side. */
+const sacrifice = (id: string, name: string, side: Side, cost: number, need: string, x: number, y: number, swap: Partial<Swap>, about: string): AscendedSkill => ({
+  id, name, side, effect: 'sacrifice', value: 0, swap, about, costs: [cost], needs: [need], x, y,
+});
 
 export const ASCENDED_SKILLS: AscendedSkill[] = [
   // the middle
   { id: 'night-watch', name: 'Night Watch', side: 'middle', effect: 'offline', value: 180, costs: phases(2), needs: [], x: 0, y: -1.1 },
   { id: 'harvest', name: 'Heavenly Harvest', side: 'middle', effect: 'all', value: 0.02, costs: phases(5), needs: [], x: 0, y: 1.1 },
-  { id: 'finger', name: 'Blessed Finger', side: 'middle', effect: 'click', value: 0.06, costs: phases(3), needs: [], x: -1.1, y: 0 },
+  { id: 'finger', name: 'Blessed Finger', side: 'middle', effect: 'click', value: 0.08, costs: phases(3), needs: [], x: -1.1, y: 0 },
   { id: 'bulk', name: 'Bulk Blessing', side: 'middle', effect: 'cheaper', value: 0.05, costs: phases(4), needs: [], x: 1.1, y: 0 },
   { id: 'head-start', name: 'Head Start', side: 'middle', effect: 'head', value: 0, heads: [5e3, 5e4, 5e5, 5e6, 5e7], costs: phases(6), needs: ['night-watch'], x: 0, y: -2.2 },
   { id: 'bright-halo', name: 'Bright Halo', side: 'middle', effect: 'ascended', value: 0.04, costs: phases(30), needs: ['head-start'], x: 0, y: -3.3 },
@@ -170,31 +193,38 @@ export const ASCENDED_SKILLS: AscendedSkill[] = [
 
   // clicks
   { id: 'autoclicker', name: 'Autoclicker', side: 'clicks', effect: 'auto', value: 1, costs: phases(4), needs: ['finger'], x: -2.2, y: 0 },
-  { id: 'heavy-hand', name: 'Heavy Hand', side: 'clicks', effect: 'click', value: 0.1, costs: phases(6), needs: ['autoclicker'], x: -3.3, y: -1.1 },
-  { id: 'hot-streak', name: 'Hot Streak', side: 'clicks', effect: 'hot', value: 0.15, costs: phases(8), needs: ['autoclicker'], x: -3.3, y: 0 },
-  { id: 'golden-share', name: 'Golden Share', side: 'clicks', effect: 'share', value: 0.001, costs: phases(12), needs: ['autoclicker'], x: -3.3, y: 1.1 },
-  { id: 'shaving-frenzy', name: 'Shaving Frenzy', side: 'clicks', effect: 'frenzy', value: 0.2, costs: phases(16), needs: ['heavy-hand'], x: -4.4, y: -1.1 },
-  { id: 'precise-robot', name: 'Precise Robot', side: 'clicks', effect: 'auto_power', value: 0.2, costs: phases(24), needs: ['hot-streak'], x: -4.4, y: 0 },
-  { id: 'peeler-pals', name: 'Peeler Pals', side: 'clicks', effect: 'peelers', value: 0.0005, costs: phases(32), needs: ['golden-share'], x: -4.4, y: 1.1 },
-  { id: 'titan-thumb', name: 'Titan Thumb', side: 'clicks', effect: 'click', value: 0.15, costs: phases(40), needs: ['shaving-frenzy', 'precise-robot'], x: -5.5, y: -0.6 },
-  { id: 'river-of-clicks', name: 'River of Clicks', side: 'clicks', effect: 'share', value: 0.002, costs: phases(600, 3), needs: ['precise-robot', 'peeler-pals'], x: -5.5, y: 0.6 },
-  { id: 'finger-of-gods', name: 'Finger of the Gods', side: 'clicks', effect: 'click', value: 0.3, costs: phases(1600, 3), needs: ['titan-thumb', 'river-of-clicks'], x: -6.6, y: 0 },
+  { id: 'heavy-hand', name: 'Heavy Hand', side: 'clicks', effect: 'click', value: 0.12, costs: phases(8, 5, 5), needs: ['autoclicker'], x: -3.3, y: -1.1 },
+  { id: 'golden-share', name: 'Golden Share', side: 'clicks', effect: 'share', value: 0.003, costs: phases(6, 5, 5), needs: ['autoclicker'], x: -3.3, y: 0 },
+  { id: 'hot-streak', name: 'Hot Streak', side: 'clicks', effect: 'hot', value: 0.15, costs: phases(12, 5, 6), needs: ['autoclicker'], x: -3.3, y: 1.1 },
+  { id: 'shaving-frenzy', name: 'Shaving Frenzy', side: 'clicks', effect: 'frenzy', value: 0.3, costs: phases(16, 5, 6), needs: ['heavy-hand'], x: -4.4, y: -1.1 },
+  { id: 'precise-robot', name: 'Precise Robot', side: 'clicks', effect: 'auto_power', value: 0.2, costs: phases(24, 5, 6), needs: ['golden-share'], x: -4.4, y: 0 },
+  { id: 'peeler-pals', name: 'Peeler Pals', side: 'clicks', effect: 'peelers', value: 0.00075, costs: phases(32, 5, 6), needs: ['hot-streak'], x: -4.4, y: 1.1 },
+  { id: 'titan-thumb', name: 'Titan Thumb', side: 'clicks', effect: 'click', value: 0.18, costs: phases(40, 5, 7), needs: ['shaving-frenzy', 'precise-robot'], x: -5.5, y: -0.6 },
+  { id: 'river-of-clicks', name: 'River of Clicks', side: 'clicks', effect: 'share', value: 0.004, costs: phases(5000, 3, 6), needs: ['precise-robot', 'peeler-pals'], x: -5.5, y: 0.6 },
+  { id: 'finger-of-gods', name: 'Finger of the Gods', side: 'clicks', effect: 'click', value: 0.35, costs: phases(7000, 3, 6), needs: ['titan-thumb', 'river-of-clicks'], x: -6.6, y: 0 },
+  sacrifice('neglected-farm', 'Neglected Farm', 'clicks', 2000, 'shaving-frenzy', -4.4, -2.2, { clicks: 2, buildings: 0.7 }, 'Your own clicks give 100% more, but buildings earn 30% less'),
+  sacrifice('all-or-nothing', 'All or Nothing', 'clicks', 1000, 'hot-streak', -3.3, 2.2, { hot: 2, cold: 0.75 }, 'The bonus for a hot click circle is doubled, but your own clicks give 25% less while it isn’t hot'),
+  sacrifice('unplugged-robot', 'Unplugged Robot', 'clicks', 5000, 'peeler-pals', -4.4, 2.2, { clicks: 1.5, auto: 0 }, 'Your own clicks give 50% more, but the Autoclicker stops'),
 
   // buildings and upgrades
-  { id: 'strong-foundations', name: 'Strong Foundations', side: 'buildings', effect: 'buildings', value: 0.03, costs: phases(4), needs: ['bulk'], x: 2.2, y: 0 },
-  { id: 'field-hands', name: 'Field Hands', side: 'buildings', effect: 'building', value: 0.06, targets: LOW, costs: phases(6), needs: ['strong-foundations'], x: 3.3, y: -1.1 },
-  { id: 'bargain-hunter', name: 'Bargain Hunter', side: 'buildings', effect: 'upgrades', value: 0.04, costs: phases(8), needs: ['strong-foundations'], x: 3.3, y: 0 },
-  { id: 'space-crew', name: 'Space Crew', side: 'buildings', effect: 'building', value: 0.06, targets: HIGH, costs: phases(12), needs: ['strong-foundations'], x: 3.3, y: 1.1 },
-  { id: 'better-together', name: 'Better Together', side: 'buildings', effect: 'synergy', value: 0.04, costs: phases(16), needs: ['field-hands'], x: 4.4, y: -1.1 },
-  { id: 'cheap-bricks', name: 'Cheap Bricks', side: 'buildings', effect: 'cheaper', value: 0.02, costs: phases(24), needs: ['bargain-hunter'], x: 4.4, y: 0 },
-  { id: 'neat-rows', name: 'Neat Rows', side: 'buildings', effect: 'rows', value: 0.004, costs: phases(32), needs: ['space-crew'], x: 4.4, y: 1.1 },
-  { id: 'blueprints', name: 'Blueprints', side: 'buildings', effect: 'blueprints', value: 0.0002, costs: phases(40), needs: ['better-together', 'cheap-bricks'], x: 5.5, y: -0.6 },
-  { id: 'spud-union', name: 'Spud Union', side: 'buildings', effect: 'buildings', value: 0.07, costs: phases(600, 3), needs: ['cheap-bricks', 'neat-rows'], x: 5.5, y: 0.6 },
-  { id: 'potato-empire', name: 'Potato Empire', side: 'buildings', effect: 'buildings', value: 0.12, costs: phases(1600, 3), needs: ['blueprints', 'spud-union'], x: 6.6, y: 0 },
+  { id: 'strong-foundations', name: 'Strong Foundations', side: 'buildings', effect: 'buildings', value: 0.04, costs: phases(4), needs: ['bulk'], x: 2.2, y: 0 },
+  { id: 'field-hands', name: 'Field Hands', side: 'buildings', effect: 'building', value: 0.08, targets: LOW, costs: phases(6, 5, 5), needs: ['strong-foundations'], x: 3.3, y: -1.1 },
+  { id: 'bargain-hunter', name: 'Bargain Hunter', side: 'buildings', effect: 'upgrades', value: 0.04, costs: phases(8, 5, 5), needs: ['strong-foundations'], x: 3.3, y: 0 },
+  { id: 'space-crew', name: 'Space Crew', side: 'buildings', effect: 'building', value: 0.08, targets: HIGH, costs: phases(12, 5, 6), needs: ['strong-foundations'], x: 3.3, y: 1.1 },
+  { id: 'better-together', name: 'Better Together', side: 'buildings', effect: 'synergy', value: 0.06, costs: phases(16, 5, 6), needs: ['field-hands'], x: 4.4, y: -1.1 },
+  { id: 'cheap-bricks', name: 'Cheap Bricks', side: 'buildings', effect: 'cheaper', value: 0.02, costs: phases(24, 5, 6), needs: ['bargain-hunter'], x: 4.4, y: 0 },
+  { id: 'neat-rows', name: 'Neat Rows', side: 'buildings', effect: 'rows', value: 0.005, costs: phases(32, 5, 6), needs: ['space-crew'], x: 4.4, y: 1.1 },
+  { id: 'blueprints', name: 'Blueprints', side: 'buildings', effect: 'blueprints', value: 0.0003, costs: phases(40, 5, 7), needs: ['better-together', 'cheap-bricks'], x: 5.5, y: -0.6 },
+  { id: 'spud-union', name: 'Spud Union', side: 'buildings', effect: 'buildings', value: 0.1, costs: phases(5000, 3, 6), needs: ['cheap-bricks', 'neat-rows'], x: 5.5, y: 0.6 },
+  { id: 'potato-empire', name: 'Potato Empire', side: 'buildings', effect: 'buildings', value: 0.18, costs: phases(7000, 3, 6), needs: ['blueprints', 'spud-union'], x: 6.6, y: 0 },
+  sacrifice('hands-off', 'Hands Off', 'buildings', 2000, 'better-together', 4.4, -2.2, { buildings: 1.4, clicks: 0.2 }, 'Buildings earn 40% more, but your own clicks give 80% less'),
+  sacrifice('quiet-fields', 'Quiet Fields', 'buildings', 1000, 'space-crew', 3.3, 2.2, { buildings: 1.25, boost_time: 0.5 }, 'Buildings earn 25% more, but a shaving boost that starts now lasts half as long'),
+  sacrifice('night-shift', 'Night Shift', 'buildings', 5000, 'neat-rows', 4.4, 2.2, { offline: 1.5, playing: 0.85 }, 'Your farm earns 50% more while the game is closed, but buildings earn 15% less while it’s open'),
 ];
 
 const achievementSkill = new Map(ACHIEVEMENT_SKILLS.map((k) => [k.id, k]));
 const ascendedSkill = new Map(ASCENDED_SKILLS.map((k) => [k.id, k]));
+export const SACRIFICES = ASCENDED_SKILLS.filter((k) => k.effect === 'sacrifice');
 
 // ── What the player has ─────────────────────────────────────
 
@@ -209,18 +239,22 @@ export interface Account {
 export const phaseOf = (s: State, k: Skill): number =>
   achievementSkill.has(k.id) ? Number(s.account?.skills.includes(k.id) ?? false) : (s.skills[k.id] ?? 0);
 
-interface Totals extends Record<SkillEffect, number> { building_of: Record<string, number>; prices: number; upgrade_prices: number }
+/** A sacrifice that's bought and switched on. */
+export const isOn = (s: State, k: Skill): boolean => s.switched.includes(k.id) && phaseOf(s, k) > 0;
+
+interface Totals extends Record<SkillEffect, number> { building_of: Record<string, number>; prices: number; upgrade_prices: number; swap: Swap }
 
 // Added up once for each set of skills: the game asks for them many times a tick.
 // Buying always makes new objects, so comparing them is enough.
-let totalsFor: [State['skills'], State['account']] | null = null;
+let totalsFor: [State['skills'], State['account'], State['switched']] | null = null;
 let totals: Totals;
 /** Everything the player's skills do together. */
 export function skillTotals(s: State): Totals {
-  if (totalsFor && totalsFor[0] === s.skills && totalsFor[1] === s.account) return totals;
-  const t = {
+  if (totalsFor && totalsFor[0] === s.skills && totalsFor[1] === s.account && totalsFor[2] === s.switched) return totals;
+  const t: Totals = {
     all: 0, buildings: 0, building: 0, synergy: 0, rows: 0, blueprints: 0, click: 0, share: 0, hot: 0, frenzy: 0, peelers: 0, auto: 0, auto_power: 0,
-    cheaper: 0, upgrades: 0, offline: 0, boost_time: 0, boost_mult: 0, cooldown: 0, ascended: 0, head: 0, building_of: {} as Record<string, number>, prices: 1, upgrade_prices: 1,
+    cheaper: 0, upgrades: 0, offline: 0, boost_time: 0, boost_mult: 0, cooldown: 0, ascended: 0, head: 0, sacrifice: 0, building_of: {}, prices: 1, upgrade_prices: 1,
+    swap: { clicks: 1, cold: 1, hot: 1, auto: 1, buildings: 1, boost_time: 1, offline: 1, playing: 1 },
   };
   for (const k of [...ACHIEVEMENT_SKILLS, ...ASCENDED_SKILLS]) {
     const n = phaseOf(s, k);
@@ -228,10 +262,12 @@ export function skillTotals(s: State): Totals {
     if (k.effect === 'head') t.head += k.heads![n - 1];
     else if (k.effect === 'cheaper') t.prices *= (1 - k.value) ** n;
     else if (k.effect === 'upgrades') t.upgrade_prices *= (1 - k.value) ** n;
-    else if (k.effect === 'building') for (const b of k.targets!) t.building_of[b] = (t.building_of[b] ?? 0) + k.value * n;
+    else if (k.effect === 'sacrifice') {
+      if (isOn(s, k)) for (const [what, times] of Object.entries(k.swap!)) t.swap[what as keyof Swap] *= times;
+    } else if (k.effect === 'building') for (const b of k.targets!) t.building_of[b] = (t.building_of[b] ?? 0) + k.value * n;
     else t[k.effect] += k.value * n;
   }
-  totalsFor = [s.skills, s.account];
+  totalsFor = [s.skills, s.account, s.switched];
   return (totals = t);
 }
 
@@ -247,7 +283,7 @@ export function pointsSpent(account: Account): number {
 export const pointsLeft = (account: Account): number => account.points - pointsSpent(account);
 
 /** Why a skill can't be bought now; null when it can. */
-export type Why = 'signed-out' | 'done' | 'needs' | 'price' | 'closed' | 'half';
+export type Why = 'signed-out' | 'done' | 'needs' | 'price' | 'closed' | 'locked';
 
 export function whyNotPoints(s: State, k: AchievementSkill): Why | null {
   if (!s.account) return 'signed-out';
@@ -264,32 +300,42 @@ export function whyNotOpen(s: State): Why | null {
 
 // ── Ascended tree: buying ───────────────────────────────────
 
-export const sidePhases = (side: Side): number => ASCENDED_SKILLS.reduce((n, k) => n + (k.side === side ? k.costs.length : 0), 0);
-export const sideBought = (s: State, side: Side): number => ASCENDED_SKILLS.reduce((n, k) => n + (k.side === side ? phaseOf(s, k) : 0), 0);
-/** The most phases of a side that still count as half. */
-export const halfOf = (side: Side): number => Math.floor(sidePhases(side) / 2);
-const OTHER = { clicks: 'buildings', buildings: 'clicks' } as const;
+const inSide = (side: Side) => (k: AscendedSkill): boolean => k.side === side && k.effect !== 'sacrifice';
+/** The phases that fill a side: sacrifices don't count. */
+export const sidePhases = (side: Side): number => ASCENDED_SKILLS.filter(inSide(side)).reduce((n, k) => n + k.costs.length, 0);
+export const sideBought = (s: State, side: Side): number => ASCENDED_SKILLS.filter(inSide(side)).reduce((n, k) => n + phaseOf(s, k), 0);
+export const sideFull = (s: State, side: Side): boolean => sideBought(s, side) === sidePhases(side);
+export const OTHER_SIDE = { clicks: 'buildings', buildings: 'clicks' } as const;
 
-/** The side that went past half: the other one stops at half. */
-export function mainSide(s: State): 'clicks' | 'buildings' | null {
-  for (const side of ['clicks', 'buildings'] as const) if (sideBought(s, side) > halfOf(side)) return side;
-  return null;
+/** One side at a time: the other is locked from the first skill of one until that one is full. */
+export function sideOpen(s: State, side: Side): boolean {
+  if (side === 'middle') return true;
+  const other = OTHER_SIDE[side];
+  return sideBought(s, other) === 0 || sideFull(s, other) || sideFull(s, side);
 }
 
-/** Buying one more phase of it would make its side the main one. */
-export const choosesSide = (s: State, k: AscendedSkill): boolean =>
-  k.side !== 'middle' && mainSide(s) === null && sideBought(s, k.side) === halfOf(k.side);
+/** Buying it would lock the other side. */
+export const choosesSide = (s: State, k: AscendedSkill): boolean => k.side !== 'middle' && sideBought(s, 'clicks') + sideBought(s, 'buildings') === 0;
 
 export const ascendedLeft = (s: State): number => s.ascended - s.ascended_spent;
-export const nextCost = (s: State, k: Skill): number | null => k.costs[phaseOf(s, k)] ?? null;
+
+/** The side filled second costs this many times as much: ascended potatoes come much faster by then. */
+export const SECOND_SIDE = 8;
+const isSecond = (s: State, k: AscendedSkill): boolean => k.side !== 'middle' && k.effect !== 'sacrifice' && sideFull(s, OTHER_SIDE[k.side]);
+
+export function nextCost(s: State, k: Skill): number | null {
+  const cost = k.costs[phaseOf(s, k)];
+  if (cost === undefined) return null;
+  return 'side' in k && isSecond(s, k as AscendedSkill) ? cost * SECOND_SIDE : cost;
+}
 export const phasesBought = (s: State): number => ASCENDED_SKILLS.reduce((n, k) => n + phaseOf(s, k), 0);
 
 export function whyNotAscended(s: State, k: AscendedSkill): Why | null {
   const cost = nextCost(s, k);
   if (cost === null) return 'done';
   if (!OPEN_SKILLS.includes(k.id) && !s.account?.tree) return s.account ? 'closed' : 'signed-out';
+  if (!sideOpen(s, k.side)) return 'locked';
   if (!open(s, k)) return 'needs';
-  if (k.side !== 'middle' && mainSide(s) === OTHER[k.side] && sideBought(s, k.side) >= halfOf(k.side)) return 'half';
   return s.ascensions < 1 || ascendedLeft(s) < cost ? 'price' : null;
 }
 
@@ -301,9 +347,16 @@ export function buyAscended(s: State, k: AscendedSkill): boolean {
   return true;
 }
 
+/** Switch a sacrifice on or off, as often as the player likes. */
+export function switchSacrifice(s: State, k: AscendedSkill): void {
+  if (k.effect !== 'sacrifice' || !phaseOf(s, k)) return;
+  s.switched = isOn(s, k) ? s.switched.filter((id) => id !== k.id) : [...s.switched, k.id];
+}
+
 /** Every ascended potato back. */
 export function takeBackAscended(s: State): void {
   s.skills = {};
+  s.switched = [];
   s.ascended_spent = 0;
 }
 
@@ -316,8 +369,16 @@ export function cleanSkills(raw: unknown): Record<string, number> {
   }
   return out;
 }
-export const skillsCost = (skills: Record<string, number>): number =>
-  ASCENDED_SKILLS.reduce((sum, k) => sum + k.costs.slice(0, skills[k.id] ?? 0).reduce((a, b) => a + b, 0), 0);
+export const cleanSwitched = (raw: unknown, skills: Record<string, number>): string[] =>
+  Array.isArray(raw) ? SACRIFICES.map((k) => k.id).filter((id) => raw.includes(id) && skills[id]) : [];
+/** What these skills cost. Both sides cost the same, so with both full it doesn't matter which was second. */
+export function skillsCost(skills: Record<string, number>): number {
+  const cost = (which: (k: AscendedSkill) => boolean) =>
+    ASCENDED_SKILLS.filter(which).reduce((sum, k) => sum + k.costs.slice(0, skills[k.id] ?? 0).reduce((a, b) => a + b, 0), 0);
+  const full = (side: Side) => ASCENDED_SKILLS.filter(inSide(side)).every((k) => skills[k.id] === k.costs.length);
+  const second = full('clicks') ? 'buildings' : full('buildings') ? 'clicks' : null;
+  return cost(() => true) + (second ? cost(inSide(second)) * (SECOND_SIDE - 1) : 0);
+}
 
 export function cleanAccount(raw: unknown): Account | null {
   const a = raw as Partial<Account> | null;
@@ -349,7 +410,7 @@ export function effectText(k: Skill, n: number): string {
     case 'hot': return `+${pct(v)} per click while the click circle is orange or hotter`;
     case 'frenzy': return `+${pct(v)} per click while a shaving boost runs`;
     case 'peelers': return `+${pct(v)} per click for every Peeler you own`;
-    case 'auto': return `Clicks the potato ${n === 1 ? 'once' : `${n} times`} a second by itself while the game is open`;
+    case 'auto': return `Clicks the potato ${n === 1 ? 'once' : `${n} times`} a second by itself while the game is open. Where a click gives a share of your potatoes per second, its clicks give ${pct(ROBOT_SHARE)} of that share`;
     case 'auto_power': return `The Autoclicker’s clicks give ${pct(v)} more`;
     case 'cheaper': return `Buildings cost ${pct(1 - (1 - k.value) ** n)} less`;
     case 'upgrades': return `Upgrades cost ${pct(1 - (1 - k.value) ** n)} less`;
@@ -358,6 +419,7 @@ export function effectText(k: Skill, n: number): string {
     case 'boost_mult': return `The shaving boost multiplies by ${Math.round(v * 100) / 100} more`;
     case 'cooldown': return `The skin grows back ${v} seconds sooner`;
     case 'ascended': return `The bonus of every ascended potato is ${pct(v)} stronger`;
+    case 'sacrifice': return k.about!;
     case 'head': return `Every new farm starts with ${fmtNum(k.heads![n - 1])} potatoes (not counted for ascending or the leaderboard)`;
   }
 }

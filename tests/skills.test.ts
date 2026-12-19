@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from '../src/data';
-import { MINUTE, ascend, ascendGain, ascendMult, autoRate, boostDuration, boostMultValue, buildingPower, checkAchievements, clickPower, cost, cps, globalMult, offlineLimit, shaveCooldown, statValue, upgradeCost } from '../src/game';
+import { MINUTE, applyOffline, ascend, ascendGain, ascendMult, autoRate, boostDuration, boostMultValue, buildingPower, checkAchievements, clickPower, cost, cps, globalMult, offlineLimit, shaveCooldown, statValue, upgradeCost } from '../src/game';
 import {
-  ACHIEVEMENT_SKILLS, ASCENDED_SKILLS, BRANCHES, OPEN_SKILLS, TREE_COST, ascendedLeft, buyAscended, choosesSide, effectText, halfOf, mainSide,
-  nextCost, phasesBought, pointsLeft, sideBought, sidePhases, skillsCost, whyNotAscended, whyNotOpen, whyNotPoints, type Side,
+  ACHIEVEMENT_SKILLS, ASCENDED_SKILLS, BRANCHES, OPEN_SKILLS, ROBOT_SHARE, SACRIFICES, TREE_COST, ascendedLeft, buyAscended, choosesSide, effectText, isOn,
+  nextCost, phasesBought, pointsLeft, sideBought, sideFull, sideOpen, SECOND_SIDE, sidePhases, skillsCost, switchSacrifice, whyNotAscended, whyNotOpen, whyNotPoints, type Side,
 } from '../src/skills';
-import { fromSave, newState, type State } from '../src/state';
+import { TREE_VERSION, fromSave, newState, renewTree, type State } from '../src/state';
 
 const skill = (id: string) => ASCENDED_SKILLS.find((k) => k.id === id)!;
 const small = (id: string) => ACHIEVEMENT_SKILLS.find((k) => k.id === id)!;
@@ -20,7 +20,8 @@ describe('the trees', () => {
   it('have the planned size', () => {
     expect(ACHIEVEMENT_SKILLS).toHaveLength(40);
     for (const { id } of BRANCHES) expect(ACHIEVEMENT_SKILLS.filter((k) => k.branch === id).reduce((n, k) => n + k.costs[0], 0), id).toBe(36);
-    expect(ASCENDED_SKILLS).toHaveLength(28);
+    expect(ASCENDED_SKILLS).toHaveLength(34);
+    expect(SACRIFICES.map((k) => k.side).sort()).toEqual(['buildings', 'buildings', 'buildings', 'clicks', 'clicks', 'clicks']);
     expect([sidePhases('clicks'), sidePhases('buildings'), sidePhases('middle')]).toEqual([46, 46, 40]);
     expect(ASCENDED_SKILLS.every((k) => k.costs.length >= 1 && k.costs.length <= 5)).toBe(true);
     const ids = [...ACHIEVEMENT_SKILLS, ...ASCENDED_SKILLS].map((k) => k.id);
@@ -126,45 +127,65 @@ describe('ascended tree', () => {
     expect(s.skills).toEqual({ 'night-watch': 2 });
   });
 
-  it('fills one side and half of the other', () => {
-    for (const [main, other] of [['clicks', 'buildings'], ['buildings', 'clicks']] as [Side, Side][]) {
+  it('one side at a time: the other opens when the first is full, and stays open', () => {
+    for (const [first, other] of [['clicks', 'buildings'], ['buildings', 'clicks']] as [Side, Side][]) {
       const s = rich();
       buyAll(s, 'middle');
-      // up to half on both sides
-      for (const side of [main, other]) {
-        while (sideBought(s, side) < halfOf(side)) expect(ASCENDED_SKILLS.some((k) => k.side === side && buyAscended(s, k))).toBe(true);
+      const start = (side: Side) => ASCENDED_SKILLS.find((k) => k.side === side)!;
+      expect([sideOpen(s, first), sideOpen(s, other), choosesSide(s, start(first)), choosesSide(s, start(other))]).toEqual([true, true, true, true]);
+      expect(choosesSide(s, skill('harvest'))).toBe(false);
+      for (let n = 1; n <= 46; n++) {
+        const next = ASCENDED_SKILLS.find((k) => k.side === first && k.effect !== 'sacrifice' && !whyNotAscended(s, k))!;
+        expect(buyAscended(s, next)).toBe(true);
+        expect(choosesSide(s, next)).toBe(false);
+        expect(sideBought(s, first)).toBe(n);
+        expect(sideOpen(s, first)).toBe(true);
+        expect(skillsCost(s.skills)).toBe(s.ascended_spent);
+        expect(whyNotAscended(s, start(other)), `${first} ${n}`).toBe(n < 46 ? 'locked' : null);
       }
-      expect(mainSide(s)).toBeNull();
-      const next = ASCENDED_SKILLS.find((k) => k.side === main && !whyNotAscended(s, k))!;
-      expect(choosesSide(s, next)).toBe(true);
-      buyAscended(s, next); // number 24
-      expect(mainSide(s)).toBe(main);
-      expect(choosesSide(s, next)).toBe(false);
+      expect(sideFull(s, first)).toBe(true);
+      const spent = s.ascended_spent;
+      expect(buyAscended(s, start(other))).toBe(true);
+      expect(s.ascended_spent - spent).toBe(start(other).costs[0] * SECOND_SIDE);
+      expect(skillsCost(s.skills)).toBe(s.ascended_spent); // also after a reload
+      // the first side's sacrifices can still be bought
+      for (const k of SACRIFICES.filter((x) => x.side === first)) expect(whyNotAscended(s, k)).toBeNull();
       buyAll(s, other);
-      expect(sideBought(s, other)).toBe(23);
-      const stuck = ASCENDED_SKILLS.filter((k) => k.side === other && nextCost(s, k) !== null).map((k) => whyNotAscended(s, k));
-      expect(stuck.every((why) => why === 'half' || why === 'needs')).toBe(true);
-      buyAll(s, main);
-      expect(sideBought(s, main)).toBe(46);
-      expect(phasesBought(s)).toBe(46 + 23 + 40);
-      expect(statValue(s, 'shop')).toBe(109);
+      buyAll(s, first);
+      expect([sideBought(s, first), sideBought(s, other)]).toEqual([46, 46]);
+      expect(phasesBought(s)).toBe(46 + 46 + 40 + 6);
+      expect(statValue(s, 'shop')).toBe(138);
       checkAchievements(s);
-      expect(ACHIEVEMENTS.filter((a) => a.kind === 'shop').every((a) => s.achievements.includes(a.id))).toBe(true);
+      expect(ACHIEVEMENTS.filter((x) => x.kind === 'shop').every((x) => s.achievements.includes(x.id))).toBe(true);
       expect(s.ascended_spent).toBe(skillsCost(s.skills));
     }
   });
 
+  it('sacrifices don’t count for a side, and need a skill of it', () => {
+    const s = rich();
+    expect(whyNotAscended(s, skill('neglected-farm'))).toBe('needs');
+    buyAll(s, 'clicks'); // nothing: it needs the middle
+    expect(sideBought(s, 'clicks')).toBe(0);
+    buyAscended(s, skill('finger'));
+    buyAll(s, 'clicks');
+    expect(sideBought(s, 'clicks')).toBe(46);
+    expect(phasesBought(s)).toBe(1 + 46 + 3);
+  });
+
   it('gives every ascended potato back when ascending, if asked', () => {
     const s = rich();
-    buyAll(s, 'clicks');
     buyAll(s, 'middle');
+    buyAll(s, 'clicks');
+    switchSacrifice(s, skill('neglected-farm'));
     s.run_earned = 1e6;
     const keep = structuredClone(s);
     ascend(keep);
     expect(keep.skills).toEqual(s.skills);
+    expect(keep.switched).toEqual(['neglected-farm']);
     expect(keep.ascended_spent).toBe(s.ascended_spent);
     ascend(s, true);
     expect(phasesBought(s)).toBe(0);
+    expect(s.switched).toEqual([]);
     expect(ascendedLeft(s)).toBe(1e9 + 1);
     expect(s.cookies).toBe(0);
     expect(s.account!.tree).toBe(true);
@@ -189,17 +210,17 @@ describe('what skills do', () => {
     const s = withSkills({ harvest: 5 });
     s.buildings.minesweeper = 100;
     expect(cps(s)).toBeCloseTo(110);
-    expect(clickPower(withSkills({ finger: 5 }))).toBeCloseTo(1.3);
+    expect(clickPower(withSkills({ finger: 5 }))).toBeCloseTo(1.4);
     expect(cost(withSkills({ bulk: 1 }), BUILDINGS[2])).toBe(1045); // 5% off 1100
     expect(cost(withSkills({ bulk: 2 }), BUILDINGS[2])).toBe(993);
     expect(upgradeCost(withSkills({ 'bargain-hunter': 1 }), UPGRADES.find((u) => u.cost === 100)!)).toBe(96);
     expect(clickPower(withSkills({ 'hot-streak': 2 }), { hot: true })).toBeCloseTo(1.3);
-    expect(clickPower(withSkills({ 'shaving-frenzy': 1 }), { boosted: true })).toBeCloseTo(1.2);
+    expect(clickPower(withSkills({ 'shaving-frenzy': 1 }), { boosted: true })).toBeCloseTo(1.3);
     expect(clickPower(withSkills({ 'shaving-frenzy': 1, 'hot-streak': 1 }))).toBe(1);
     const many = withSkills({ 'peeler-pals': 5, 'neat-rows': 5 });
     many.buildings.click = 100;
-    expect(clickPower(many)).toBeCloseTo(1.25);
-    expect(buildingPower(many, peeler)).toBeCloseTo(1.08);
+    expect(clickPower(many)).toBeCloseTo(1.375);
+    expect(buildingPower(many, peeler)).toBeCloseTo(1.1);
   });
 
   it('nothing is ever free', () => {
@@ -229,7 +250,68 @@ describe('what skills do', () => {
     const s = withSkills({ autoclicker: 5 });
     expect(autoRate(s)).toBeCloseTo(5);
     expect(autoRate({ ...s, skills: { autoclicker: 5, 'precise-robot': 5 } })).toBeCloseTo(10);
+    // of the potatoes per second in a click it gets only a part
+    const shared = { ...withSkills({ autoclicker: 1, 'river-of-clicks': 3 }), buildings: { ...s.buildings, multiverse: 10 } };
+    expect((autoRate(shared) - 1) / (clickPower(shared) - 1)).toBeCloseTo(ROBOT_SHARE);
     expect([s.clicks, s.click_earned, s.best_speed]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('sacrifices', () => {
+  const full = (ids: string[], on = ids): State => {
+    const s = Object.assign(newState(0), { skills: { autoclicker: 5, 'golden-share': 5, 'hot-streak': 5, ...Object.fromEntries(ids.map((id) => [id, 1])) }, switched: on });
+    s.buildings.minesweeper = 1000;
+    return s;
+  };
+  const base = full([]);
+
+  it('do nothing until they are on', () => {
+    const off = full(SACRIFICES.map((k) => k.id), []);
+    for (const f of [cps, autoRate, (s: State) => clickPower(s), (s: State) => clickPower(s, { hot: true }), (s: State) => boostDuration(s, 0.5)]) expect(f(off)).toBe(f(base));
+    expect(isOn(off, skill('hands-off'))).toBe(false);
+    switchSacrifice(off, skill('hands-off'));
+    expect(off.switched).toEqual(['hands-off']);
+    switchSacrifice(off, skill('hands-off'));
+    expect(off.switched).toEqual([]);
+    const none = full([]);
+    switchSacrifice(none, skill('hands-off')); // not bought
+    expect(none.switched).toEqual([]);
+    // only owning it makes it count
+    expect(cps({ ...none, switched: ['hands-off'] })).toBe(cps(base));
+  });
+
+  it('give what they say and take what they say', () => {
+    const ratio = (ids: string[], f: (s: State) => number) => f(full(ids)) / f(base);
+    const hot = (s: State) => clickPower(s, { hot: true });
+    const cold = (s: State) => clickPower(s);
+    expect(ratio(['neglected-farm'], cold)).toBeCloseTo(2); // although the buildings earn less
+    expect(ratio(['neglected-farm'], cps)).toBeCloseTo(0.7);
+    expect(ratio(['neglected-farm'], autoRate)).toBeCloseTo(1);
+    expect(ratio(['all-or-nothing'], hot)).toBeCloseTo(2.5 / 1.75);
+    expect(ratio(['all-or-nothing'], cold)).toBeCloseTo(0.75);
+    expect(ratio(['unplugged-robot'], cold)).toBeCloseTo(1.5);
+    expect(autoRate(full(['unplugged-robot']))).toBe(0);
+    expect(ratio(['hands-off'], cps)).toBeCloseTo(1.4);
+    expect(ratio(['hands-off'], hot)).toBeCloseTo(0.2);
+    expect(ratio(['quiet-fields'], cps)).toBeCloseTo(1.25);
+    expect(ratio(['quiet-fields'], (s) => boostDuration(s, 0.3))).toBeCloseTo(0.5);
+    expect(ratio(['night-shift'], cps)).toBeCloseTo(0.85);
+    expect(ratio(['neglected-farm', 'unplugged-robot'], cold)).toBeCloseTo(3);
+  });
+
+  it('count while the game is closed', () => {
+    const gained = (ids: string[]) => applyOffline(full(ids), 10 * MINUTE).gained;
+    expect(gained([])).toBeCloseTo(cps(base) * 600);
+    expect(gained(['neglected-farm']) / gained([])).toBeCloseTo(0.7);
+    expect(gained(['night-shift']) / gained([])).toBeCloseTo(1.5);
+  });
+
+  it('stay switched in the save, only if bought', () => {
+    const load = (x: object) => fromSave(JSON.stringify({ tree_version: TREE_VERSION, ...x }), 0).switched;
+    const s = full(['hands-off', 'night-shift'], ['night-shift']);
+    expect(fromSave(JSON.stringify(s), 0).switched).toEqual(['night-shift']);
+    expect(load({ skills: { 'hands-off': 1 }, switched: ['hands-off', 'night-shift', 'harvest', 'x'] })).toEqual(['hands-off']);
+    expect(load({ skills: {}, switched: 'x' })).toEqual([]);
   });
 });
 
@@ -246,6 +328,28 @@ describe('saves', () => {
     expect([again.refunded, again.ascended_spent]).toEqual([0, 5]);
     expect(again.skills).toEqual({ harvest: 1 });
     expect('shop' in again).toBe(false);
+  });
+
+  it('gives everything back once when the tree changed, after the time away', () => {
+    const old = { ascended: 900, ascensions: 4, ascended_spent: 321, skills: { 'night-watch': 2, 'heavy-hand': 2 }, account: { points: 40, skills: ['coupon'], tree: true } };
+    const s = fromSave(JSON.stringify(old), 5);
+    expect([s.refunded, s.ascended_spent, ascendedLeft(s)]).toEqual([0, 321, 579]);
+    expect(offlineLimit(s) - offlineLimit({ ...s, skills: {} })).toBe(360 * MINUTE); // still the old skills
+    // saved and loaded before it happened (a farm from the account): not lost
+    const copy = fromSave(JSON.stringify(s), 5);
+    renewTree(copy);
+    expect([copy.refunded, copy.points_back]).toEqual([321, true]);
+    expect(fromSave(JSON.stringify({ ...old, account: null }), 5).points_back).toBe(false);
+    expect(fromSave(JSON.stringify({ ...old, tree_version: TREE_VERSION }), 5).points_back).toBe(false);
+    renewTree(s);
+    expect([s.refunded, s.ascended_spent, ascendedLeft(s)]).toEqual([321, 0, 900]);
+    expect(s.skills).toEqual({});
+    expect(s.account).toEqual(old.account);
+    s.refunded = 0;
+    buyAscended(s, skill('harvest'));
+    const again = fromSave(JSON.stringify(s), 5);
+    renewTree(again);
+    expect([again.refunded, again.ascended_spent, again.skills]).toEqual([0, 5, { harvest: 1 }]);
   });
 
   it('keeps only skills and phases that exist', () => {

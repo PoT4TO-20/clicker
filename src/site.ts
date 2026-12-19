@@ -1,17 +1,17 @@
 // The portfolio site (demo-site), when the game runs inside it: reports the player's
-// ascensions and total potatoes for the leaderboard, their achievements and best click speed for their profile,
+// ascended and total potatoes for the leaderboard, their achievements and best click speed for their profile,
 // and shows that leaderboard in the game. The achievement tree is kept on the account: it's asked for and saved here.
 // On its own (npm run dev, or opened directly) none of this does anything.
 
 import { cleanAccount, type Account } from './skills';
 import type { State } from './state';
 
-export const BOARD = 'clicker-ascensions'; // demo-site src/leaderboards.js
+export const BOARD = 'clicker-ascended'; // demo-site src/leaderboards.js
 export const REPORT_EVERY = 60_000;
 
-/** What the leaderboard keeps: ascensions first, then all potatoes ever earned. */
+/** What the leaderboard keeps: all ascended potatoes ever earned (spent ones too), then all potatoes. */
 export function scoreMessage(s: State): string {
-  return JSON.stringify({ type: 'score', board: BOARD, value: s.ascensions, extra: { potatoes: Math.floor(s.earned) } });
+  return JSON.stringify({ type: 'score', board: BOARD, value: s.ascended, extra: { potatoes: Math.floor(s.earned) } });
 }
 
 /** Sends the score when it changed: now(), or every() which waits REPORT_EVERY between reports. */
@@ -131,7 +131,7 @@ export function connectSite(state: () => State, skillsFailed: () => void, hold: 
       popup.addEventListener('toggle', (event) => {
         if ((event as ToggleEvent).newState !== 'open') return;
         report();
-        boards.open(document.querySelector<HTMLElement>('#board')!, [{ label: 'Ascensions', id: BOARD, shared: true }]);
+        boards.open(document.querySelector<HTMLElement>('#board')!, [{ label: 'Ascended potatoes', id: BOARD, shared: true }]);
       });
     });
     document.head.appendChild(script);

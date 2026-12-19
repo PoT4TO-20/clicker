@@ -24,10 +24,10 @@ import {
   startBoost,
 } from './game';
 import { connectSite, sitePage } from './site';
-import { buyAscended, phasesBought, whyNotOpen, whyNotPoints } from './skills';
+import { buyAscended, phasesBought, switchSacrifice, whyNotOpen, whyNotPoints } from './skills';
 import { createSkillsWindow } from './skills-window';
 import type { Account } from './skills';
-import { SAVE_KEY, fromSave, load, save, wipeSave, type State } from './state';
+import { SAVE_KEY, fromSave, load, renewTree, save, stopSaving, wipeSave, type State } from './state';
 import { createSync, type AccountSave } from './sync';
 import { createUi } from './ui';
 
@@ -46,10 +46,12 @@ const site = connectSite(() => state, () => {
 
 // The farm on the account: played on on another device, or the player chooses between two
 let started = false;
+let paused = false; // the player is somewhere else: see tick()
+let stale = false; // and played on in another tab meanwhile
 const farmChoice = document.querySelector<HTMLDialogElement>('#farm-choice')!;
 const farmError = document.querySelector<HTMLElement>('#farm-error')!;
 const farmButtons = { here: document.querySelector<HTMLButtonElement>('#farm-here')!, account: document.querySelector<HTMLButtonElement>('#farm-account')! };
-const sync = createSync(() => state, sitePage(), {
+const sync = createSync(() => state, sitePage(), () => !paused, {
   ask(account: AccountSave | null, choose) {
     const now = Date.now();
     describeFarm(farmButtons.here, state, now);
@@ -104,6 +106,11 @@ const skills = createSkillsWindow(() => state, {
     save(state);
     render();
   },
+  toggle(skill) {
+    switchSacrifice(state, skill);
+    save(state);
+    render();
+  },
   opened: () => void site.loadSkills(),
   accountAnswer: () => site.accountAnswer(),
 });
@@ -129,8 +136,37 @@ function buyUpgrade(upgrade: Upgrade): void {
 /** The most seconds the Autoclicker makes up for at once: slow timers of a tab in the background, not a computer that slept. */
 const AUTO_CATCH_UP = 300;
 
+/** Only a game in front of the player runs. Otherwise the farm counts as closed. */
+const inFocus = (): boolean => document.visibilityState === 'visible' && document.hasFocus();
+const pauseCover = document.querySelector<HTMLElement>('#paused')!;
+
+function pause(): void {
+  save(state);
+  site.report();
+  sync.leaving();
+  paused = true;
+  pauseCover.hidden = false;
+}
+
+function comeBack(): void {
+  paused = false;
+  pauseCover.hidden = true;
+  collectAway();
+  sync.back();
+}
+
 function tick(): void {
+  if (!inFocus()) {
+    if (!paused) pause();
+    return;
+  }
+  if (stale) {
+    stopSaving();
+    location.reload();
+    return;
+  }
   const now = Date.now();
+  if (paused || now - state.last_save > MINUTE) comeBack(); // also a computer that slept
   const seconds = Math.min(now - state.last_save, offlineLimit(state)) / 1000;
   state.last_save = now;
   const boost = boostMult(state, now);
@@ -268,6 +304,10 @@ resetYes.addEventListener('click', async () => {
   resetYes.disabled = false;
 });
 
+// played on in another tab: this one has an older farm
+window.addEventListener('storage', (event) => {
+  if (event.key === SAVE_KEY && event.newValue !== null && paused) stale = true;
+});
 // reset in another tab: this one would save the old farm again
 window.addEventListener('storage', (event) => {
   if (event.key !== SAVE_KEY || event.newValue !== null) return;
@@ -318,15 +358,18 @@ document.querySelector('#welcome-ok')!.addEventListener('click', () => {
   tellRefund();
 });
 
-// Once, for players from before the skill trees: the old shop gave everything back
+// Once, when the ascended tree has changed: everything spent in it came back
 const refund = document.querySelector<HTMLDialogElement>('#refund')!;
 function tellRefund(): void {
-  if (!state.refunded) return;
+  if (!state.refunded && !state.points_back) return;
+  document.querySelector<HTMLElement>('#refund-ascended')!.hidden = !state.refunded;
+  document.querySelector<HTMLElement>('#refund-points')!.hidden = !state.points_back;
   document.querySelector('#refund-amount')!.textContent = fmtNum(state.refunded);
-  refund.showModal();
+  if (!refund.open) refund.showModal();
 }
 refund.addEventListener('close', () => {
   state.refunded = 0;
+  state.points_back = false;
   save(state);
 });
 for (const button of refund.querySelectorAll('button')) button.addEventListener('click', () => refund.close());
@@ -357,11 +400,13 @@ window.addEventListener('storage', (event) => {
 
 // ── Saving ──────────────────────────────────────────────────
 
-setInterval(() => save(state), 5000);
+// not while paused: another tab may have played on
+const keep = () => !paused && save(state);
+setInterval(keep, 5000);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') save(state);
+  if (document.visibilityState === 'hidden') keep();
 });
-window.addEventListener('pagehide', () => save(state));
+window.addEventListener('pagehide', keep);
 
 // Testing helper (only in `npm run dev`, left out of the built game): give(10000000)
 if (import.meta.env.DEV) {
@@ -376,27 +421,32 @@ if (import.meta.env.DEV) {
 // The account may have a newer farm: then the page reloads with it before anything grows here
 function start(): void {
   started = true;
+  collectAway();
+  render();
+  site.report();
+  setInterval(tick, 10);
+}
+
+/** What the farm earned while the player was away. */
+function collectAway(): void {
   const offline = applyOffline(state, Date.now());
+  renewTree(state); // after the time away, which the old skills still count for
   // plus offline potatoes from an earlier visit that were never collected
   const gained = offline.gained + state.pending;
   state.pending = 0;
 
-  if (offline.away > MINUTE && gained > 0) {
+  if ((offline.away > MINUTE || welcome.open) && gained > 0) {
     state.pending = gained;
     save(state);
     document.querySelector('#welcome-away')!.textContent = fmtDuration(offline.away);
     document.querySelector('#welcome-earned')!.textContent = fmtNum(gained);
     document.querySelector('#welcome-note')!.textContent =
       offline.away > offline.counted ? `Only the first ${fmtDuration(offline.counted)} counted.` : '';
-    welcome.showModal();
+    if (!welcome.open) welcome.showModal();
   } else {
     addPotatoes(state, gained);
     tellRefund();
   }
-
-  render();
-  site.report();
-  setInterval(tick, 10);
 }
 render();
 site.loadSkills();

@@ -14,8 +14,9 @@
 // Options:
 //   --no-skills         never buys skills
 //   --signed-out        only the four open skills
-//   --main=clicks       which side of the ascended tree goes past half (default: buildings)
+//   --main=clicks       which side of the ascended tree is filled first (default: buildings)
 //   --style=clicks      a player who keeps clicking: 8/s at first, 3/s on average after that
+//   --swaps             also what each sacrifice does to a player who clicks / leaves the farm alone
 //   --brief             only the pacing, not the lists of upgrades and achievements
 
 import { ACHIEVEMENTS, ACHIEVEMENT_SECTIONS, BUILDINGS, UPGRADES, UPGRADE_SECTIONS, achievementSection, upgradeSection, type Upgrade } from '../src/data';
@@ -25,11 +26,11 @@ import {
   OPEN_SKILLS,
   ascendedLeft,
   buyAscended,
-  halfOf,
   nextCost,
   phaseOf,
   phasesBought,
   sideBought,
+  sideFull,
   sidePhases,
   skillTotals,
   whyNotAscended,
@@ -172,7 +173,7 @@ function spendAscended(ref: State): void {
   let spare = ascendedLeft(s) / 10;
   for (;;) {
     const now = speed(ref, s.skills, s.account);
-    const open = ASCENDED_SKILLS.filter((k) => !whyNotAscended(s, k) && (k.side === 'middle' || k.side === MAIN || sideBought(s, k.side) < halfOf(k.side))).map((k) => {
+    const open = ASCENDED_SKILLS.filter((k) => !whyNotAscended(s, k) && (k.side === 'middle' || k.side === MAIN || sideFull(s, MAIN))).map((k) => {
       const gain = speed(ref, { ...s.skills, [k.id]: phaseOf(s, k) + 1 }, s.account) - now;
       return { k, gain, worth: gain / nextCost(s, k)! };
     });
@@ -186,6 +187,24 @@ function spendAscended(ref: State): void {
   }
 }
 
+/** What a farm earns with 8 hot clicks a second, and left alone; in potatoes its buildings make without skills of a side. */
+const ratio = (x: number) => x.toFixed(2);
+function compare(farm: State): string {
+  const full = (side: string) => Object.fromEntries(ASCENDED_SKILLS.filter((k) => k.effect !== 'sacrifice' && (k.side === side || k.side === 'middle')).map((k) => [k.id, k.costs.length]));
+  const [c, b] = ['clicks', 'buildings'].map((side) => ({ ...farm, skills: full(side), switched: [] as string[] }));
+  const clicks = (x: State) => 8 * clickPower(x, { hot: true });
+  // with boosts, on average
+  const boosted = (x: State, active: boolean) => {
+    const avg = boostAvg(x);
+    const on = ((avg - 1) / (boostMultValue(x) - 1)) * boostMultValue(x);
+    return cps(x) * avg + ((active ? clicks(x) : 0) + autoRate(x)) * (avg + on * skillTotals(x).frenzy);
+  };
+  const mine = { ...farm, switched: [] as string[] };
+  const on = (x: State, id: string) => ({ ...x, skills: { ...x.skills, [id]: 1 }, switched: [id] });
+  const swaps = (x: State, ids: string[]) => ids.map((id) => `${id} ${ratio(boosted(on(x, id), true) / boosted(x, true))}/${ratio(boosted(on(x, id), false) / boosted(x, false))}`).join(' ');
+  return `  now: clicks ${ratio(clicks(mine) / cps(mine))} auto ${ratio(autoRate(mine) / cps(mine))} | Clicks full: clicks ${ratio(clicks(c) / cps(c))} auto ${ratio(autoRate(c) / cps(c))} | Clicks/Buildings player: active ${ratio(boosted(c, true) / boosted(b, true))} idle ${ratio(boosted(c, false) / boosted(b, false))}${has('--swaps') ? `\n      active/idle: ${swaps(c, ['neglected-farm', 'all-or-nothing', 'unplugged-robot'])} ${swaps(b, ['hands-off', 'quiet-fields'])}` : ''}`;
+}
+
 const SKILLS = !has('--no-skills');
 const SIGNED_IN = SKILLS && !has('--signed-out');
 const fullAt: Record<string, string> = {};
@@ -195,6 +214,7 @@ while (t < HORIZON) {
   if (gain >= 10 && gain >= s.ascended) {
     ascensions.push(`${fmt(t)} (+${gain}, total ${s.ascended + gain})`);
     const ref = { ...s, buildings: { ...s.buildings }, upgrades: [...s.upgrades] };
+    const compared = compare(ref);
     ascend(s);
     if (SIGNED_IN && !s.account!.tree) {
       s.account = { ...s.account!, skills: [] }; // taken back, to open the ascended tree
@@ -207,7 +227,7 @@ while (t < HORIZON) {
       if (sideBought(s, side) === sidePhases(side)) fullAt[side] ??= `${fmt(t)} with ${num(s.ascended)} ascended potatoes`;
     }
     const sides = (['clicks', 'buildings', 'middle'] as const).map((x) => `${x} ${sideBought(s, x)}/${sidePhases(x)}`).join(', ');
-    shopLines.push(`  ${fmt(t).padEnd(8)} ${sides}   achievement skills ${s.account?.skills.length ?? 0}   left ✨ ${num(ascendedLeft(s))}`);
+    shopLines.push(`  ${fmt(t).padEnd(8)} ${sides}   achievement skills ${s.account?.skills.length ?? 0}   left ✨ ${num(ascendedLeft(s))}\n  ${compared}`);
     continue;
   }
   const fresh = checkAchievements(s);

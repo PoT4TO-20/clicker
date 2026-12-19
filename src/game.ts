@@ -10,7 +10,7 @@ import {
   type Stat,
   type Upgrade,
 } from './data';
-import { phasesBought, skillTotals, takeBackAscended } from './skills';
+import { ROBOT_SHARE, phasesBought, skillTotals, takeBackAscended } from './skills';
 import type { State } from './state';
 
 export const MINUTE = 60 * 1000;
@@ -114,8 +114,14 @@ export function globalMult(s: State): number {
 export interface ClickMoment { hot?: boolean; boosted?: boolean }
 
 /** Potatoes per click (before the shave boost). */
-export function clickPower(s: State, { hot = false, boosted = false }: ClickMoment = {}): number {
+export function clickPower(s: State, moment: ClickMoment = {}): number {
+  return powerOf(s, moment, false);
+}
+
+/** `robot`: the Autoclicker's clicks get less of the potatoes per second, and sacrifices don't touch them. */
+function powerOf(s: State, { hot = false, boosted = false }: ClickMoment, robot: boolean): number {
   const skills = skillTotals(s);
+  const { swap } = skills;
   let power = 1 + skills.peelers * s.buildings.click;
   let ofCps = skills.share;
   for (const u of owned(s)) {
@@ -124,18 +130,21 @@ export function clickPower(s: State, { hot = false, boosted = false }: ClickMome
     if (e.type === 'click_per') power *= 1 + e.bonus * s.buildings[e.per];
     if (e.type === 'click_cps') ofCps += e.percent;
   }
-  const base = power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? cps(s) * ofCps : 0);
-  return base * (1 + skills.click) * (hot ? 1 + skills.hot : 1) * (boosted ? 1 + skills.frenzy : 1);
+  if (robot) ofCps *= ROBOT_SHARE;
+  const base = power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? fullCps(s) * ofCps : 0);
+  const swapped = robot ? 1 : swap.clicks * (hot ? 1 + skills.hot * swap.hot : swap.cold);
+  return base * swapped * (1 + skills.click) * (boosted ? 1 + skills.frenzy : 1);
 }
 
 /** Potatoes for one click of the Autoclicker (before the shave boost). */
 export function autoClickPower(s: State, boosted = false): number {
-  return clickPower(s, { boosted }) * (1 + skillTotals(s).auto_power);
+  return powerOf(s, { boosted }, true) * (1 + skillTotals(s).auto_power);
 }
 
 /** The Autoclicker's potatoes per second (before the shave boost). */
 export function autoRate(s: State, boosted = false): number {
-  const { auto } = skillTotals(s);
+  const { auto: clicks, swap } = skillTotals(s);
+  const auto = clicks * swap.auto;
   return auto ? auto * autoClickPower(s, boosted) : 0;
 }
 
@@ -157,11 +166,19 @@ export function buildingPower(s: State, building: Building): number {
 
 /** What one of this building makes per second, everything included (except the boost). */
 export function buildingRate(s: State, building: Building): number {
-  return building.cps * buildingPower(s, building) * globalMult(s) * ascendMult(s);
+  return building.cps * buildingPower(s, building) * globalMult(s) * ascendMult(s) * swapped(s);
 }
+
+/** What the sacrifices make of the buildings' potatoes while the game is open. */
+const swapped = (s: State): number => skillTotals(s).swap.buildings * skillTotals(s).swap.playing;
 
 /** Potatoes per second from buildings (without the shave boost). */
 export function cps(s: State): number {
+  return fullCps(s) * swapped(s);
+}
+
+/** The same as if no sacrifice was on: clicks get their share of this one. */
+function fullCps(s: State): number {
   let total = 0;
   for (const b of BUILDINGS) total += b.cps * s.buildings[b.id] * buildingPower(s, b);
   return total * globalMult(s) * ascendMult(s);
@@ -210,7 +227,7 @@ export function boostMultValue(s: State): number {
 
 /** How long a new boost lasts; `r` is a random number from 0 to 1. */
 export function boostDuration(s: State, r: number): number {
-  return BOOST_MIN + (BOOST_MAX - BOOST_MIN) * r + (shaveTotal(s, 'boost_time') + skillTotals(s).boost_time) * 1000;
+  return (BOOST_MIN + (BOOST_MAX - BOOST_MIN) * r + (shaveTotal(s, 'boost_time') + skillTotals(s).boost_time) * 1000) * skillTotals(s).swap.boost_time;
 }
 
 /** How long until the skin grows back after a boost; `r` is random 0–1. */
@@ -266,11 +283,17 @@ export function offlineLimit(s: State): number {
   return OFFLINE_BASE + OFFLINE_PER_ASCENSION * s.ascensions + skillTotals(s).offline * MINUTE;
 }
 
+/** Potatoes per second while the game is closed. */
+export function offlineCps(s: State): number {
+  const { buildings, offline } = skillTotals(s).swap;
+  return fullCps(s) * buildings * offline;
+}
+
 /** Potatoes made while away (capped). Moves last_save to now. */
 export function applyOffline(s: State, now: number): { away: number; counted: number; gained: number } {
   const away = Math.max(0, now - s.last_save); // a clock can be set back
   const counted = Math.min(away, offlineLimit(s));
-  const gained = cps(s) * (counted / 1000);
+  const gained = offlineCps(s) * (counted / 1000);
   s.last_save = now;
   return { away, counted, gained };
 }
