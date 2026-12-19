@@ -268,7 +268,7 @@ export function offlineLimit(s: State): number {
 
 /** Potatoes made while away (capped). Moves last_save to now. */
 export function applyOffline(s: State, now: number): { away: number; counted: number; gained: number } {
-  const away = now - s.last_save;
+  const away = Math.max(0, now - s.last_save); // a clock can be set back
   const counted = Math.min(away, offlineLimit(s));
   const gained = cps(s) * (counted / 1000);
   s.last_save = now;

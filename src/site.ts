@@ -78,7 +78,7 @@ interface GameBoards {
 }
 
 /** The site's page around the game, or null when there is none. */
-function sitePage(): Window | null {
+export function sitePage(): Window | null {
   try {
     if (window.parent !== window && window.parent.location.origin === location.origin) return window.parent;
   } catch {
@@ -88,7 +88,8 @@ function sitePage(): Window | null {
 }
 
 /** `skillsFailed`: the account couldn't save the latest skills, so they were undone. */
-export function connectSite(state: () => State, skillsFailed: () => void) {
+/** `hold`: while it's true nothing of this farm is reported (it may not be this player's). */
+export function connectSite(state: () => State, skillsFailed: () => void, hold: () => boolean) {
   const page = sitePage();
   const post = (message: string) => page?.postMessage(message, location.origin);
   const reporter = createReporter(post);
@@ -96,13 +97,13 @@ export function connectSite(state: () => State, skillsFailed: () => void) {
   const speed = createSpeedReporter(post);
   let stopped = false; // while the account is being reset: nothing of the old farm may follow
   const report = () => {
-    if (stopped) return;
+    if (stopped || hold()) return;
     reporter.now(state(), Date.now());
     achievements.now(state(), Date.now());
     speed.now(state(), Date.now());
   };
   const tick = () => {
-    if (!page || stopped) return;
+    if (!page || stopped || hold()) return;
     reporter.every(state(), Date.now());
     achievements.every(state(), Date.now());
     speed.every(state(), Date.now());
