@@ -23,11 +23,12 @@ import {
   shaveStages,
   startBoost,
 } from './game';
-import { connectSite } from './site';
+import { connectSite, sitePage } from './site';
 import { buyAscended, phasesBought, whyNotOpen, whyNotPoints } from './skills';
 import { createSkillsWindow } from './skills-window';
 import type { Account } from './skills';
-import { SAVE_KEY, load, save, wipeSave } from './state';
+import { SAVE_KEY, fromSave, load, save, wipeSave, type State } from './state';
+import { createSync, type AccountSave } from './sync';
 import { createUi } from './ui';
 
 const state = load();
@@ -41,7 +42,51 @@ const render = () => {
 const site = connectSite(() => state, () => {
   skills.say('Your account couldn’t be reached, so that skill wasn’t bought. Try again in a minute.');
   render();
+}, () => !started || sync.undecided());
+
+// The farm on the account: played on on another device, or the player chooses between two
+let started = false;
+const farmChoice = document.querySelector<HTMLDialogElement>('#farm-choice')!;
+const farmError = document.querySelector<HTMLElement>('#farm-error')!;
+const farmButtons = { here: document.querySelector<HTMLButtonElement>('#farm-here')!, account: document.querySelector<HTMLButtonElement>('#farm-account')! };
+const sync = createSync(() => state, sitePage(), {
+  ask(account: AccountSave | null, choose) {
+    const now = Date.now();
+    describeFarm(farmButtons.here, state, now);
+    describeFarm(farmButtons.account, account?.save ? fromSave(account.save, now) : null, account?.at ?? now);
+    farmError.hidden = true;
+    for (const farm of ['here', 'account'] as const) {
+      farmButtons[farm].disabled = false;
+      farmButtons[farm].onclick = async () => {
+        farmButtons.here.disabled = farmButtons.account.disabled = true;
+        farmError.hidden = true;
+        if (await choose(farm)) return; // closed by asked(), or the page reloads
+        farmError.hidden = false;
+        farmButtons.here.disabled = farmButtons.account.disabled = false;
+      };
+    }
+    if (!farmChoice.open) farmChoice.showModal();
+  },
+  asked: () => farmChoice.close(),
 });
+function describeFarm(button: HTMLElement, farm: State | null, at: number): void {
+  const ago = Date.now() - at;
+  const count = farm ? Object.values(farm.buildings).reduce((a, b) => a + b, 0) : 0;
+  const lines = farm
+    ? [`${fmtNum(farm.cookies)} potatoes`, `${fmtNum(count)} ${count === 1 ? 'building' : 'buildings'}`, `${fmtNum(farm.earned)} earned in total`, ...(farm.ascensions ? [`${fmtNum(farm.ascensions)} ${farm.ascensions === 1 ? 'ascension' : 'ascensions'}`] : [])]
+    : ['Starts from zero'];
+  button.querySelector('.farm-about')!.replaceChildren(...lines.map((line) => Object.assign(document.createElement('span'), { textContent: line })));
+  button.querySelector('.farm-when')!.textContent = !farm ? '' : ago < MINUTE ? 'Played just now' : `Saved ${fmtDuration(ago)} ago`;
+}
+
+// Where the farm is saved, under the stats
+const SAVE_NOTES = {
+  off: '',
+  'signed-out': 'Your farm is saved in this browser only. Sign in to continue on your other devices.',
+  on: 'Your farm is saved on your account, so you can continue on your other devices.',
+  failed: 'Your account can’t be reached right now. Your farm is saved in this browser.',
+};
+const saveNote = document.querySelector<HTMLElement>('#save-note')!;
 
 // The Skills window. The achievement tree is on the account, the ascended one in the save.
 const skills = createSkillsWindow(() => state, {
@@ -100,6 +145,9 @@ function tick(): void {
   if (fresh.length && state.account) state.account = { ...state.account, points: Math.max(state.account.points, state.achievements.length) };
   render();
   site.tick();
+  sync.tick();
+  const note = SAVE_NOTES[sync.status()];
+  if (saveNote.textContent !== note) saveNote.textContent = note;
 }
 
 // ── Potato: click for potatoes, right-click or hold to shave ─
@@ -210,6 +258,7 @@ resetYes.addEventListener('click', async () => {
   resetYes.disabled = true;
   resetError.hidden = true;
   if (await site.resetAccount()) {
+    sync.forget();
     wipeSave();
     location.reload();
     return;
@@ -323,25 +372,31 @@ if (import.meta.env.DEV) {
 
 // ── Start ───────────────────────────────────────────────────
 
-const offline = applyOffline(state, Date.now());
-// plus offline potatoes from an earlier visit that were never collected
-const gained = offline.gained + state.pending;
-state.pending = 0;
+// The account may have a newer farm: then the page reloads with it before anything grows here
+function start(): void {
+  started = true;
+  const offline = applyOffline(state, Date.now());
+  // plus offline potatoes from an earlier visit that were never collected
+  const gained = offline.gained + state.pending;
+  state.pending = 0;
 
-if (offline.away > MINUTE && gained > 0) {
-  state.pending = gained;
-  save(state);
-  document.querySelector('#welcome-away')!.textContent = fmtDuration(offline.away);
-  document.querySelector('#welcome-earned')!.textContent = fmtNum(gained);
-  document.querySelector('#welcome-note')!.textContent =
-    offline.away > offline.counted ? `Only the first ${fmtDuration(offline.counted)} counted.` : '';
-  welcome.showModal();
-} else {
-  addPotatoes(state, gained);
-  tellRefund();
+  if (offline.away > MINUTE && gained > 0) {
+    state.pending = gained;
+    save(state);
+    document.querySelector('#welcome-away')!.textContent = fmtDuration(offline.away);
+    document.querySelector('#welcome-earned')!.textContent = fmtNum(gained);
+    document.querySelector('#welcome-note')!.textContent =
+      offline.away > offline.counted ? `Only the first ${fmtDuration(offline.counted)} counted.` : '';
+    welcome.showModal();
+  } else {
+    addPotatoes(state, gained);
+    tellRefund();
+  }
+
+  render();
+  site.report();
+  setInterval(tick, 10);
 }
-
 render();
-site.report();
 site.loadSkills();
-setInterval(tick, 10);
+void sync.start().then(start);

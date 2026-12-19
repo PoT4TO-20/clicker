@@ -327,6 +327,22 @@
       background: var(--button);
       border: 2px solid var(--button);
     }
+    /* Two farms to choose from */
+    #farm-title { outline: none; }
+    .farm-options { display: flex; gap: 10px; }
+    .farm-options button {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px 10px;
+      font: inherit; font-size: 14px; line-height: 1.35; color: var(--text); background: none;
+      border: 2px solid var(--border); border-radius: 14px; cursor: pointer;
+    }
+    .farm-options button:hover, .farm-options button:focus-visible { border-color: var(--accent); }
+    .farm-options button:disabled { opacity: 0.6; cursor: default; }
+    .farm-options b { font-size: 16px; }
+    .farm-about { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+    .farm-when { margin-top: auto; font-size: 12px; color: var(--muted); }
+    .confirm p#farm-error { margin: 14px 0 0; color: var(--danger-text); font-weight: 600; }
+    #save-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+    #save-note:empty { display: none; }
     .btn-ok:hover { background: var(--button-hover); border-color: var(--button-hover); }
     @keyframes pop-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 
@@ -1048,7 +1064,7 @@
       <h2>Reset the game?</h2>
       <p class="reset-lead">This wipes everything, for good:</p>
       <ul class="reset-list">
-        <li>Potatoes, buildings and upgrades</li>
+        <li>Potatoes, buildings and upgrades, on all your devices</li>
         <li>Ascensions, ascended potatoes and both skill trees, also the one on your account</li>
         <li>All achievements and stats, with your best clicks per second</li>
         <li>Potato Clicker on your profile and leaderboard: your place, achievements and best speed</li>
@@ -1135,6 +1151,20 @@
     </div>
   </dialog>
 
+  <!-- Two farms, one here and one on the account: the player chooses (src/sync.ts). Has to be answered -->
+  <dialog id="farm-choice" class="confirm" closedby="none" oncancel="event.preventDefault()" aria-labelledby="farm-title">
+    <div class="popup-inner">
+      <div class="confirm-icon welcome-icon"><img class="pic" src="icons/menu/potato.png" alt="" draggable="false"></div>
+      <h2 id="farm-title" tabindex="-1" autofocus>Which farm do you want to keep?</h2>
+      <p>There’s one on this device and another one on your account. The one you pick will be on all your devices, and the other one is gone.</p>
+      <div class="farm-options">
+        <button id="farm-here"><b>This device</b><span class="farm-about"></span><small class="farm-when"></small></button>
+        <button id="farm-account"><b>Your account</b><span class="farm-about"></span><small class="farm-when"></small></button>
+      </div>
+      <p id="farm-error" role="alert" hidden>Your account couldn’t be reached, so nothing changed. Try again in a minute.</p>
+    </div>
+  </dialog>
+
   <!-- Skills window (opens from the button above the Shop): src/skills-window.ts and src/tree.ts fill it -->
   <div id="skills-popup" class="popup" popover>
     <div class="popup-inner">
@@ -1214,6 +1244,7 @@
         <div class="stat" id="stat-ascended-row" hidden><dt>Ascended potatoes</dt><dd id="stat-ascended">0</dd></div>
         <div class="stat" id="stat-ascend-bonus-row" hidden><dt>Ascension bonus</dt><dd id="stat-ascend-bonus">+0%</dd></div>
       </dl>
+      <p id="save-note"></p>
     </div>
   </div>
 

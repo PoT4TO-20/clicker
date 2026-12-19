@@ -112,7 +112,7 @@ export function fromSave(text: string | null, now: number): State {
   return state;
 }
 
-let resetting = false;
+let resetting = false; // the page is about to reload, with another farm or none
 
 export function load(): State {
   return fromSave(localStorage.getItem(SAVE_KEY), Date.now());
@@ -120,6 +120,17 @@ export function load(): State {
 
 export function save(state: State): void {
   if (resetting) return;
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+/** Nothing is saved any more until the page reloads. */
+export function stopSaving(): void {
+  resetting = true;
+}
+
+/** Another farm instead of this one, from the next load on. */
+export function replaceSave(state: State): void {
+  stopSaving();
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
 }
 
