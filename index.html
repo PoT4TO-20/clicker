@@ -111,12 +111,14 @@
       scrollbar-color: var(--border) transparent;
     }
 
-    /* Menu button, in the header of the upgrades column */
+    /* The row of buttons under the potato */
+    .tools { display: flex; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }
     .tool-btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 44px;
+      flex: 0 1 44px; /* narrower on the smallest phones, so they stay in one row */
+      min-width: 0;
       height: 44px;
       padding: 0;
       font-family: inherit;
@@ -131,39 +133,8 @@
     .tool-btn:hover { border-color: var(--accent); background: var(--tile-hover); }
     .tool-btn svg { width: 24px; height: 24px; transition: transform 0.3s; }
 
-    /* Menu button: highlighted and rotated while the menu is open */
-    .menu-toggle svg { transition: transform 0.2s; }
-    .toolbar:has(#menu:popover-open) .menu-toggle {
-      color: white;
-      background: var(--button);
-      border-color: var(--button);
-    }
-    .toolbar:has(#menu:popover-open) .menu-toggle svg { transform: rotate(90deg); }
-
-    /* The menu: a column of buttons that slides down under the menu button */
-    #menu {
-      position: fixed;
-      inset: auto;
-      top: 84px;
-      left: 32px;
-      margin: 0;
-      padding: 0;
-      overflow: visible;
-      color: inherit;
-      background: none;
-      border: none;
-    }
-    #menu:popover-open {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      animation: menu-in 0.15s ease-out;
-    }
-    @keyframes menu-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
-
     /* Ascend button: hidden until the player can ascend, golden on hover */
     .tool-btn[hidden] { display: none; }
-    #menu .tool-btn { box-shadow: 0 4px 12px var(--shadow); }
     #ascend-btn { animation: ascend-glow 2s ease-in-out infinite; }
     #ascend-btn:hover { background: var(--gold-bg); border-color: #e0a800; }
     @keyframes ascend-glow {
@@ -277,12 +248,11 @@
     /* Popup windows (achievements, bought upgrades) */
     .popup {
       position: fixed;
-      inset: auto;
-      top: 16px;
-      left: 92px;
-      margin: 0;
-      width: min(676px, calc(100vw - 108px)); /* 10 tiles in a row */
-      max-height: calc(100vh - 32px);
+      inset: 0;
+      margin: auto;
+      height: fit-content;
+      width: min(676px, calc(100vw - 24px)); /* 10 tiles in a row */
+      max-height: calc(100dvh - 120px); /* clear of the site's Exit fullscreen button */
       overflow-y: auto;
       padding: 14px 16px 80px;
       color: var(--text);
@@ -293,7 +263,7 @@
       scrollbar-width: thin;
       scrollbar-color: var(--border) transparent;
     }
-    #bought-popup { width: min(800px, calc(100vw - 108px)); } /* 12 tiles in a row */
+    #bought-popup { width: min(800px, calc(100vw - 24px)); } /* 12 tiles in a row */
     .popup h2 {
       display: flex;
       justify-content: space-between;
@@ -305,7 +275,7 @@
     .popup-empty { margin: 0; font-size: 14px; color: var(--muted); }
 
     /* Stats window (no hover cards, so no extra space needed at the bottom) */
-    #stats-popup, #board-popup { width: min(440px, calc(100vw - 108px)); padding-bottom: 16px; }
+    #stats-popup, #board-popup { width: min(440px, calc(100vw - 24px)); padding-bottom: 16px; }
     #board { margin-top: 12px; }
     .stats {
       display: flex;
@@ -410,7 +380,7 @@
       display: block;
       width: 288px;
       /* as big as the space allows, in steps of the 24x24 grid so its pixels stay even */
-      width: clamp(144px, round(down, min(100vw - 724px, 100dvh - 290px), 24px), 480px);
+      width: clamp(144px, round(down, min(100vw - 724px, 100dvh - 348px), 24px), 480px);
       aspect-ratio: 1;
       image-rendering: pixelated;
       border-radius: 50%;
@@ -769,6 +739,7 @@
 
     /* On the site, its Exit fullscreen button sits in the top right corner: the shop starts below it */
     @media (min-width: 901px) {
+      #toasts { top: 16px; bottom: auto; } /* above the count: the buttons are at the bottom */
       .on-site .game > aside { margin-top: 44px; }
     }
 
@@ -779,11 +750,23 @@
       #cookie img { width: 240px; }
       .panel-list { overflow: visible; }
       #upgrade-card { height: auto; min-height: 112px; }
-      .toolbar { position: fixed; top: 12px; left: 12px; z-index: 50; }
-      #menu { top: 64px; left: 12px; }
-      .popup { top: 12px; left: 64px; max-height: calc(100vh - 24px); }
-      .popup, #bought-popup, #stats-popup, #board-popup { width: min(676px, calc(100vw - 76px)); }
       .toast { min-width: 0; max-width: calc(100vw - 32px); }
+    }
+    @media (max-height: 500px) {
+      .popup { max-height: calc(100dvh - 24px); }
+    }
+    /* Narrow computer windows: just enough room for the row between the two lists */
+    @media (min-width: 901px) and (max-width: 1080px) {
+      .tools { gap: 4px; }
+      .tool-btn { font-size: 19px; }
+    }
+    /* Wide but very low (a big phone on its side): the buttons go in a column left of the potato */
+    @media (min-width: 901px) and (max-height: 500px) {
+      .bakery { position: relative; padding-left: 52px; }
+      #count { font-size: 22px; }
+      #cps { font-size: 14px; }
+      .tools { position: absolute; inset: 0 auto 0 0; flex-direction: column; gap: 4px; width: 44px; margin: 0; }
+      #cookie img { width: clamp(120px, round(down, 100dvh - 290px, 24px), 192px); }
     }
     @media (prefers-reduced-motion: reduce) {
       #ascend-btn, #cookie.shave-ready img, #regrow.ready::before, #regrow.ready img { animation: none; }
@@ -910,33 +893,6 @@
   <main class="game">
     <section class="panel">
       <div class="panel-head">
-        <div class="toolbar">
-          <button class="tool-btn menu-toggle" popovertarget="menu" title="Menu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <path d="M4 7h16"/>
-              <path d="M4 12h16"/>
-              <path d="M4 17h16"/>
-            </svg>
-          </button>
-
-          <!-- Menu (opens from the button above): click outside or press Esc to close -->
-          <div id="menu" popover>
-            <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
-            <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
-            <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
-            <!-- Only on the portfolio site: src/site.ts unhides it -->
-            <button class="tool-btn" id="board-btn" popovertarget="board-popup" title="Leaderboard" hidden>🏅</button>
-            <button class="tool-btn" id="theme-btn" title="Dark mode">🌙</button>
-            <!-- Hidden until the player can ascend: The game code sets .hidden -->
-            <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
-            <button class="tool-btn" id="reset" popovertarget="reset-confirm" title="Reset game">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 1 0 3-6.7"/>
-                <path d="M3 4v5h5"/>
-              </svg>
-            </button>
-          </div>
-        </div>
         <h2>Upgrades</h2>
       </div>
       <div class="panel-list">
@@ -966,6 +922,22 @@
       </button>
       <!-- One pip per shaving stage: the game code adds them, and gives the first N the class "pip done" -->
       <div id="shave-pips"></div>
+      <div class="tools" role="group" aria-label="Menu">
+        <button class="tool-btn" popovertarget="ach-popup" title="Achievements">🏆</button>
+        <button class="tool-btn" popovertarget="bought-popup" title="Bought upgrades">🎒</button>
+        <button class="tool-btn" popovertarget="stats-popup" title="Stats">📊</button>
+        <!-- Only on the portfolio site: src/site.ts unhides it -->
+        <button class="tool-btn" id="board-btn" popovertarget="board-popup" title="Leaderboard" hidden>🏅</button>
+        <button class="tool-btn" id="theme-btn" title="Dark mode">🌙</button>
+        <!-- Hidden until the player can ascend: The game code sets .hidden -->
+        <button class="tool-btn" id="ascend-btn" popovertarget="ascend-confirm" title="Ascend" hidden>✨</button>
+        <button class="tool-btn" id="reset" popovertarget="reset-confirm" title="Reset game">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7"/>
+            <path d="M3 4v5h5"/>
+          </svg>
+        </button>
+      </div>
     </section>
 
     <aside class="panel">
@@ -980,7 +952,7 @@
       <div class="panel-list">
         <div id="shop" role="tabpanel" aria-labelledby="tab-buildings"></div>
         <div id="ascension-shop" role="tabpanel" aria-labelledby="tab-blessings" hidden>
-          <p class="shop-note">Paid with the ascended potatoes you get each time you ascend (✨ in the menu). What you buy here stays forever, and spending them doesn't lower your +1% for each.</p>
+          <p class="shop-note">Paid with the ascended potatoes you get each time you ascend (the ✨ button under the potato). What you buy here stays forever, and spending them doesn't lower your +1% for each.</p>
           <div id="blessings"></div>
         </div>
       </div>
