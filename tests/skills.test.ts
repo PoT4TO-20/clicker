@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from '../src/data';
-import { MINUTE, applyOffline, ascend, ascendGain, ascendMult, autoRate, boostDuration, boostMultValue, buildingPower, checkAchievements, clickPower, cost, cps, globalMult, offlineLimit, shaveCooldown, statValue, upgradeCost } from '../src/game';
+import { MINUTE, applyOffline, ascend, ascendGain, ascendMult, autoRate, boostDuration, boostMultValue, buildingPower, buildingRate, checkAchievements, clickPower, cost, cps, globalMult, offlineCps, offlineLimit, shaveCooldown, statValue, upgradeCost } from '../src/game';
 import {
-  ACHIEVEMENT_SKILLS, ASCENDED_SKILLS, BRANCHES, OPEN_SKILLS, ROBOT_SHARE, SACRIFICES, TREE_COST, ascendedLeft, buyAscended, choosesSide, effectText, isOn,
-  nextCost, phasesBought, pointsLeft, sideBought, sideFull, sideOpen, SECOND_SIDE, sidePhases, skillsCost, switchSacrifice, whyNotAscended, whyNotOpen, whyNotPoints, type Side,
+  ACHIEVEMENT_SKILLS, ASCENDED_SKILLS, BRANCHES, CLICKS_SHARE, OPEN_SKILLS, ROBOT_SHARE, SACRIFICES, TREE_COST, ascendedLeft, buyAscended, choosesSide, effectText, isOn,
+  nextCost, phasesBought, pointsLeft, mainSide, sideBought, sideFull, sideLimit, sideOpen, sidePower, SECOND_SIDE, sidePhases, skillsCost, switchSacrifice, whyNotAscended, whyNotOpen, whyNotPoints, type Side,
 } from '../src/skills';
 import { TREE_VERSION, fromSave, newState, renewTree, type State } from '../src/state';
 
@@ -152,9 +152,11 @@ describe('ascended tree', () => {
       for (const k of SACRIFICES.filter((x) => x.side === first)) expect(whyNotAscended(s, k)).toBeNull();
       buyAll(s, other);
       buyAll(s, first);
-      expect([sideBought(s, first), sideBought(s, other)]).toEqual([46, 46]);
-      expect(phasesBought(s)).toBe(46 + 46 + 40 + 6);
-      expect(statValue(s, 'shop')).toBe(138);
+      expect([sideBought(s, first), sideBought(s, other)]).toEqual([46, 23]);
+      for (const k of ASCENDED_SKILLS.filter((x) => x.side === other && x.effect !== 'sacrifice' && s.skills[x.id] !== x.costs.length)) expect(whyNotAscended(s, k)).toBe('half');
+      expect(mainSide(s)).toBe(first);
+      expect(phasesBought(s)).toBe(46 + 23 + 40 + 6);
+      expect(statValue(s, 'shop')).toBe(115);
       checkAchievements(s);
       expect(ACHIEVEMENTS.filter((x) => x.kind === 'shop').every((x) => s.achievements.includes(x.id))).toBe(true);
       expect(s.ascended_spent).toBe(skillsCost(s.skills));
@@ -224,12 +226,14 @@ describe('what skills do', () => {
     expect(cost(withSkills({ bulk: 1 }), BUILDINGS[2])).toBe(1045); // 5% off 1100
     expect(cost(withSkills({ bulk: 2 }), BUILDINGS[2])).toBe(993);
     expect(upgradeCost(withSkills({ 'bargain-hunter': 1 }), UPGRADES.find((u) => u.cost === 100)!)).toBe(96);
-    expect(clickPower(withSkills({ 'hot-streak': 2 }), { hot: true })).toBeCloseTo(1.3);
-    expect(clickPower(withSkills({ 'shaving-frenzy': 1 }), { boosted: true })).toBeCloseTo(1.3);
-    expect(clickPower(withSkills({ 'shaving-frenzy': 1, 'hot-streak': 1 }))).toBe(1);
+    // clicks also get what choosing Clicks gives
+    const own = (skills: Record<string, number>, moment = {}) => clickPower(withSkills(skills), moment) / sidePower(withSkills(skills)).clicks;
+    expect(own({ 'hot-streak': 2 }, { hot: true })).toBeCloseTo(1.3);
+    expect(own({ 'shaving-frenzy': 1 }, { boosted: true })).toBeCloseTo(1.3);
+    expect(own({ 'shaving-frenzy': 1, 'hot-streak': 1 })).toBeCloseTo(1);
     const many = withSkills({ 'peeler-pals': 5, 'neat-rows': 5 });
     many.buildings.click = 100;
-    expect(clickPower(many)).toBeCloseTo(1.375);
+    expect((clickPower(many) / sidePower(many).clicks - CLICKS_SHARE * (cps(many) / sidePower(many).buildings))).toBeCloseTo(1.375);
     expect(buildingPower(many, peeler)).toBeCloseTo(1.1);
   });
 
@@ -262,8 +266,79 @@ describe('what skills do', () => {
     expect(autoRate({ ...s, skills: { autoclicker: 5, 'precise-robot': 5 } })).toBeCloseTo(10);
     // of the potatoes per second in a click it gets only a part
     const shared = { ...withSkills({ autoclicker: 1, 'river-of-clicks': 3 }), buildings: { ...s.buildings, multiverse: 10 } };
-    expect((autoRate(shared) - 1) / (clickPower(shared) - 1)).toBeCloseTo(ROBOT_SHARE);
+    const perSecond = cps(shared) / sidePower(shared).buildings; // before the cut
+    expect((autoRate(shared) - 1) / perSecond).toBeCloseTo(ROBOT_SHARE * 3 * skill('river-of-clicks').value);
     expect([s.clicks, s.click_earned, s.best_speed]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('the chosen side', () => {
+  const phasesOf = (side: Side, n: number): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const k of ASCENDED_SKILLS.filter((x) => x.side === side && x.effect !== 'sacrifice')) {
+      const m = Math.min(n, k.costs.length);
+      if (m) out[k.id] = m;
+      n -= m;
+    }
+    return out;
+  };
+  const farm = (skills: Record<string, number>): State => {
+    const s = Object.assign(newState(0), { skills });
+    s.buildings.minesweeper = 1000;
+    return s;
+  };
+
+  it('earns more with every phase, and the other less', () => {
+    expect(sidePower(farm({ harvest: 5, finger: 5 }))).toEqual({ clicks: 1, buildings: 1, share: 0 });
+    for (const [side, other] of [['clicks', 'buildings'], ['buildings', 'clicks']] as const) {
+      for (const [n, up, down] of [[1, 5 / 3, 0.75], [23, 2.319, 0.505], [46, 3, 0.25]]) {
+        const power = sidePower(farm(phasesOf(side, n)));
+        expect(power[side], `${side} ${n}`).toBeCloseTo(up);
+        expect(power[other], `${other} ${n}`).toBeCloseTo(down);
+        expect(power.share).toBe(side === 'clicks' ? CLICKS_SHARE : 0);
+      }
+      // only sacrifices of it don't choose a side
+      expect(mainSide(farm({ [SACRIFICES.find((k) => k.side === side)!.id]: 1 }))).toBeNull();
+    }
+  });
+
+  it('changes buildings and own clicks, also while closed, but not the Autoclicker', () => {
+    const none = farm({});
+    const one = farm({ 'strong-foundations': 1 });
+    expect(cps(one) / cps(none)).toBeCloseTo(1.04 * (5 / 3));
+    expect(buildingRate(one, BUILDINGS[1]) * 1000).toBeCloseTo(cps(one));
+    expect(offlineCps(one)).toBeCloseTo(cps(one));
+    expect(clickPower(one)).toBeCloseTo(0.75);
+    const clicks = farm({ 'heavy-hand': 1 });
+    expect(cps(clicks) / cps(none)).toBeCloseTo(0.75);
+    expect(offlineCps(clicks) / offlineCps(none)).toBeCloseTo(0.75);
+    // the share is of what the buildings would make without the cut
+    expect(clickPower(clicks)).toBeCloseTo((1 + CLICKS_SHARE * cps(none)) * 1.12 * (5 / 3));
+    expect(autoRate(farm({ autoclicker: 1 }))).toBeCloseTo(1);
+    // with a sacrifice: both
+    expect(cps({ ...farm({ ...phasesOf('clicks', 46), 'neglected-farm': 1 }), switched: ['neglected-farm'] }) / cps(none)).toBeCloseTo(0.175);
+  });
+
+  it('keeps its buff and the cut while half of the other is filled', () => {
+    const s = farm({ ...phasesOf('clicks', 46), ...phasesOf('buildings', 23) });
+    expect(sidePower(s)).toEqual(sidePower(farm(phasesOf('clicks', 46))));
+    expect([sideLimit(s, 'clicks'), sideLimit(s, 'buildings'), sideLimit(farm({}), 'buildings')]).toEqual([46, 23, 46]);
+    // a save with more than half loses the outermost phases
+    const full = (side: Side) => Object.fromEntries(ASCENDED_SKILLS.filter((k) => k.side === side && k.effect !== 'sacrifice').map((k) => [k.id, k.costs.length]));
+    const loaded = fromSave(JSON.stringify({ tree_version: TREE_VERSION, skills: { ...full('buildings'), ...phasesOf('clicks', 30), 'hands-off': 1 } }), 0);
+    expect([sideBought(loaded, 'buildings'), sideBought(loaded, 'clicks'), loaded.skills['hands-off']]).toEqual([46, 23, 1]);
+    expect(loaded.ascended_spent).toBe(skillsCost(loaded.skills));
+    expect(sideBought(fromSave(JSON.stringify(loaded), 0), 'clicks')).toBe(23);
+    // taken back: nothing left of it
+    loaded.run_earned = 1e6;
+    ascend(loaded, true);
+    expect(sidePower(loaded)).toEqual({ clicks: 1, buildings: 1, share: 0 });
+  });
+
+  it('never makes its own player poorer', () => {
+    // 8 hot clicks a second on a young farm
+    const active = (s: State) => cps(s) + 8 * clickPower(s, { hot: true });
+    expect(active(farm({ autoclicker: 1 }))).toBeGreaterThan(active(farm({})));
   });
 });
 
@@ -350,6 +425,10 @@ describe('saves', () => {
     renewTree(copy);
     expect([copy.refunded, copy.points_back]).toEqual([321, true]);
     expect(fromSave(JSON.stringify({ ...old, account: null }), 5).points_back).toBe(false);
+    // from version 2 only the ascended potatoes come back
+    const two = fromSave(JSON.stringify({ ...old, tree_version: 2 }), 5);
+    renewTree(two);
+    expect([two.refunded, two.points_back, two.account!.skills]).toEqual([321, false, ['coupon']]);
     expect(fromSave(JSON.stringify({ ...old, tree_version: TREE_VERSION }), 5).points_back).toBe(false);
     renewTree(s);
     expect([s.refunded, s.ascended_spent, ascendedLeft(s)]).toEqual([321, 0, 900]);

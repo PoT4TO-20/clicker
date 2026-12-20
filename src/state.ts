@@ -7,7 +7,7 @@ import { cleanAccount, cleanSkills, cleanSwitched, skillsCost, takeBackAscended,
 export const SAVE_KEY = 'potato_save';
 
 /** Goes up when the ascended tree changes so much that everyone chooses again (renewTree). */
-export const TREE_VERSION = 2;
+export const TREE_VERSION = 3;
 
 export interface State {
   cookies: number;
@@ -104,8 +104,8 @@ export function fromSave(text: string | null, now: number): State {
     state.skills = cleanSkills(skills);
     state.switched = cleanSwitched(switched, state.skills);
     state.tree_version = tree_version ?? 1;
-    // the site gives the achievement skills back at the same time (demo-site server/stats.js)
-    if (state.tree_version !== TREE_VERSION) state.points_back = !!state.account?.skills.length;
+    // with version 2 the site gave the achievement skills back too (demo-site server/stats.js)
+    if (state.tree_version < 2) state.points_back = !!state.account?.skills.length;
     // an older tree had other prices: what was really spent stays until renewTree()
     if (state.tree_version === TREE_VERSION) state.ascended_spent = skillsCost(state.skills);
   }

@@ -118,7 +118,7 @@ export function clickPower(s: State, moment: ClickMoment = {}): number {
   return powerOf(s, moment, false);
 }
 
-/** `robot`: the Autoclicker's clicks get less of the potatoes per second, and sacrifices don't touch them. */
+/** `robot`: the Autoclicker's clicks get less of the potatoes per second, and neither the chosen side nor sacrifices touch them. */
 function powerOf(s: State, { hot = false, boosted = false }: ClickMoment, robot: boolean): number {
   const skills = skillTotals(s);
   const { swap } = skills;
@@ -131,8 +131,9 @@ function powerOf(s: State, { hot = false, boosted = false }: ClickMoment, robot:
     if (e.type === 'click_cps') ofCps += e.percent;
   }
   if (robot) ofCps *= ROBOT_SHARE;
+  else ofCps += skills.side.share;
   const base = power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? fullCps(s) * ofCps : 0);
-  const swapped = robot ? 1 : swap.clicks * (hot ? 1 + skills.hot * swap.hot : swap.cold);
+  const swapped = robot ? 1 : skills.side.clicks * swap.clicks * (hot ? 1 + skills.hot * swap.hot : swap.cold);
   return base * swapped * (1 + skills.click) * (boosted ? 1 + skills.frenzy : 1);
 }
 
@@ -169,15 +170,15 @@ export function buildingRate(s: State, building: Building): number {
   return building.cps * buildingPower(s, building) * globalMult(s) * ascendMult(s) * swapped(s);
 }
 
-/** What the sacrifices make of the buildings' potatoes while the game is open. */
-const swapped = (s: State): number => skillTotals(s).swap.buildings * skillTotals(s).swap.playing;
+/** What the chosen side and the sacrifices make of the buildings' potatoes while the game is open. */
+const swapped = (s: State): number => skillTotals(s).side.buildings * skillTotals(s).swap.buildings * skillTotals(s).swap.playing;
 
 /** Potatoes per second from buildings (without the shave boost). */
 export function cps(s: State): number {
   return fullCps(s) * swapped(s);
 }
 
-/** The same as if no sacrifice was on: clicks get their share of this one. */
+/** The same without the chosen side's buff or cut, and as if no sacrifice was on: clicks get their share of this one. */
 function fullCps(s: State): number {
   let total = 0;
   for (const b of BUILDINGS) total += b.cps * s.buildings[b.id] * buildingPower(s, b);
@@ -285,8 +286,8 @@ export function offlineLimit(s: State): number {
 
 /** Potatoes per second while the game is closed. */
 export function offlineCps(s: State): number {
-  const { buildings, offline } = skillTotals(s).swap;
-  return fullCps(s) * buildings * offline;
+  const { swap, side } = skillTotals(s);
+  return fullCps(s) * side.buildings * swap.buildings * swap.offline;
 }
 
 /** Potatoes made while away (capped). Moves last_save to now. */
