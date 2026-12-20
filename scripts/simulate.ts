@@ -31,6 +31,7 @@ import {
   phasesBought,
   sideBought,
   sideFull,
+  sideLimit,
   sidePhases,
   skillTotals,
   whyNotAscended,
@@ -200,9 +201,13 @@ function compare(farm: State): string {
     return cps(x) * avg + ((active ? clicks(x) : 0) + autoRate(x)) * (avg + on * skillTotals(x).frenzy);
   };
   const mine = { ...farm, switched: [] as string[] };
+  // the first skill of a side, for someone who plays that way
+  const none = { ...farm, skills: { finger: 1, bulk: 1 } as State['skills'], switched: [] as string[] };
+  const first = (id: string, active: boolean) => ratio(boosted({ ...none, skills: { ...none.skills, [id]: 1 } }, active) / boosted(none, active));
+  const firsts = `first skill: Clicks active ${first('autoclicker', true)} idle ${first('autoclicker', false)}, Buildings active ${first('strong-foundations', true)} idle ${first('strong-foundations', false)}`;
   const on = (x: State, id: string) => ({ ...x, skills: { ...x.skills, [id]: 1 }, switched: [id] });
   const swaps = (x: State, ids: string[]) => ids.map((id) => `${id} ${ratio(boosted(on(x, id), true) / boosted(x, true))}/${ratio(boosted(on(x, id), false) / boosted(x, false))}`).join(' ');
-  return `  now: clicks ${ratio(clicks(mine) / cps(mine))} auto ${ratio(autoRate(mine) / cps(mine))} | Clicks full: clicks ${ratio(clicks(c) / cps(c))} auto ${ratio(autoRate(c) / cps(c))} | Clicks/Buildings player: active ${ratio(boosted(c, true) / boosted(b, true))} idle ${ratio(boosted(c, false) / boosted(b, false))}${has('--swaps') ? `\n      active/idle: ${swaps(c, ['neglected-farm', 'all-or-nothing', 'unplugged-robot'])} ${swaps(b, ['hands-off', 'quiet-fields'])}` : ''}`;
+  return `  now: clicks ${ratio(clicks(mine) / cps(mine))} auto ${ratio(autoRate(mine) / cps(mine))} | Clicks full: clicks ${ratio(clicks(c) / cps(c))} auto ${ratio(autoRate(c) / cps(c))} | Clicks/Buildings player: active ${ratio(boosted(c, true) / boosted(b, true))} idle ${ratio(boosted(c, false) / boosted(b, false))}\n      ${firsts}${has('--swaps') ? `\n      active/idle: ${swaps(c, ['neglected-farm', 'all-or-nothing', 'unplugged-robot'])} ${swaps(b, ['hands-off', 'quiet-fields'])}` : ''}`;
 }
 
 const SKILLS = !has('--no-skills');
@@ -224,9 +229,9 @@ while (t < HORIZON) {
     if (SKILLS) spendAscended(ref);
     s.cookies = skillTotals(s).head;
     for (const side of ['clicks', 'buildings', 'middle'] as const) {
-      if (sideBought(s, side) === sidePhases(side)) fullAt[side] ??= `${fmt(t)} with ${num(s.ascended)} ascended potatoes`;
+      if (sideBought(s, side) === sideLimit(s, side)) fullAt[side] ??= `${fmt(t)} with ${num(s.ascended)} ascended potatoes`;
     }
-    const sides = (['clicks', 'buildings', 'middle'] as const).map((x) => `${x} ${sideBought(s, x)}/${sidePhases(x)}`).join(', ');
+    const sides = (['clicks', 'buildings', 'middle'] as const).map((x) => `${x} ${sideBought(s, x)}/${sideLimit(s, x)}`).join(', ');
     shopLines.push(`  ${fmt(t).padEnd(8)} ${sides}   achievement skills ${s.account?.skills.length ?? 0}   left ✨ ${num(ascendedLeft(s))}\n  ${compared}`);
     continue;
   }

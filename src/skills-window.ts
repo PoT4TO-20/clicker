@@ -11,18 +11,23 @@ import {
   OTHER_SIDE,
   SACRIFICES,
   SECOND_SIDE,
+  SIDE_BUFF,
+  SIDE_CUT,
   TREE_COST,
   ascendedLeft,
   choosesSide,
   effectText,
   isOn,
+  mainSide,
   nextCost,
   phaseOf,
   pointsLeft,
   sideBought,
   sideFull,
+  sideLimit,
   sideOpen,
   sidePhases,
+  sidePower,
   whyNotAscended,
   whyNotOpen,
   whyNotPoints,
@@ -55,6 +60,8 @@ export interface SkillActions {
 
 type Kind = 'points' | 'ascended';
 const SIDE_TITLES: Record<Side, string> = { clicks: 'Clicks', buildings: 'Buildings', middle: 'For everyone' };
+/** What the chosen side does to the player's clicks or the buildings: "×2.3" or "−49%". */
+const powerText = (x: number): string => (x > 1 ? `×${Math.round(x * 10) / 10}` : `−${Math.round((1 - x) * 100)}%`);
 
 const iconOf = (k: Skill) => {
   const path = [`skills/${k.id}`, `shop/${k.id}`].find((p) => ICONS.has(p));
@@ -198,6 +205,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
         const other = OTHER_SIDE[(k as AscendedSkill).side as 'clicks' | 'buildings'];
         return `Finish ${SIDE_TITLES[other]} first: ${sideBought(s, other)} / ${sidePhases(other)}. Or take your skills back when you ascend, and choose again.`;
       }
+      case 'half': return 'Only half of your second side can be filled, and it is. Take your skills back when you ascend to choose again.';
       case 'price': {
         const cost = nextCost(s, k)!;
         return kind === 'points' ? `You need ${points(cost - pointsLeft(s.account!))} more.` : `You need ${fmtNum(cost - ascendedLeft(s))} more ascended potatoes.`;
@@ -244,8 +252,8 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
       for (const k of ASCENDED_SKILLS) trees.ascended.draw(k.id, ...look(k, whyNotAscended(s, k)));
       trees.ascended.drawLines(bought);
       for (const side of ['clicks', 'buildings'] as const) {
-        const note = sideFull(s, side) ? 'full' : !sideOpen(s, side) ? 'locked' : sideFull(s, OTHER_SIDE[side]) ? `price ×${SECOND_SIDE}` : '';
-        sideLabels[side].innerHTML = `${SIDE_TITLES[side]} <b>${sideBought(s, side)} / ${sidePhases(side)}</b>${note ? ` <i${note === 'locked' ? ' class="locked"' : ''}>${note}</i>` : ''}`;
+        const note = sideBought(s, side) >= sideLimit(s, side) ? 'full' : !sideOpen(s, side) ? 'locked' : sideFull(s, OTHER_SIDE[side]) ? `price ×${SECOND_SIDE.toLocaleString('en-US')}` : '';
+        sideLabels[side].innerHTML = `${SIDE_TITLES[side]} <b>${sideBought(s, side)} / ${sideLimit(s, side)}</b>${mainSide(s) ? ` <em${mainSide(s) === side ? '' : ' class="cut"'}>${powerText(sidePower(s)[side])}</em>` : ''}${note ? ` <i${note === 'locked' ? ' class="locked"' : ''}>${note}</i>` : ''}`;
       }
     }
 
@@ -283,7 +291,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
         $('#skill-none-about'),
         kind === 'points'
           ? 'Every achievement gives one skill point. There are just enough of them for everything.'
-          : `Paid with ascended potatoes, which keep their bonus when you spend them. Clicks and Buildings go one after the other: the first skill you buy in one locks the other until it’s full (${sidePhases('clicks')} phases). The second one costs ${SECOND_SIDE} times as much. The round ones are sacrifices: you can switch them on and off, and they aren’t needed to fill a side.`,
+          : `Paid with ascended potatoes, which keep their bonus when you spend them. Clicks and Buildings go one after the other: the first skill you buy in one locks the other until it’s full (${sidePhases('clicks')} phases). With each phase your side earns more, up to ×${SIDE_BUFF}, and the other less, down to −${SIDE_CUT * 100}%. Only half of the second one can be filled, at ${SECOND_SIDE.toLocaleString('en-US')} times the price. The round ones are sacrifices: you can switch them on and off, and they aren’t needed to fill a side.`,
       );
       return;
     }
@@ -304,7 +312,7 @@ export function createSkillsWindow(state: () => State, actions: SkillActions) {
     const chooses = kind === 'ascended' && not === null && choosesSide(s, k as AscendedSkill);
     const side = (k as AscendedSkill).side as 'clicks' | 'buildings';
     const reasonText = chooses
-      ? `This chooses ${SIDE_TITLES[side]}: ${SIDE_TITLES[OTHER_SIDE[side]]} stays locked until ${SIDE_TITLES[side]} is full, or until you take your skills back when you ascend.`
+      ? `This chooses ${SIDE_TITLES[side]}. With every phase ${side === 'clicks' ? 'your own clicks get stronger and your buildings weaker' : 'your buildings get stronger and your own clicks weaker'}, up to ×${SIDE_BUFF} and −${SIDE_CUT * 100}%. ${SIDE_TITLES[OTHER_SIDE[side]]} is locked until ${SIDE_TITLES[side]} is full, and only half of it can be filled. You can take your skills back when you ascend.`
       : swap && n
         ? (k as AscendedSkill).swap!.buildings! < 1 && isOn(s, k) ? 'It counts while the game is closed too: switch it off before you leave.' : 'Switch it on and off whenever you like.'
         : swap && not === null ? 'You can switch it on and off whenever you like.' : reason(s, k, not);
