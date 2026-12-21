@@ -122,7 +122,7 @@ export function clickPower(s: State, moment: ClickMoment = {}): number {
 function powerOf(s: State, { hot = false, boosted = false }: ClickMoment, robot: boolean): number {
   const skills = skillTotals(s);
   const { swap } = skills;
-  let power = 1 + skills.peelers * s.buildings.click;
+  let power = 1 + (skills.owned && skills.owned * Object.values(s.buildings).reduce((a, b) => a + b, 0));
   let ofCps = skills.share;
   for (const u of owned(s)) {
     const e = u.effect;

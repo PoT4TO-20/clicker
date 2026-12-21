@@ -3,15 +3,16 @@
 // and shows that leaderboard in the game. The achievement tree is kept on the account: it's asked for and saved here.
 // On its own (npm run dev, or opened directly) none of this does anything.
 
-import { cleanAccount, type Account } from './skills';
+import { cleanAccount, mainSide, type Account } from './skills';
 import type { State } from './state';
 
 export const BOARD = 'clicker-ascended'; // demo-site src/leaderboards.js
 export const REPORT_EVERY = 60_000;
 
-/** What the leaderboard keeps: all ascended potatoes ever earned (spent ones too), then all potatoes. */
+/** What the leaderboard keeps: all ascended potatoes ever earned (spent ones too), then all potatoes, and the side the farm is about (its badge). */
 export function scoreMessage(s: State): string {
-  return JSON.stringify({ type: 'score', board: BOARD, value: s.ascended, extra: { potatoes: Math.floor(s.earned) } });
+  const side = mainSide(s);
+  return JSON.stringify({ type: 'score', board: BOARD, value: s.ascended, extra: { potatoes: Math.floor(s.earned), ...(side && { side }) } });
 }
 
 /** Sends the score when it changed: now(), or every() which waits REPORT_EVERY between reports. */

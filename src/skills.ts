@@ -20,7 +20,7 @@ export type SkillEffect =
   | 'share' // each click also gives this share of potatoes per second
   | 'hot' // clicks +value while the click circle is orange or hotter
   | 'frenzy' // clicks +value during a shaving boost
-  | 'peelers' // clicks +value for every Peeler
+  | 'owned' // clicks +value for every building owned
   | 'auto' // clicks per second, by itself
   | 'auto_power' // those clicks +value
   | 'cheaper' // buildings cost value less (of what's left)
@@ -198,7 +198,7 @@ export const ASCENDED_SKILLS: AscendedSkill[] = [
   { id: 'hot-streak', name: 'Hot Streak', side: 'clicks', effect: 'hot', value: 0.15, costs: phases(12, 5, 6), needs: ['autoclicker'], x: -3.3, y: 1.1 },
   { id: 'shaving-frenzy', name: 'Shaving Frenzy', side: 'clicks', effect: 'frenzy', value: 0.3, costs: phases(16, 5, 6), needs: ['heavy-hand'], x: -4.4, y: -1.1 },
   { id: 'precise-robot', name: 'Precise Robot', side: 'clicks', effect: 'auto_power', value: 0.2, costs: phases(24, 5, 6), needs: ['golden-share'], x: -4.4, y: 0 },
-  { id: 'peeler-pals', name: 'Peeler Pals', side: 'clicks', effect: 'peelers', value: 0.00075, costs: phases(32, 5, 6), needs: ['hot-streak'], x: -4.4, y: 1.1 },
+  { id: 'peeler-pals', name: 'Peeler Pals', side: 'clicks', effect: 'owned', value: 0.00075, costs: phases(32, 5, 6), needs: ['hot-streak'], x: -4.4, y: 1.1 },
   { id: 'titan-thumb', name: 'Titan Thumb', side: 'clicks', effect: 'click', value: 0.18, costs: phases(40, 5, 7), needs: ['shaving-frenzy', 'precise-robot'], x: -5.5, y: -0.6 },
   { id: 'river-of-clicks', name: 'River of Clicks', side: 'clicks', effect: 'share', value: 0.003, costs: phases(25000, 3, 6), needs: ['precise-robot', 'peeler-pals'], x: -5.5, y: 0.6 },
   { id: 'finger-of-gods', name: 'Finger of the Gods', side: 'clicks', effect: 'click', value: 0.35, costs: phases(45000, 3, 6), needs: ['titan-thumb', 'river-of-clicks'], x: -6.6, y: 0 },
@@ -252,7 +252,7 @@ let totals: Totals;
 export function skillTotals(s: State): Totals {
   if (totalsFor && totalsFor[0] === s.skills && totalsFor[1] === s.account && totalsFor[2] === s.switched) return totals;
   const t: Totals = {
-    all: 0, buildings: 0, building: 0, synergy: 0, rows: 0, blueprints: 0, click: 0, share: 0, hot: 0, frenzy: 0, peelers: 0, auto: 0, auto_power: 0,
+    all: 0, buildings: 0, building: 0, synergy: 0, rows: 0, blueprints: 0, click: 0, share: 0, hot: 0, frenzy: 0, owned: 0, auto: 0, auto_power: 0,
     cheaper: 0, upgrades: 0, offline: 0, boost_time: 0, boost_mult: 0, cooldown: 0, ascended: 0, head: 0, sacrifice: 0, building_of: {}, prices: 1, upgrade_prices: 1,
     swap: { clicks: 1, cold: 1, hot: 1, auto: 1, buildings: 1, boost_time: 1, offline: 1, playing: 1 },
     side: sidePower(s),
@@ -455,7 +455,7 @@ export function effectText(k: Skill, n: number): string {
     case 'share': return `Each click also gives ${pct(v)} of your potatoes per second`;
     case 'hot': return `+${pct(v)} per click while the click circle is orange or hotter`;
     case 'frenzy': return `+${pct(v)} per click while a shaving boost runs`;
-    case 'peelers': return `+${pct(v)} per click for every Peeler you own`;
+    case 'owned': return `+${pct(v)} per click for every building you own`;
     case 'auto': return `Clicks the potato ${n === 1 ? 'once' : `${n} times`} a second by itself while the game is open. Where a click gives a share of your potatoes per second, its clicks give ${pct(ROBOT_SHARE)} of that share`;
     case 'auto_power': return `The Autoclicker’s clicks give ${pct(v)} more`;
     case 'cheaper': return `Buildings cost ${pct(1 - (1 - k.value) ** n)} less`;
