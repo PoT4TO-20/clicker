@@ -122,7 +122,7 @@ export function clickPower(s: State, moment: ClickMoment = {}): number {
 function powerOf(s: State, { hot = false, boosted = false }: ClickMoment, robot: boolean): number {
   const skills = skillTotals(s);
   const { swap } = skills;
-  let power = 1 + (skills.owned && skills.owned * Object.values(s.buildings).reduce((a, b) => a + b, 0));
+  let power = 1;
   let ofCps = skills.share;
   for (const u of owned(s)) {
     const e = u.effect;
@@ -134,7 +134,8 @@ function powerOf(s: State, { hot = false, boosted = false }: ClickMoment, robot:
   else ofCps += skills.side.share;
   const base = power * globalMult(s) * ascendMult(s) + (ofCps > 0 ? fullCps(s) * ofCps : 0);
   const swapped = robot ? 1 : skills.side.clicks * swap.clicks * (hot ? 1 + skills.hot * swap.hot : swap.cold);
-  return base * swapped * (1 + skills.click) * (boosted ? 1 + skills.frenzy : 1);
+  const owns = skills.owned && skills.owned * Object.values(s.buildings).reduce((a, b) => a + b, 0);
+  return base * swapped * (1 + skills.click) * (1 + owns) * (boosted ? 1 + skills.frenzy : 1);
 }
 
 /** Potatoes for one click of the Autoclicker (before the shave boost). */

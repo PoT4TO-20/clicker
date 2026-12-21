@@ -20,7 +20,7 @@ export type SkillEffect =
   | 'share' // each click also gives this share of potatoes per second
   | 'hot' // clicks +value while the click circle is orange or hotter
   | 'frenzy' // clicks +value during a shaving boost
-  | 'owned' // clicks +value for every building owned
+  | 'owned' // clicks (their share of potatoes per second too) +value for every building owned
   | 'auto' // clicks per second, by itself
   | 'auto_power' // those clicks +value
   | 'cheaper' // buildings cost value less (of what's left)
@@ -193,15 +193,15 @@ export const ASCENDED_SKILLS: AscendedSkill[] = [
 
   // clicks
   { id: 'autoclicker', name: 'Autoclicker', side: 'clicks', effect: 'auto', value: 1, costs: phases(4), needs: ['finger'], x: -2.2, y: 0 },
-  { id: 'heavy-hand', name: 'Heavy Hand', side: 'clicks', effect: 'click', value: 0.12, costs: phases(8, 5, 5), needs: ['autoclicker'], x: -3.3, y: -1.1 },
+  { id: 'heavy-hand', name: 'Heavy Hand', side: 'clicks', effect: 'click', value: 0.1, costs: phases(8, 5, 5), needs: ['autoclicker'], x: -3.3, y: -1.1 },
   { id: 'golden-share', name: 'Golden Share', side: 'clicks', effect: 'share', value: 0.002, costs: phases(6, 5, 5), needs: ['autoclicker'], x: -3.3, y: 0 },
   { id: 'hot-streak', name: 'Hot Streak', side: 'clicks', effect: 'hot', value: 0.15, costs: phases(12, 5, 6), needs: ['autoclicker'], x: -3.3, y: 1.1 },
   { id: 'shaving-frenzy', name: 'Shaving Frenzy', side: 'clicks', effect: 'frenzy', value: 0.3, costs: phases(16, 5, 6), needs: ['heavy-hand'], x: -4.4, y: -1.1 },
   { id: 'precise-robot', name: 'Precise Robot', side: 'clicks', effect: 'auto_power', value: 0.2, costs: phases(24, 5, 6), needs: ['golden-share'], x: -4.4, y: 0 },
-  { id: 'peeler-pals', name: 'Peeler Pals', side: 'clicks', effect: 'owned', value: 0.00075, costs: phases(32, 5, 6), needs: ['hot-streak'], x: -4.4, y: 1.1 },
-  { id: 'titan-thumb', name: 'Titan Thumb', side: 'clicks', effect: 'click', value: 0.18, costs: phases(40, 5, 7), needs: ['shaving-frenzy', 'precise-robot'], x: -5.5, y: -0.6 },
+  { id: 'peeler-pals', name: 'Farm Power', side: 'clicks', effect: 'owned', value: 0.00002, costs: phases(32, 5, 6), needs: ['hot-streak'], x: -4.4, y: 1.1 },
+  { id: 'titan-thumb', name: 'Titan Thumb', side: 'clicks', effect: 'click', value: 0.12, costs: phases(40, 5, 7), needs: ['shaving-frenzy', 'precise-robot'], x: -5.5, y: -0.6 },
   { id: 'river-of-clicks', name: 'River of Clicks', side: 'clicks', effect: 'share', value: 0.003, costs: phases(25000, 3, 6), needs: ['precise-robot', 'peeler-pals'], x: -5.5, y: 0.6 },
-  { id: 'finger-of-gods', name: 'Finger of the Gods', side: 'clicks', effect: 'click', value: 0.35, costs: phases(45000, 3, 6), needs: ['titan-thumb', 'river-of-clicks'], x: -6.6, y: 0 },
+  { id: 'finger-of-gods', name: 'Finger of the Gods', side: 'clicks', effect: 'click', value: 0.2, costs: phases(45000, 3, 6), needs: ['titan-thumb', 'river-of-clicks'], x: -6.6, y: 0 },
   sacrifice('neglected-farm', 'Neglected Farm', 'clicks', 200, 'shaving-frenzy', -4.4, -2.2, { clicks: 2, buildings: 0.7 }, 'Your own clicks give 100% more, but buildings earn 30% less'),
   sacrifice('all-or-nothing', 'All or Nothing', 'clicks', 100, 'hot-streak', -3.3, 2.2, { hot: 2, cold: 0.75 }, 'The bonus for a hot click circle is doubled, but your own clicks give 25% less while it isn’t hot'),
   sacrifice('unplugged-robot', 'Unplugged Robot', 'clicks', 500, 'peeler-pals', -4.4, 2.2, { clicks: 1.5, auto: 0 }, 'Your own clicks give 50% more, but the Autoclicker stops'),
@@ -455,7 +455,7 @@ export function effectText(k: Skill, n: number): string {
     case 'share': return `Each click also gives ${pct(v)} of your potatoes per second`;
     case 'hot': return `+${pct(v)} per click while the click circle is orange or hotter`;
     case 'frenzy': return `+${pct(v)} per click while a shaving boost runs`;
-    case 'owned': return `+${pct(v)} per click for every building you own`;
+    case 'owned': return `Everything a click gives is ${pct(v)} more for every building you own`;
     case 'auto': return `Clicks the potato ${n === 1 ? 'once' : `${n} times`} a second by itself while the game is open. Where a click gives a share of your potatoes per second, its clicks give ${pct(ROBOT_SHARE)} of that share`;
     case 'auto_power': return `The Autoclicker’s clicks give ${pct(v)} more`;
     case 'cheaper': return `Buildings cost ${pct(1 - (1 - k.value) ** n)} less`;

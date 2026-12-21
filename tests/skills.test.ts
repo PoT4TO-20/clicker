@@ -232,9 +232,11 @@ describe('what skills do', () => {
     expect(own({ 'shaving-frenzy': 1 }, { boosted: true })).toBeCloseTo(1.3);
     expect(own({ 'shaving-frenzy': 1, 'hot-streak': 1 })).toBeCloseTo(1);
     const many = withSkills({ 'peeler-pals': 5, 'neat-rows': 5 });
-    many.buildings.click = 60; // Peeler Pals counts every building, whatever the type
+    many.buildings.click = 60;
     many.buildings.tetris = 40;
-    expect((clickPower(many) / sidePower(many).clicks - CLICKS_SHARE * (cps(many) / sidePower(many).buildings))).toBeCloseTo(1.375);
+    // Farm Power: the whole click, its share of potatoes per second too, for every building of any type
+    const without = CLICKS_SHARE * (cps(many) / sidePower(many).buildings) + 1;
+    expect(clickPower(many) / sidePower(many).clicks / without).toBeCloseTo(1.01, 6);
     expect(buildingPower(many, peeler)).toBeCloseTo(1.05);
   });
 
@@ -314,7 +316,7 @@ describe('the chosen side', () => {
     expect(cps(clicks) / cps(none)).toBeCloseTo(0.75);
     expect(offlineCps(clicks) / offlineCps(none)).toBeCloseTo(0.75);
     // the share is of what the buildings would make without the cut
-    expect(clickPower(clicks)).toBeCloseTo((1 + CLICKS_SHARE * cps(none)) * 1.12 * (5 / 3));
+    expect(clickPower(clicks)).toBeCloseTo((1 + CLICKS_SHARE * cps(none)) * 1.1 * (5 / 3));
     expect(autoRate(farm({ autoclicker: 1 }))).toBeCloseTo(1);
     // with a sacrifice: both
     expect(cps({ ...farm({ ...phasesOf('clicks', 46), 'neglected-farm': 1 }), switched: ['neglected-farm'] }) / cps(none)).toBeCloseTo(0.175);

@@ -162,11 +162,10 @@ export const skillIcons: Record<string, () => Canvas> = {
   'shaving-frenzy': () => curl(curl(curl(peeler(R.orange), 0, 13), 16, 12, R.peeled), 9, 0, R.peeled),
   'precise-robot': () => robot(icon().ring(11.5, 11.5, 11, 11, 1.5, R.red[1]).rect(11, 0, 2, 4, R.red[2]).rect(11, 20, 2, 4, R.red[2]).rect(0, 11, 4, 2, R.red[2]).rect(20, 11, 4, 2, R.red[2]), 6, 4, R.gold),
   'peeler-pals': () => {
-    const c = icon();
-    const small = (x: number, y: number, ramp: Ramp) => c.rect(x + 3, y + 6, 2, 8, ramp).rect(x, y, 1, 6, ramp).rect(x + 7, y, 1, 6, ramp).rect(x, y + 5, 8, 1, ramp[2]).rect(x + 1, y + 1, 6, 1, R.steel[1]).rect(x + 1, y + 2, 6, 1, R.steel[3]);
-    small(0, 8, R.red);
-    small(15, 8, R.green);
-    return small(8, 3, R.blue).stamp(heart(icon(), 9, 17));
+    // Farm Power: a barn on its field, struck by a big bolt
+    const c = house(icon().rect(0, 20, 24, 3, R.green), 1, 2, 18, 19, R.red, R.brown);
+    c.rect(5, 13, 9, 8, R.white[0]).rect(6, 14, 7, 7, R.red[2]).line(6, 14, 12, 20, R.white[0]).line(12, 14, 6, 20, R.white[0]);
+    return c.stamp(icon().poly([[17, 3], [23, 3], [19, 10], [23, 10], [13, 22], [16, 13], [12, 13]], R.gold));
   },
   'titan-thumb': () => icon().rect(6, 13, 13, 10, R.skin).poly([[7, 13], [7, 4], [9, 0], [12, 1], [13, 12]], R.skin).rect(13, 13, 7, 3, R.skin[0]).rect(13, 16, 7, 1, R.skin[3]).rect(13, 19, 7, 1, R.skin[3])
     .rect(1, 12, 5, 12, R.gold).dots('#dc9a1f', [3, 15], [3, 20]).stamp(star(icon(), 19, 6, 4)),
