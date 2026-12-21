@@ -23,6 +23,18 @@ describe('leaderboard reports', () => {
     expect(sent).toEqual([{ type: 'score', board: 'clicker-ascended', value: 0, extra: { potatoes: 12 } }]);
   });
 
+  it('says which side the farm is about, also when only that changed', () => {
+    const { sent, reporter, s } = setup();
+    s.earned = 5;
+    reporter.now(s, 0);
+    s.skills = { autoclicker: 1 };
+    reporter.now(s, 1);
+    s.skills = { 'strong-foundations': 1 };
+    reporter.now(s, 2);
+    reporter.now(s, 3);
+    expect(sent.map((m) => m.extra.side)).toEqual([undefined, 'clicks', 'buildings']);
+  });
+
   it('waits a minute between regular reports, and skips unchanged ones', () => {
     const { sent, reporter, s } = setup();
     s.earned = 5;

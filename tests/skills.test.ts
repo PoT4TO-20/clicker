@@ -232,9 +232,10 @@ describe('what skills do', () => {
     expect(own({ 'shaving-frenzy': 1 }, { boosted: true })).toBeCloseTo(1.3);
     expect(own({ 'shaving-frenzy': 1, 'hot-streak': 1 })).toBeCloseTo(1);
     const many = withSkills({ 'peeler-pals': 5, 'neat-rows': 5 });
-    many.buildings.click = 100;
+    many.buildings.click = 60; // Peeler Pals counts every building, whatever the type
+    many.buildings.tetris = 40;
     expect((clickPower(many) / sidePower(many).clicks - CLICKS_SHARE * (cps(many) / sidePower(many).buildings))).toBeCloseTo(1.375);
-    expect(buildingPower(many, peeler)).toBeCloseTo(1.1);
+    expect(buildingPower(many, peeler)).toBeCloseTo(1.05);
   });
 
   it('nothing is ever free', () => {
