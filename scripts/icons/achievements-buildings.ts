@@ -130,7 +130,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
   ]),
 
   ...ten('tetris', 'tetris', [
-    // Old McSpud: a farmer potato
+    // Old McPotato: a farmer potato
     () => {
       const c = spudman(icon(), 11.5, 12, 6);
       c.ell(11.5, 5, 8, 1.4, R.gold[2]).ell(11.5, 3.5, 4.2, 3, R.gold).rect(7, 4, 9, 1, '#6bb03f').rect(8, 15, 7, 4, R.blue).rect(8, 13, 1, 3, '#3575b5').rect(14, 13, 1, 3, '#3575b5');
@@ -142,7 +142,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       c.rect(2, 8, 13, 9, R.white).rect(3, 17, 2, 4, '#d3cabf').rect(11, 17, 2, 4, '#a89c90').rect(5, 8, 4, 4, INK).rect(10, 12, 4, 3, INK).rect(12, 4, 8, 8, R.white).rect(13, 9, 7, 3, R.pink).dots(INK, [14, 6], [18, 6]).dots('#cb5b85', [15, 10], [17, 10]).dots('#8f6420', [12, 2], [19, 2], [12, 3], [19, 3]);
       return c.ell(19, 18, 2.2, 2.2, R.gold).dots('#f0912f', [22, 18], [18, 21], [20, 21]).set(20, 17, INK);
     },
-    // Amber waves of spud: golden wheat at sunset
+    // Amber waves of potato: golden wheat at sunset
     () => {
       const c = sun(backdrop(icon(), '#ffc46b'), 12, 7, 3, R.orange);
       for (let x = 1; x < 23; x += 3) {
@@ -187,7 +187,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       for (let y = 16; y < 23; y += 2) for (let x = 3 + (y % 4 ? 0 : 2); x < 21; x += 4) c.rect(x, y, 2, 1, R.wood[3]);
       return c.rect(0, 13, 24, 2, R.wood[0]);
     },
-    // Spud Ranch Empire: a ranch gate
+    // Potato Ranch Empire: a ranch gate
     () => {
       const c = backdrop(icon(), '#ffc46b').stamp(icon().ell(6, 17, 8, 5, R.orange).ell(19, 18, 7, 5, R.orange)).rect(0, 19, 24, 5, R.cream[3]);
       c.rect(3, 4, 3, 19, R.brown).rect(18, 4, 3, 19, R.brown).rect(0, 2, 24, 4, R.brown).rect(7, 6, 10, 5, R.cream).rect(8, 6, 1, 1, INK);
@@ -268,7 +268,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
   ]),
 
   ...ten('basket', 'basket', [
-    // One small step for spud: a footprint on the moon
+    // One small step for potato: a footprint on the moon
     () => {
       const c = night(181).stamp(icon().ell(11.5, 24, 17, 13, R.white).clip((_, y) => y < 24));
       c.ell(10, 16, 3, 4, '#a89c90').ell(11, 21, 2, 1.5, '#a89c90');
@@ -281,7 +281,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       c.rect(5, 8, 8, 6, R.steel).rect(7, 10, 3, 2, '#9fd4f5').rect(4, 14, 10, 2, R.gold).line(5, 16, 2, 20, '#8f9eab').line(13, 16, 15, 20, '#8f9eab').rect(1, 20, 3, 1, '#c3ced6').rect(14, 20, 3, 1, '#c3ced6').rect(8, 5, 2, 3, '#8f9eab');
       return flag(c, 18, 20, 11, R.red, 5).dots(null, [0, 23], [23, 23]);
     },
-    // The spud system: planets around a potato sun
+    // The potato system: planets around a potato sun
     () => {
       const c = backdrop(icon(), '#191c42').ring(11.5, 11.5, 7, 7, 1, '#5c6bb0').ring(11.5, 11.5, 10.8, 10.8, 1, '#3c4786').ell(11.5, 11.5, 4.5, 4.5, '#f0912f');
       spud(c, 11.5, 11.5, 3.5, 3.3, R.gold);
@@ -294,7 +294,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       c.ell(10, 3, 1.2, 3, R.potato).ell(14, 3, 1.2, 3, R.potato).dots('#ee87a8', [10, 2], [10, 3], [14, 2], [14, 3]);
       return face(spud(c, 12, 10, 4.5, 4.5), 12, 10);
     },
-    // Spud Cluster: many planets close together
+    // Potato Cluster: many planets close together
     () => {
       const c = night(201);
       for (const [x, y, r, ramp, p] of [[7, 7, 4.5, R.blue, '#6bb03f'], [16, 6, 3.5, R.orange, '#934515'], [6, 17, 3.6, R.pink, '#963c67'], [17, 16, 5, R.potato, '#8f6420']] as [number, number, number, Ramp, string][]) planet(c, x, y, r, ramp, p);
@@ -378,7 +378,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       const c = icon().rect(1, 19, 22, 4, R.wood).poly([[9, 8], [13, 8], [19, 19], [3, 19]], R.brown).rect(9, 7, 5, 2, '#d94a3a').line(11, 9, 9, 15, '#f0912f', 2).dots('#f0912f', [8, 4], [11, 3], [14, 5], [10, 5]);
       return star(c.poly([[16, 16], [19, 16], [19, 23], [17, 21]], R.blue[2]).poly([[20, 16], [23, 16], [22, 22], [20, 23]], R.blue[1]).ell(19, 13, 4.5, 4.5, R.blue), 19, 13, 3);
     },
-    // Spud Institute: a domed observatory
+    // Potato Institute: a domed observatory
     () => {
       const c = grass(icon(), 21);
       c.stamp(icon().ell(11.5, 10, 7, 7, R.teal).clip((_, y) => y < 10)).line(13, 6, 19, 1, R.steel[1], 3).rect(3, 10, 18, 11, R.white).rect(3, 10, 18, 1, '#a89c90').rect(10, 16, 4, 5, R.brown);
@@ -539,17 +539,17 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       c.rect(4, 6, 12, 2, R.brown).ell(7, 8, 2.4, 2.4, R.gold).ell(13, 8, 2.4, 2.4, R.gold).ell(7, 8, 1.2, 1.2, '#8fe3cf').ell(13, 8, 1.2, 1.2, '#8fe3cf');
       return clock(c, 19.5, 19, 4, R.gold).line(17, 15, 14, 14, '#dc9a1f');
     },
-    // Déjà Spud: the same potato twice
+    // Déjà Potato: the same potato twice
     () => {
       const c = face(spud(icon(), 7, 8, 6, 6.5, ['#f0ebe3', '#e3dcd2', '#d3cabf', '#a89c90']), 7, 7, 'wow', '#a89c90');
       return face(spud(c, 15, 15, 7, 7.5), 15, 14, 'wow');
     },
-    // Spud O'Clock: a wall clock with a pendulum
+    // Potato O'Clock: a wall clock with a pendulum
     () => {
       const c = icon().poly([[11.5, 0], [19, 5], [4, 5]], R.brown).rect(4, 5, 16, 11, R.wood).rect(11, 16, 2, 5, '#dc9a1f').ell(11.5, 21, 2.2, 2.2, R.gold).ell(11.5, 10.5, 4.6, 4.6, '#fff8e2');
       return spud(c, 11.5, 10.5, 2.4, 2).dots(INK, [11, 6], [12, 6], [11, 15], [12, 15], [7, 10], [16, 10]).rect(6, 16, 1, 5, '#8f9eab').rect(17, 16, 1, 3, '#8f9eab').rect(5, 21, 3, 2, R.green[2]).rect(16, 19, 3, 2, R.green[2]);
     },
-    // Tick Tock Tater: a ticking alarm clock
+    // Tick Tock Potato: a ticking alarm clock
     () => {
       const c = icon().ell(6, 4, 3.5, 3, R.red).ell(17, 4, 3.5, 3, R.red).rect(11, 1, 2, 3, '#8f9eab').line(5, 20, 3, 23, '#5d6b7a', 2).line(17, 20, 19, 23, '#5d6b7a', 2);
       clock(c, 11.5, 13, 9, R.red);
@@ -557,7 +557,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
     },
     // Time Keeper: a potato guarding an hourglass
     () => face(spud(hourglass(icon(), 11, 2, 3), 5.5, 14, 5, 7), 6, 13).rect(1, 6, 10, 2, R.navy).rect(3, 3, 6, 3, R.navy).rect(5, 4, 2, 2, '#fbce3c').rect(0, 23, 24, 1, '#d3cabf'),
-    // Century Spud: a 100-candle cake
+    // Century Potato: a 100-candle cake
     () => {
       const c = text(icon().rect(2, 13, 20, 9, R.pink).rect(2, 13, 20, 3, '#ffffff').rect(0, 22, 24, 1, '#8f9eab'), 6, 4, '100', '#539fdc');
       for (const x of [4, 8, 13, 17]) c.set(x, 16, '#ffffff').set(x + 1, 16, '#ffffff').set(x, 17, '#ffffff');
@@ -585,7 +585,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       });
       return clock(c, 11.5, 11.5, 4, R.brown);
     },
-    // Spud of All Ages: seedling, young and old
+    // Potato of All Ages: seedling, young and old
     () => {
       const c = grass(icon(), 19);
       spud(c, 3.5, 17, 2, 1.8).line(3, 15, 3, 13, '#6bb03f').dots('#a4d65e', [2, 13], [4, 12]);
@@ -637,7 +637,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       [[6, 6.5, R.purple], [12, 6.5, R.teal], [18, 6.5, R.pink], [6, 16.5, R.orange], [12, 16.5, R.blue], [18, 16.5, R.green]].forEach(([x, y, ramp]) => portal(c, x as number, y as number, 2.4, 3.8, ramp as Ramp));
       return c;
     },
-    // Infinite Spuds: smaller and smaller potatoes in a spiral
+    // Infinite Potatoes: smaller and smaller potatoes in a spiral
     () => {
       const c = icon();
       for (let k = 0; k < 15; k++) {
@@ -647,7 +647,7 @@ export const buildingAchievements: Record<string, () => Canvas> = {
       }
       return c;
     },
-    // Spudverse: a comic cover with a masked hero
+    // Potato Multiverse: a comic cover with a masked hero
     () => {
       const c = icon().rect(1, 0, 22, 24, '#fbce3c');
       for (let y = 1; y < 24; y += 3) for (let x = 2 + (y % 2); x < 22; x += 3) c.set(x, y, '#f0912f');

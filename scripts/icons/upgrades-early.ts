@@ -1,4 +1,4 @@
-// Upgrades for clicks, Peelers, Potato Patches, Spud Farms and Fry Factories.
+// Upgrades for clicks, Peelers, Potato Patches, Potato Farms and Fry Factories.
 
 import type { Canvas } from './canvas.ts';
 import { R, type Ramp } from './palette.ts';
@@ -286,7 +286,7 @@ export const earlyUpgrades: Record<string, () => Canvas> = {
     return c.rect(1, 20, 22, 3, R.gold);
   },
 
-  // ── Spud Farms ──
+  // ── Potato Farms ──
   // Bigger Fields: furrows stretching to the hills, with an arrow both ways
   tetris2: () => {
     const c = sun(backdrop(icon(), '#9fd4f5'), 19, 4, 2);

@@ -15,7 +15,7 @@ export const buildingIcons: Record<string, () => Canvas> = {
     spud(c, 17, 17, 3.5, 2.5);
     return c;
   },
-  // Spud Farm: red barn
+  // Potato Farm: red barn
   tetris: () => {
     const c = icon();
     c.rect(3, 10, 18, 12, R.red);
@@ -64,7 +64,7 @@ export const buildingIcons: Record<string, () => Canvas> = {
     c.dots('#eaffc9', [8, 14], [16, 15], [6, 18], [18, 19], [11, 11], [13, 9]);
     return c;
   },
-  // Spud Rocket: the rocket is a potato
+  // Potato Rocket: the rocket is a potato
   rocket: () => {
     const c = icon();
     c.poly([[7, 10], [2, 17], [2, 20], [8, 16]], R.red).poly([[16, 10], [21, 17], [21, 20], [15, 16]], R.red);
@@ -90,7 +90,7 @@ export const buildingIcons: Record<string, () => Canvas> = {
     c.ell(11.5, 11.5, 4.5, 4, '#fcc3d3');
     return spud(c, 11.5, 11.5, 3.5, 3);
   },
-  // Tater Time Machine: a clock with a potato face, coils on the sides
+  // Potato Time Machine: a clock with a potato face, coils on the sides
   timemachine: () => {
     const c = icon();
     c.rect(5, 19, 14, 3, R.brown).rect(3, 22, 18, 1, R.brown[3]);
