@@ -2,6 +2,7 @@
 // The JSON shape matches the old Python version, so old saves still load.
 
 import { ACHIEVEMENTS, BUILDINGS, UPGRADES } from './data';
+import { cleanMinutes, type ClickMinutes } from './clicks';
 import { cleanAccount, cleanSkills, cleanSwitched, skillsCost, takeBackAscended, type Account } from './skills';
 
 export const SAVE_KEY = 'potato_save';
@@ -19,6 +20,7 @@ export interface State {
   click_earned: number; // all time, from clicks
   auto_earned: number; // all time, from the Autoclicker skill
   best_speed: number; // most clicks in one second (clicks.ts)
+  click_minutes: ClickMinutes; // counted clicks per minute of the clock, the last hour (clicks.ts)
   shave_stage: number;
   shave_ready_at: number; // ms timestamp, kept secret: the player only sees the next three
   regrow_start: number; // ms timestamp: when it began growing (the boost's end)
@@ -53,6 +55,7 @@ export function newState(now: number): State {
     click_earned: 0,
     auto_earned: 0,
     best_speed: 0,
+    click_minutes: {},
     shave_stage: 0,
     shave_ready_at: 0,
     regrow_start: 0,
@@ -96,6 +99,7 @@ export function fromSave(text: string | null, now: number): State {
   for (const b of BUILDINGS) state.buildings[b.id] = buildings?.[b.id] ?? 0;
 
   state.account = cleanAccount(account);
+  state.click_minutes = cleanMinutes(state.click_minutes, now);
   if (skills === undefined) {
     // from before the skill trees: the old ascension shop gives every ascended potato back
     state.refunded = state.ascended_spent;

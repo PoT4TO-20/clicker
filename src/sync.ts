@@ -63,6 +63,8 @@ export function takenOver(save: string, here: State, mine: boolean, now: number)
     s.achievements = [...new Set([...s.achievements, ...here.achievements])];
     s.best_speed = Math.max(s.best_speed, here.best_speed);
   }
+  // what this browser clicked lately still counts for the longer stretches (clicks.ts)
+  for (const [m, k] of Object.entries(here.click_minutes)) s.click_minutes[m] = Math.max(s.click_minutes[m] ?? 0, k);
   return s;
 }
 

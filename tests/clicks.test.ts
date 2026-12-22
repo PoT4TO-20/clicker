@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createClicks, heatOf } from '../src/clicks';
+import { MINUTE_MAX, STAMINA, cleanMinutes, createClicks, heatOf } from '../src/clicks';
 import { ACHIEVEMENTS } from '../src/data';
 import { ascend, checkAchievements } from '../src/game';
 import { fromSave, newState } from '../src/state';
@@ -33,12 +33,12 @@ describe('which clicks count', () => {
     }
   });
 
-  it('drag clicking: bursts of 40 a second, also as a slow mouse (8 ms steps) reports them', () => {
+  it('drag clicking: bursts of 40 a second for half a minute, also as a slow mouse (8 ms steps) reports them', () => {
     for (const step of [0, 1, 8]) {
       for (let seed = 1; seed < 30; seed++) {
         const c = createClicks(), roll = dice(seed);
         let best = 0;
-        for (let k = 0; k < 20; k++) {
+        for (let k = 0; k < 17; k++) {
           const r = run(c, k * 1700, 1100, 42, 0.45, roll, step);
           expect(r.counted, `steps of ${step}, dice ${seed}`).toBe(r.all);
           best = Math.max(best, r.best);
@@ -114,6 +114,100 @@ describe('which clicks count', () => {
 
   it('gives an even autoclicker no record, however fast', () => {
     for (const rate of [12, 50, 100, 500]) expect(run(createClicks(), 0, 5000, rate, 0.02).best, `${rate}`).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('stamina: the longer stretches', () => {
+  const MIN = 60_000;
+  /** Clicks at `rate` a second, ±jitter, from `from` for `ms`; the counted times. */
+  function play(c: ReturnType<typeof createClicks>, from: number, ms: number, rate: number, jitter: number, roll: () => number) {
+    const kept: number[] = [];
+    const reasons: Record<string, number> = {};
+    let t = from, refused = 0;
+    for (; t < from + ms; t += (1000 / rate) * (1 + (roll() * 2 - 1) * jitter)) {
+      const why = c.add(t, roll() < 0.5);
+      if (why === null) kept.push(t);
+      else (refused += 1), (reasons[why] = (reasons[why] ?? 0) + 1);
+    }
+    return { kept, refused, reasons, end: t };
+  }
+  /** The most counted clicks in any stretch of `ms`. */
+  const most = (times: number[], ms: number) => {
+    let best = 0;
+    for (let i = 0, j = 0; i < times.length; i++) {
+      while (times[i] - times[j] >= ms) j++;
+      best = Math.max(best, i - j + 1);
+    }
+    return best;
+  };
+
+  it('a macro at 27 a second with random timing (just under the 300 in ten seconds), for two hours, counts no more than the limits', () => {
+    const c = createClicks();
+    const { kept, reasons } = play(c, 0, 120 * MIN, 27, 0.3, dice(7));
+    expect(most(kept, MIN)).toBeLessThanOrEqual(MINUTE_MAX);
+    expect(most(kept, 10 * MIN)).toBeLessThanOrEqual(4800 + MINUTE_MAX); // whole minutes of the clock: up to one more
+    expect(most(kept, 60 * MIN)).toBeLessThanOrEqual(14_400 + MINUTE_MAX);
+    expect(kept.length / 120 / 60).toBeLessThan(4.5); // clicks a second, on average: an active player's pace
+    expect(reasons.tired).toBeGreaterThan(100_000);
+    expect(STAMINA).toEqual([[10, 4800], [60, 14_400]]);
+  });
+
+  it('counts clicks again as soon as there is room, without waiting for a pause', () => {
+    const c = createClicks();
+    const first = play(c, 0, 50_000, 28, 0.4, dice(2));
+    expect(first.kept.length).toBe(MINUTE_MAX);
+    expect(c.refused(first.end)).toBe('tired');
+    const later = play(c, first.end, 40_000, 28, 0.4, dice(3)); // the first minute's clicks roll out meanwhile
+    expect(later.kept.length).toBeGreaterThan(500);
+  });
+
+  it('a keen person never feels it', () => {
+    for (let seed = 1; seed < 6; seed++) {
+      const roll = dice(seed);
+      const lost = (parts: [number, number, number][]) => {
+        const c = createClicks();
+        let t = 0, refused = 0;
+        for (const [times, ms, rate] of parts) for (let k = 0; k < times; k++) {
+          const r = play(c, t, ms, rate, 0.25, roll);
+          refused += r.refused;
+          t = r.end + (times > 1 ? 15_000 : 0); // a break to buy things
+        }
+        return refused;
+      };
+      expect(lost([[1, MIN, 12], [1, 9 * MIN, 7]]), `a minute at 12 a second, then nine at 7, dice ${seed}`).toBe(0);
+      expect(lost([[60, 45_000, 4]]), `an hour at 4 a second with a break every 45 seconds, dice ${seed}`).toBe(0);
+    }
+  });
+
+  it('the minute counts are saved, and a reload goes on from them', () => {
+    const c = createClicks();
+    play(c, 0, 5 * MIN, 25, 0.4, dice(9));
+    const saved = c.minutes();
+    const total = Object.values(saved).reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(4500);
+    expect(total).toBeLessThanOrEqual(4800);
+    const again = createClicks();
+    again.restore(JSON.parse(JSON.stringify(saved)), 5 * MIN);
+    const after = play(again, 5 * MIN, 3 * MIN, 25, 0.4, dice(10));
+    const fresh = play(createClicks(), 5 * MIN, 3 * MIN, 25, 0.4, dice(10));
+    expect(after.kept.length).toBeLessThanOrEqual(4800 - total);
+    expect(fresh.kept.length).toBeGreaterThan(3000);
+  });
+
+  it('are kept in the save, cleaned', () => {
+    const now = 1000 * MIN;
+    const s = newState(now);
+    s.click_minutes = { 1000: 300, 990: 40 };
+    expect(fromSave(JSON.stringify(s), now + 1000).click_minutes).toEqual({ 1000: 300, 990: 40 });
+    expect(fromSave(JSON.stringify({ ...s, click_minutes: { 900: 5, 1000: 'x' } }), now).click_minutes).toEqual({});
+    expect(fromSave('{"clicks":5}', now).click_minutes).toEqual({});
+  });
+
+  it('old, odd and impossible minutes are left out of a save', () => {
+    const now = 1000 * MIN;
+    expect(cleanMinutes({ 1000: 50, 999: 900.5, 941: 3, 940: 7, 1001: 5, 998: 5000, x: 4, 997: -2 }, now + 30_000)).toEqual({ 1000: 50, 941: 3, 998: MINUTE_MAX });
+    expect(cleanMinutes(null, now)).toEqual({});
+    expect(cleanMinutes([3, 4], now)).toEqual({});
   });
 });
 
