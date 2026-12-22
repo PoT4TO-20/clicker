@@ -1,4 +1,4 @@
-// Upgrades for Potato Planets, Labs, Spud Rockets, Galaxies, Time Machines and Multiverses.
+// Upgrades for Potato Planets, Labs, Potato Rockets, Galaxies, Time Machines and Multiverses.
 
 import type { Canvas } from './canvas.ts';
 import { R, type Ramp } from './palette.ts';
@@ -22,13 +22,13 @@ const halves = (left: Canvas, right: Canvas) => icon().stamp(left.clip((x) => x 
 
 export const lateUpgrades: Record<string, () => Canvas> = {
   // ── Potato Planets ──
-  // Spud Moon: a cratered potato moon behind the planet
+  // Potato Moon: a cratered potato moon behind the planet
   basket1: () => {
     const c = planet(icon(), 8, 16, 7, R.blue, '#6bb03f');
     spud(c, 17, 6, 5, 5, R.white);
     return c.ell(16, 5, 1, 1, '#a89c90').ell(19, 8, 1, 0.6, '#a89c90').dots('#fbce3c', [4, 3], [21, 18], [9, 5]);
   },
-  // Tater Atmosphere: layers of air around a potato
+  // Potato Atmosphere: layers of air around a potato
   basket2: () => spud(icon().ell(11.5, 11.5, 11.5, 11.5, '#3575b5').ell(11.5, 11.5, 10, 10, '#539fdc').ell(11.5, 11.5, 8.5, 8.5, '#9fd4f5').dots('#ffffff', [4, 5], [5, 4], [6, 4], [17, 19], [18, 18]), 11.5, 11.5, 6.5, 6),
   // Orbital Farms: a barn dome circling a planet
   basket3: () => {
@@ -79,7 +79,7 @@ export const lateUpgrades: Record<string, () => Canvas> = {
     const p = icon().art(12, 0, `.....rr....\n....rrRR...\n...sdRR....\n..sdd.RR...\n.sdd...RR..\nsdd.....RR.\n.RR....rRRr\n..RR..rR.Rr\n...RRRR....`);
     return curl(c.stamp(p), 1, 1, R.green);
   },
-  // Spudnik Satellites
+  // Potato Satellites
   basket9: () => {
     const c = night(11);
     spud(c, 11.5, 11.5, 5, 5);
@@ -136,7 +136,7 @@ export const lateUpgrades: Record<string, () => Canvas> = {
     c.poly([[9, 3], [14, 3], [11.5, 9]], '#539fdc').line(8, 3, 11, 10, '#d3cabf').line(15, 3, 12, 10, '#d3cabf').line(11, 10, 11, 22, '#a89c90').dots(INK, [13, 12], [13, 15], [13, 18]);
     return c.rect(14, 10, 3, 3, '#d3cabf').rect(15, 8, 1, 3, '#d94a3a').rect(7, 17, 3, 3, '#d3cabf').rect(14, 17, 3, 3, '#d3cabf');
   },
-  // Spud Serum: a syringe dripping into a potato
+  // Potato Serum: a syringe dripping into a potato
   lab5: () => {
     const c = icon();
     spud(c, 7, 17, 6.5, 5.5);
@@ -199,7 +199,7 @@ export const lateUpgrades: Record<string, () => Canvas> = {
     return c.line(13, 14, 15, 16, '#fbce3c').line(15, 16, 20, 11, '#fbce3c');
   },
 
-  // ── Spud Rockets ──
+  // ── Potato Rockets ──
   // Bigger Boosters: huge tanks on both sides
   rocket1: () => {
     const c = icon().stamp(rocket(R.white, R.red), 0, 0);
@@ -242,7 +242,7 @@ export const lateUpgrades: Record<string, () => Canvas> = {
     for (const x of [1, 9, 17]) c.rect(x, 13, 6, 5, R.steel).rect(x + 1, 14, 4, 3, '#8fe3cf');
     return c.dots('#d94a3a', [3, 20], [11, 20], [19, 20]).dots('#fbce3c', [5, 20], [13, 20], [21, 20]);
   },
-  // Spudstronauts: a potato in a space suit
+  // Potato Astronauts: a potato in a space suit
   rocket6: () => {
     const c = night(21);
     c.rect(5, 12, 14, 8, R.white).rect(6, 20, 4, 3, R.white).rect(14, 20, 4, 3, R.white).rect(2, 13, 3, 5, R.white).rect(19, 13, 3, 5, R.white);
@@ -378,7 +378,7 @@ export const lateUpgrades: Record<string, () => Canvas> = {
     spiral(c, 16, 15.5, 7.5, R.pink, 0.9, 1.2);
     return sparkle(c, 12, 12, '#fff3a3', true);
   },
-  // Universe of Spuds: potatoes instead of stars
+  // Universe of Potatoes: potatoes instead of stars
   galaxy12: () => {
     const c = backdrop(icon(), '#292f63');
     for (const [x, y, r, ramp] of [[5, 5, 3, R.potato], [15, 4, 2, R.pink], [20, 10, 2.6, R.gold], [11, 12, 4, R.potato], [4, 15, 2.2, R.teal], [17, 18, 3.4, R.potato], [8, 20, 2.2, R.purple]] as [number, number, number, Ramp][]) spud(c, x, y, r, r * 0.8, ramp);
@@ -408,7 +408,7 @@ export const lateUpgrades: Record<string, () => Canvas> = {
     c.tint(R.teal, R.purple).stamp(p.clip((_, y) => y < 12));
     return c.rect(10, 10, 4, 4, R.gold).dots('#cda2f2', [2, 11], [1, 13], [21, 10], [22, 12]);
   },
-  // Grandfather Spud: an old potato with a beard and a cane
+  // Grandfather Potato: an old potato with a beard and a cane
   timemachine4: () => {
     const c = spudman(icon(), 10, 11, 6.5);
     c.art(5, 12, `WwwwwwwwwwW\nWwwwwwwwwww\n.wwwwwwwww.\n..wwwwwww..\n...wwwww...\n....www....`).dots(INK, [9, 13], [10, 13], [11, 13]);
@@ -476,7 +476,7 @@ export const lateUpgrades: Record<string, () => Canvas> = {
     const spuds = (c: Canvas, ramp: Ramp) => spud(spud(c, 6, 18, 3, 2.3, ramp), 17, 18, 3, 2.3, ramp);
     return halves(spuds(patch('#9fd4f5', R.soil, R.green), R.potato), spuds(patch('#6c41a5', R.navy, R.pink), R.teal)).rect(11, 0, 2, 24, '#ffffff');
   },
-  // Mirror Spuds
+  // Mirror Potatoes
   multiverse2: () => {
     const c = icon().ell(16, 11, 7.5, 10.5, R.gold).ell(16, 11, 6, 9, '#c9ecf2').rect(14, 21, 5, 2, R.gold[2]).line(12, 5, 14, 3, '#ffffff');
     spud(c, 16, 12, 3.2, 4.2, R.teal);

@@ -95,11 +95,11 @@ const BRANCH_SKILLS: Record<string, Small[]> = {
   money: [
     ['pocket-change', 'Pocket Change', 'all', 0.01],
     ['piggy-bank', 'Piggy Bank', 'all', 0.01],
-    ['spare-spuds', 'Spare Spuds', 'all', 0.01],
+    ['spare-spuds', 'Spare Potatoes', 'all', 0.01],
     ['market-day', 'Market Day', 'all', 0.02],
     ['compound-starch', 'Compound Starch', 'all', 0.03],
     ['golden-ledger', 'Golden Ledger', 'all', 0.03],
-    ['spud-exchange', 'Spud Exchange', 'all', 0.04],
+    ['spud-exchange', 'Potato Exchange', 'all', 0.04],
     ['potato-mint', 'Potato Mint', 'all', 0.05],
   ],
   clicks: [
@@ -215,7 +215,7 @@ export const ASCENDED_SKILLS: AscendedSkill[] = [
   { id: 'cheap-bricks', name: 'Cheap Bricks', side: 'buildings', effect: 'cheaper', value: 0.02, costs: phases(24, 5, 6), needs: ['bargain-hunter'], x: 4.4, y: 0 },
   { id: 'neat-rows', name: 'Neat Rows', side: 'buildings', effect: 'rows', value: 0.005, costs: phases(32, 5, 6), needs: ['space-crew'], x: 4.4, y: 1.1 },
   { id: 'blueprints', name: 'Blueprints', side: 'buildings', effect: 'blueprints', value: 0.0003, costs: phases(40, 5, 7), needs: ['better-together', 'cheap-bricks'], x: 5.5, y: -0.6 },
-  { id: 'spud-union', name: 'Spud Union', side: 'buildings', effect: 'buildings', value: 0.1, costs: phases(25000, 3, 6), needs: ['cheap-bricks', 'neat-rows'], x: 5.5, y: 0.6 },
+  { id: 'spud-union', name: 'Potato Union', side: 'buildings', effect: 'buildings', value: 0.1, costs: phases(25000, 3, 6), needs: ['cheap-bricks', 'neat-rows'], x: 5.5, y: 0.6 },
   { id: 'potato-empire', name: 'Potato Empire', side: 'buildings', effect: 'buildings', value: 0.18, costs: phases(45000, 3, 6), needs: ['blueprints', 'spud-union'], x: 6.6, y: 0 },
   sacrifice('hands-off', 'Hands Off', 'buildings', 200, 'better-together', 4.4, -2.2, { buildings: 1.4, clicks: 0.2 }, 'Buildings earn 40% more, but your own clicks give 80% less'),
   sacrifice('quiet-fields', 'Quiet Fields', 'buildings', 100, 'space-crew', 3.3, 2.2, { buildings: 1.25, boost_time: 0.5 }, 'Buildings earn 25% more, but a shaving boost that starts now lasts half as long'),

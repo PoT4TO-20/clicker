@@ -171,7 +171,7 @@ export const sharedUpgrades: Record<string, () => Canvas> = {
     c.poly([[12, 9], [21, 17], [3, 17]], R.red).poly([[12, 9], [14, 17], [10, 17]], '#fff8e2').rect(4, 17, 17, 6, R.red).rect(10, 17, 5, 6, '#fff8e2').rect(11, 19, 3, 5, INK);
     return c.dots(null, [0, 23], [23, 23]);
   },
-  // Spud Bank
+  // Potato Bank
   global5: () => {
     const c = icon().poly([[11.5, 0], [23, 8], [0, 8]], R.white).rect(1, 8, 22, 2, R.white[2]);
     for (const x of [2, 7, 14, 19]) c.rect(x, 10, 3, 9, R.white);
@@ -203,7 +203,7 @@ export const sharedUpgrades: Record<string, () => Canvas> = {
     const c = icon().rect(1, 3, 22, 20, '#ffffff').rect(1, 3, 22, 5, R.blue).rect(5, 1, 2, 4, INK).rect(17, 1, 2, 4, INK).rect(22, 8, 1, 15, '#d3cabf').rect(1, 22, 22, 1, '#d3cabf');
     return planet(c, 11.5, 15, 6, R.potato, '#6bb03f');
   },
-  // Spud Republic: a flag with a potato
+  // Potato Republic: a flag with a potato
   global10: () => {
     const c = icon().rect(2, 1, 2, 22, R.wood).ell(2.5, 1, 1.3, 1.3, '#fbce3c');
     c.rect(4, 2, 19, 4, '#6bb03f').rect(4, 6, 19, 5, '#fff8e2').rect(4, 11, 19, 4, '#d94a3a').rect(22, 2, 1, 13, '#a89c90');
@@ -252,7 +252,7 @@ export const sharedUpgrades: Record<string, () => Canvas> = {
     [['#d94a3a', 3, 2], ['#6bb03f', 8, 2], ['#fbce3c', 13, 2], ['#f0912f', 18, 2], ['#ee87a8', 3, 16], ['#539fdc', 18, 16]].forEach(([col, x, y]) => jar(x as number, y as number, col as string));
     return spud(spud(spud(spud(spud(c, 5, 12, 2.5, 1.8), 11, 12, 2.5, 1.8), 17.5, 12, 2.7, 1.8), 10, 19, 2.2, 1.8), 14, 19, 2.2, 1.8);
   },
-  // Golden Age of Spuds: a golden potato in a laurel wreath
+  // Golden Age of Potatoes: a golden potato in a laurel wreath
   global17: () => {
     const c = icon();
     for (const s of [0, 1]) {
@@ -265,7 +265,7 @@ export const sharedUpgrades: Record<string, () => Canvas> = {
     }
     return sparkle(spud(c, 11.5, 11.5, 5.5, 6.5, R.gold), 17, 4, '#fbce3c', true);
   },
-  // Spudtopia: a city of potato towers
+  // Potatopia: a city of potato towers
   global18: () => {
     const c = sun(backdrop(icon(), '#9fd4f5'), 19, 4, 2);
     for (const [x, y, r, h] of [[5, 10, 3.2, 5], [12, 6, 4, 6], [19, 12, 3, 4]]) {
@@ -336,7 +336,7 @@ export const sharedUpgrades: Record<string, () => Canvas> = {
     c.line(12, 16, 7, 21, R.brown[2], 2).line(16, 16, 20, 20, R.brown[2], 2).line(19, 10, 23, 7, R.brown[2]).line(9, 11, 6, 13, R.brown[2]).rect(5, 21, 3, 2, R.red).rect(20, 20, 4, 2, R.red);
     return face(spud(c, 14, 10, 5.5, 7.5), 15, 8, 'angry');
   },
-  // Spud Recovery: a potato in bed with a plaster
+  // Potato Recovery: a potato in bed with a plaster
   'shave-cool3': () => {
     const c = icon().rect(0, 6, 2, 16, R.wood).rect(22, 12, 2, 10, R.wood).rect(2, 17, 20, 3, R.wood);
     c.rect(2, 11, 8, 5, R.white);
@@ -379,7 +379,7 @@ export const sharedUpgrades: Record<string, () => Canvas> = {
     spud(c, 19, 7, 3.5, 5, R.peeled);
     return text(text(text(c, 3, 16, '1', '#c96a1e'), 10, 16, '2', '#c96a1e'), 18, 16, '3', '#c96a1e').rect(1, 22, 6, 1, '#dc9a1f').rect(9, 22, 6, 1, '#dc9a1f').rect(17, 22, 6, 1, '#dc9a1f');
   },
-  // Shiny Spud: a polishing cloth on a potato
+  // Shiny Potato: a polishing cloth on a potato
   'shave-mult2': () => {
     const c = half(icon(), 10, 13, 9, 8, 15);
     c.poly([[12, 3], [22, 1], [23, 10], [15, 12], [11, 9]], R.blue).line(14, 5, 20, 8, '#3575b5').line(13, 8, 18, 10, '#9fd4f5');
@@ -394,7 +394,7 @@ export const sharedUpgrades: Record<string, () => Canvas> = {
     }
     return spud(c, 11.5, 11.5, 6, 6.5, R.peeled);
   },
-  // Blinding Tater: so bright it needs sunglasses
+  // Blinding Potato: so bright it needs sunglasses
   'shave-mult4': () => {
     const c = sun(icon(), 11.5, 12, 8.5, R.orange).ell(11.5, 12, 8, 8, '#fff3a3');
     spud(c, 11.5, 12, 6, 7, R.peeled);
