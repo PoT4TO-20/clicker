@@ -121,6 +121,12 @@ export function connectSite(state: () => State, skillsFailed: () => void, hold: 
       if (event.origin === location.origin && typeof event.data === 'string' && event.data.includes('"pause"')) report();
     });
 
+    // at Christmas, snow behind the farm (the site's games/shared/season.js)
+    const snow = document.createElement('script');
+    snow.src = '../shared/season.js';
+    snow.dataset.into = 'body';
+    document.head.appendChild(snow);
+
     // the leaderboard screen every game on the site shares
     const script = document.createElement('script');
     script.src = '../shared/boards.js';
