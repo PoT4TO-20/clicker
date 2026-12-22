@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MINUTE_MAX, STAMINA, cleanMinutes, createClicks, heatOf } from '../src/clicks';
+import { MINUTE_MAX, STAMINA, cleanMinutes, cleanSeconds, createClicks, heatOf } from '../src/clicks';
 import { ACHIEVEMENTS } from '../src/data';
 import { ascend, checkAchievements } from '../src/game';
 import { fromSave, newState } from '../src/state';
@@ -194,6 +194,19 @@ describe('stamina: the longer stretches', () => {
     expect(fresh.kept.length).toBeGreaterThan(3000);
   });
 
+  it('a reload goes on from the last minute too', () => {
+    const c = createClicks();
+    const first = play(c, 0, 50_000, 28, 0.3, dice(4));
+    expect(first.kept.length).toBe(MINUTE_MAX);
+    const again = createClicks();
+    again.restore(c.minutes(), first.end, JSON.parse(JSON.stringify(c.seconds())));
+    const after = play(again, first.end, 5000, 28, 0.3, dice(5)); // still the same minute: nothing more counts
+    expect(after.kept.length).toBe(0);
+    expect(again.refused(after.end)).toBe('tired');
+    const later = play(again, 70_000, 5000, 20, 0.3, dice(6)); // the first clicks have rolled out
+    expect(later.kept.length).toBeGreaterThan(50);
+  });
+
   it('are kept in the save, cleaned', () => {
     const now = 1000 * MIN;
     const s = newState(now);
@@ -201,6 +214,10 @@ describe('stamina: the longer stretches', () => {
     expect(fromSave(JSON.stringify(s), now + 1000).click_minutes).toEqual({ 1000: 300, 990: 40 });
     expect(fromSave(JSON.stringify({ ...s, click_minutes: { 900: 5, 1000: 'x' } }), now).click_minutes).toEqual({});
     expect(fromSave('{"clicks":5}', now).click_minutes).toEqual({});
+    s.click_seconds = { 60_000: 40, 59_990: 55 };
+    expect(fromSave(JSON.stringify(s), now + 500).click_seconds).toEqual({ 60_000: 40, 59_990: 55 });
+    expect(cleanSeconds({ 60_000: 80, 59_940: 5, 59_941: 5, 60_001: 3, 59_999: 1.5 }, now + 999)).toEqual({ 60_000: 60, 59_940: 5, 59_941: 5 });
+    expect(cleanSeconds([1, 2], now)).toEqual({});
   });
 
   it('old, odd and impossible minutes are left out of a save', () => {
