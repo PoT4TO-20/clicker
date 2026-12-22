@@ -65,6 +65,7 @@ export function takenOver(save: string, here: State, mine: boolean, now: number)
   }
   // what this browser clicked lately still counts for the longer stretches (clicks.ts)
   for (const [m, k] of Object.entries(here.click_minutes)) s.click_minutes[m] = Math.max(s.click_minutes[m] ?? 0, k);
+  for (const [m, k] of Object.entries(here.click_seconds)) s.click_seconds[m] = Math.max(s.click_seconds[m] ?? 0, k);
   return s;
 }
 

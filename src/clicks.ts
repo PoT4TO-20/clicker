@@ -4,8 +4,8 @@
 // jitter clicking can be very even, but it shakes the mouse. Drag clicking (40 a second in short, uneven bursts) is fine.
 // Nobody keeps up a fast pace for long either, so longer stretches have limits too (STAMINA): clicks
 // over them simply don't count until there's room again, which leaves a macro no better than an
-// active player. Times are the events' own, in ms; the longer stretches go by the clock (`wall`),
-// in whole minutes, so they can be saved and a reload doesn't start them over.
+// active player. Times are the events' own, in ms; the longer stretches go by the clock (`wall`):
+// the minute in whole seconds, the rest in whole minutes, so they can be saved and a reload doesn't start them over.
 
 export const BURST_MAX = 60; // counted clicks in any one second
 export const LONG_MS = 10_000;
@@ -25,6 +25,10 @@ export type Refusal = 'fast' | 'even' | 'tired';
 /** Counted clicks per minute of the clock (Date.now() / 60 000): the last hour, as saved. */
 export type ClickMinutes = Record<string, number>;
 const KEEP_MINUTES = 60;
+/** Counted clicks per second of the clock (Date.now() / 1000): the last minute, as saved. Its first
+ *  second is kept whole too, so no stretch of 60 s ever counts more than MINUTE_MAX. */
+const KEEP_SECONDS = 61;
+export type ClickSeconds = Record<string, number>;
 
 /** How much the gaps between clicks vary, as a share of the average gap. */
 function variation(times: number[]): number {
@@ -41,7 +45,8 @@ const robotic = (clicks: Click[], limit: number): boolean =>
   variation(clicks.map((c) => c.time)) < limit && clicks.filter((c) => c.moved).length < clicks.length * MOVING;
 
 export function createClicks() {
-  let counted: number[] = []; // the last minute's counted clicks
+  let counted: number[] = []; // the last ten seconds' counted clicks
+  let perSecond = new Map<number, number>(); // the clock's second → counted clicks, the last minute (and a second)
   let perMinute = new Map<number, number>(); // the clock's minute → counted clicks, the last hour
   let rhythm: Click[] = []; // the last clicks, counted or not
   let even = false; // caught by the rhythm
@@ -56,7 +61,7 @@ export function createClicks() {
     return n;
   };
   const tired = (minute: number): boolean =>
-    counted.length >= MINUTE_MAX || STAMINA.some(([minutes, max]) => inLast(minute, minutes) >= max);
+    [...perSecond.values()].reduce((a, b) => a + b, 0) >= MINUTE_MAX || STAMINA.some(([minutes, max]) => inLast(minute, minutes) >= max);
 
   /** A click, and whether the mouse moved since the one before: null if it counts, otherwise why it doesn't.
    *  `wall`: the clock's time of it (Date.now()), for the longer stretches. */
@@ -72,15 +77,18 @@ export function createClicks() {
       rhythm = [{ time, moved }];
     } else if (rhythm.length === EVEN_CLICKS && robotic(rhythm, EVEN)) even = true;
 
-    counted = counted.filter((t) => t > time - 60_000);
+    counted = counted.filter((t) => t > time - LONG_MS);
     const minute = Math.floor(wall / 60_000);
+    const second = Math.floor(wall / 1000);
+    for (const s of perSecond.keys()) if (s <= second - KEEP_SECONDS || s > second) perSecond.delete(s);
     for (const m of perMinute.keys()) if (m <= minute - KEEP_MINUTES || m > minute) perMinute.delete(m);
-    if (counted.filter((t) => t > time - LONG_MS).length >= LONG_MAX || speed(time) >= BURST_MAX) fast = true;
+    if (counted.length >= LONG_MAX || speed(time) >= BURST_MAX) fast = true;
     const why = fast ? 'fast' : even ? 'even' : tired(minute) ? 'tired' : null;
     if (why) refusal = { why, at: time };
     else {
       counted.push(time);
       perMinute.set(minute, (perMinute.get(minute) ?? 0) + 1);
+      perSecond.set(second, (perSecond.get(second) ?? 0) + 1);
     }
     return why;
   }
@@ -89,9 +97,12 @@ export function createClicks() {
     add,
     /** The counted clicks per minute of the clock, to save. */
     minutes: (): ClickMinutes => Object.fromEntries(perMinute),
-    /** Counts from a save; minutes older than an hour before `wall` (or after it) are left out. */
-    restore(saved: ClickMinutes, wall: number): void {
-      perMinute = new Map(Object.entries(cleanMinutes(saved, wall)).map(([m, k]) => [Number(m), k]));
+    /** The counted clicks per second of the clock in the last minute, to save. */
+    seconds: (): ClickSeconds => Object.fromEntries(perSecond),
+    /** Counts from a save; what's older than the stretch it's for (or after `wall`) is left out. */
+    restore(minutes: ClickMinutes, wall: number, seconds: ClickSeconds = {}): void {
+      perMinute = new Map(Object.entries(cleanMinutes(minutes, wall)).map(([m, k]) => [Number(m), k]));
+      perSecond = new Map(Object.entries(cleanSeconds(seconds, wall)).map(([s, k]) => [Number(s), k]));
     },
     /** Counted clicks in the last second. */
     speed,
@@ -106,10 +117,22 @@ export function createClicks() {
 export function cleanMinutes(raw: unknown, wall: number): ClickMinutes {
   const now = Math.floor(wall / 60_000);
   const out: ClickMinutes = {};
-  if (!raw || typeof raw !== 'object') return out;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [m, k] of Object.entries(raw)) {
     const minute = Number(m);
     if (Number.isInteger(minute) && minute > now - KEEP_MINUTES && minute <= now && Number.isInteger(k) && (k as number) > 0) out[minute] = Math.min(k as number, MINUTE_MAX);
+  }
+  return out;
+}
+
+/** Second counts from a save, with anything that can't be right left out. */
+export function cleanSeconds(raw: unknown, wall: number): ClickSeconds {
+  const now = Math.floor(wall / 1000);
+  const out: ClickSeconds = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [s, k] of Object.entries(raw)) {
+    const second = Number(s);
+    if (Number.isInteger(second) && second > now - KEEP_SECONDS && second <= now && Number.isInteger(k) && (k as number) > 0) out[second] = Math.min(k as number, BURST_MAX);
   }
   return out;
 }
