@@ -1,7 +1,11 @@
 // How fast the player is clicking, and which clicks count. Nobody keeps up an autoclicker's
 // pace, so whoever reaches a speed limit is flagged until they stop for a second, whatever else
 // they do. A perfectly even rhythm earns nothing either, unless the mouse moves between the clicks:
-// jitter clicking can be very even, but it shakes the mouse. Drag clicking (40 a second in short, uneven bursts) is fine. Times are the events' own, in ms.
+// jitter clicking can be very even, but it shakes the mouse. Drag clicking (40 a second in short, uneven bursts) is fine.
+// Nobody keeps up a fast pace for long either, so longer stretches have limits too (STAMINA): clicks
+// over them simply don't count until there's room again, which leaves a macro no better than an
+// active player. Times are the events' own, in ms; the longer stretches go by the clock (`wall`),
+// in whole minutes, so they can be saved and a reload doesn't start them over.
 
 export const BURST_MAX = 60; // counted clicks in any one second
 export const LONG_MS = 10_000;
@@ -10,10 +14,17 @@ export const EVEN_CLICKS = 40; // this many in a row…
 export const EVEN = 0.05; // …with gaps that vary less than this (standard deviation / average)
 export const UNEVEN_CLICKS = 10; // it's over once the last ten…
 export const UNEVEN = 0.1; // …vary more than this,
+export const MINUTE_MAX = 1300; // counted clicks in any one minute (over 20 a second: a butterfly clicker can do 20)
+/** The longer stretches: [minutes, counted clicks at most], counted by the clock's whole minutes. */
+export const STAMINA: [number, number][] = [[10, 4800], [60, 14_400]];
 export const PAUSE_MS = 1000; // or after a pause
 export const MOVING = 0.3; // the mouse counts as moving when this share of the clicks is somewhere new
 
-export type Refusal = 'fast' | 'even';
+export type Refusal = 'fast' | 'even' | 'tired';
+
+/** Counted clicks per minute of the clock (Date.now() / 60 000): the last hour, as saved. */
+export type ClickMinutes = Record<string, number>;
+const KEEP_MINUTES = 60;
 
 /** How much the gaps between clicks vary, as a share of the average gap. */
 function variation(times: number[]): number {
@@ -30,7 +41,8 @@ const robotic = (clicks: Click[], limit: number): boolean =>
   variation(clicks.map((c) => c.time)) < limit && clicks.filter((c) => c.moved).length < clicks.length * MOVING;
 
 export function createClicks() {
-  let counted: number[] = []; // the last ten seconds' counted clicks
+  let counted: number[] = []; // the last minute's counted clicks
+  let perMinute = new Map<number, number>(); // the clock's minute → counted clicks, the last hour
   let rhythm: Click[] = []; // the last clicks, counted or not
   let even = false; // caught by the rhythm
   let fast = false; // caught by a speed limit
@@ -38,8 +50,17 @@ export function createClicks() {
 
   const speed = (now: number): number => counted.filter((t) => t > now - 1000).length;
 
-  /** A click, and whether the mouse moved since the one before: null if it counts, otherwise why it doesn't. */
-  function add(time: number, moved = false): Refusal | null {
+  const inLast = (minute: number, minutes: number): number => {
+    let n = 0;
+    for (const [m, k] of perMinute) if (m > minute - minutes) n += k;
+    return n;
+  };
+  const tired = (minute: number): boolean =>
+    counted.length >= MINUTE_MAX || STAMINA.some(([minutes, max]) => inLast(minute, minutes) >= max);
+
+  /** A click, and whether the mouse moved since the one before: null if it counts, otherwise why it doesn't.
+   *  `wall`: the clock's time of it (Date.now()), for the longer stretches. */
+  function add(time: number, moved = false, wall = time): Refusal | null {
     if (rhythm.length && time - rhythm[rhythm.length - 1].time >= PAUSE_MS) {
       rhythm = [];
       even = fast = false;
@@ -51,16 +72,27 @@ export function createClicks() {
       rhythm = [{ time, moved }];
     } else if (rhythm.length === EVEN_CLICKS && robotic(rhythm, EVEN)) even = true;
 
-    counted = counted.filter((t) => t > time - LONG_MS);
-    if (counted.length >= LONG_MAX || speed(time) >= BURST_MAX) fast = true;
-    const why = fast ? 'fast' : even ? 'even' : null;
+    counted = counted.filter((t) => t > time - 60_000);
+    const minute = Math.floor(wall / 60_000);
+    for (const m of perMinute.keys()) if (m <= minute - KEEP_MINUTES || m > minute) perMinute.delete(m);
+    if (counted.filter((t) => t > time - LONG_MS).length >= LONG_MAX || speed(time) >= BURST_MAX) fast = true;
+    const why = fast ? 'fast' : even ? 'even' : tired(minute) ? 'tired' : null;
     if (why) refusal = { why, at: time };
-    else counted.push(time);
+    else {
+      counted.push(time);
+      perMinute.set(minute, (perMinute.get(minute) ?? 0) + 1);
+    }
     return why;
   }
 
   return {
     add,
+    /** The counted clicks per minute of the clock, to save. */
+    minutes: (): ClickMinutes => Object.fromEntries(perMinute),
+    /** Counts from a save; minutes older than an hour before `wall` (or after it) are left out. */
+    restore(saved: ClickMinutes, wall: number): void {
+      perMinute = new Map(Object.entries(cleanMinutes(saved, wall)).map(([m, k]) => [Number(m), k]));
+    },
     /** Counted clicks in the last second. */
     speed,
     /** The speed that may become a record: none while the rhythm is too even, however few clicks there are yet. */
@@ -68,6 +100,18 @@ export function createClicks() {
     /** Why clicks in the last second didn't count, or null. */
     refused: (now: number): Refusal | null => (refusal && now - refusal.at < 1000 ? refusal.why : null),
   };
+}
+
+/** Minute counts from a save, with anything that can't be right left out. */
+export function cleanMinutes(raw: unknown, wall: number): ClickMinutes {
+  const now = Math.floor(wall / 60_000);
+  const out: ClickMinutes = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [m, k] of Object.entries(raw)) {
+    const minute = Number(m);
+    if (Number.isInteger(minute) && minute > now - KEEP_MINUTES && minute <= now && Number.isInteger(k) && (k as number) > 0) out[minute] = Math.min(k as number, MINUTE_MAX);
+  }
+  return out;
 }
 
 /** The clicks per second each look of the counter starts at: yellow, orange, red, flames, big flames, blue fire. */

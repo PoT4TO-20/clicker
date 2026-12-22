@@ -196,9 +196,10 @@ potato.addEventListener('click', (event) => {
   if (!event.isTrusted) return; // made by a script
   const moved = event.clientX !== lastClick.x || event.clientY !== lastClick.y;
   lastClick = { x: event.clientX, y: event.clientY };
-  const refused = clicks.add(event.timeStamp, moved);
+  const refused = clicks.add(event.timeStamp, moved, Date.now());
   showSpeed();
-  if (refused) return; // an autoclicker's pace or rhythm (clicks.ts)
+  if (refused) return; // an autoclicker's pace or rhythm, or too long a fast pace (clicks.ts)
+  state.click_minutes = clicks.minutes();
   state.best_speed = Math.max(state.best_speed, clicks.record(event.timeStamp));
   const now = Date.now();
   const hot = heatOf(clicks.speed(event.timeStamp)) >= 2; // orange
@@ -217,6 +218,7 @@ potato.addEventListener('keydown', (event) => {
 
 // The clicks-per-second circle: drawn every frame while there's something to see
 const clicks = createClicks();
+clicks.restore(state.click_minutes, Date.now()); // a reload doesn't start the longer stretches over
 let lastClick = { x: 0, y: 0 }; // where it was
 let speedShowing = false;
 function showSpeed(): void {
